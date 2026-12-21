@@ -17,11 +17,14 @@ test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)'
   for (const t of TOPICS) {
     assert.ok(GUIDES[t.id], `missing guide for ${t.id}`);
     assert.ok(GUIDES[t.id].concepts.length >= 2, `concepts for ${t.id}`);
+    assert.ok(GUIDES[t.id].walkthroughs.length >= 1, `worked examples for ${t.id}`);
+    for (const w of GUIDES[t.id].walkthroughs) {
+      assert.ok(w.tab && w.title && w.method.length >= 1, `walkthrough shape ${t.id}.${w.id}`);
+      assert.ok(w.example?.prompt && w.example?.steps?.length >= 1 && w.example?.answer, `concrete example ${t.id}.${w.id}`);
+    }
     if (t.core) {
-      assert.ok(GUIDES[t.id].walkthroughs.length >= 1, `walkthroughs for ${t.id}`);
+      assert.ok(GUIDES[t.id].walkthroughs.length >= 3, `core topic ${t.id} should have tabbed walkthroughs`);
       assert.ok(GUIDES[t.id].formulas.length >= 1, `formulas for ${t.id}`);
-    } else {
-      assert.equal(GUIDES[t.id].walkthroughs.length, 0, `theory-only topic ${t.id} should not have calc walkthroughs`);
     }
   }
 });

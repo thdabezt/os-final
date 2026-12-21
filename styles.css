@@ -612,7 +612,33 @@ main {
 }
 .formula-note { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
 
-.walkthrough-stack { display: flex; flex-direction: column; gap: 16px; margin-top: 20px; }
+.walkthrough-wrap { margin-top: 24px; }
+.walk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.walk-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+}
+.walk-tab:hover { background: var(--raised); color: var(--ink); }
+.walk-tab.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .walkthrough {
   background: var(--card);
   border: 1px solid var(--line);
@@ -620,7 +646,13 @@ main {
   border-radius: 12px;
   padding: 20px 24px;
 }
-.walkthrough h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+.walkthrough h3 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+.walk-subhead {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 14px 0 8px;
+}
 .walk-steps {
   margin: 0;
   padding-left: 18px;
@@ -630,9 +662,22 @@ main {
   color: var(--ink-2);
   font-size: 14px;
 }
-.walk-example {
+.walk-example-panel {
+  margin-top: 16px;
+  padding: 16px 20px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.walk-ex-prompt {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.walk-answer {
   margin-top: 14px;
-  padding: 12px 16px;
+  padding: 10px 14px;
   background: var(--accent-soft);
   border: 1px solid var(--accent-line);
   border-radius: 8px;

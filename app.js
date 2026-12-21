@@ -54,6 +54,7 @@ try {
 const ui = {
   topicId: 'scheduling',
   topicTab: 'guide',
+  walkIndexByTopic: {},
   qIndexByTopic: {},
   qSelection: {},
   qChecked: {},
@@ -543,17 +544,49 @@ function renderTopic() {
       </div>`).join('')}</div>
     </section>` : '';
 
-    const walkHtml = guide.walkthroughs.length ? `<div class="walkthrough-stack">
-      <div class="section-head" style="margin-bottom:0">
-        <h2>Hướng dẫn giải chi tiết từng dạng bài</h2>
-        <span class="section-sub">Áp dụng trực tiếp cho bài tập điền đáp án</span>
-      </div>
-      ${guide.walkthroughs.map(w => `<article class="walkthrough">
-        <h3>${esc(w.title)}</h3>
-        <ol class="walk-steps">${w.method.map(step => `<li>${esc(step)}</li>`).join('')}</ol>
-        <div class="walk-example"><strong>Ví dụ đối chiếu:</strong> ${esc(w.example)}</div>
-      </article>`).join('')}
-    </div>` : '';
+    let walkHtml = '';
+    if (guide.walkthroughs.length) {
+      const wIdx = Math.min(ui.walkIndexByTopic[topic.id] || 0, guide.walkthroughs.length - 1);
+      ui.walkIndexByTopic[topic.id] = wIdx;
+      const w = guide.walkthroughs[wIdx];
+      const ex = w.example;
+      const exTableHtml = ex?.table ? `<div class="table-wrap"><table>
+        <thead><tr>${ex.table.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+        <tbody>${ex.table.rows.map(r => `<tr>${r.map(c => `<td class="mono">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>` : '';
+      const tabsHtml = guide.walkthroughs.length > 1
+        ? `<div class="walk-tabs" role="tablist" aria-label="Chọn dạng bài ví dụ">${guide.walkthroughs.map((item, i) => `
+            <button type="button" class="walk-tab ${i === wIdx ? 'active' : ''}" data-action="select-walk" data-idx="${i}">
+              <span class="mono" style="font-size:11px;opacity:0.75">${String(i + 1).padStart(2, '0')}</span>
+              <span>${esc(item.tab)}</span>
+            </button>`).join('')}</div>`
+        : '';
+
+      walkHtml = `<section class="walkthrough-wrap">
+        <div class="section-head" style="margin-bottom:12px">
+          <div>
+            <h2>Hướng dẫn & ví dụ cụ thể theo từng dạng</h2>
+            <div class="section-sub">Chọn từng dạng bài bên dưới để xem phương pháp, đề mẫu, lời giải từng bước và biểu đồ</div>
+          </div>
+          <span class="mono" style="font-size:12px;color:var(--muted)">${wIdx + 1} / ${guide.walkthroughs.length} dạng</span>
+        </div>
+        ${tabsHtml}
+        <article class="walkthrough">
+          <h3>${esc(w.title)}</h3>
+          <div class="walk-subhead">Phương pháp làm bài</div>
+          <ol class="walk-steps">${w.method.map(step => `<li>${rich(step)}</li>`).join('')}</ol>
+          ${ex ? `<div class="walk-example-panel">
+            <div class="walk-subhead" style="margin-top:0">Ví dụ cụ thể</div>
+            <p class="walk-ex-prompt">${rich(ex.prompt)}</p>
+            ${exTableHtml}
+            <div class="walk-subhead">Giải chi tiết từng bước</div>
+            <ol class="walk-steps">${ex.steps.map(step => `<li>${rich(step)}</li>`).join('')}</ol>
+            <div class="walk-answer"><strong>Đáp số:</strong> ${rich(ex.answer)}</div>
+            ${renderVisual(ex.visual)}
+          </div>` : ''}
+        </article>
+      </section>`;
+    }
 
     const pitfallHtml = guide.pitfalls.length ? `<section class="pitfall-card">
       <h3>Các bẫy dễ mất điểm khi thi giấy</h3>
@@ -1201,6 +1234,9 @@ document.addEventListener('click', e => {
   const action = btn.dataset.action;
   if (action === 'set-tab') {
     ui.topicTab = btn.dataset.tab;
+    render();
+  } else if (action === 'select-walk') {
+    ui.walkIndexByTopic[ui.topicId] = Number(btn.dataset.idx) || 0;
     render();
   } else if (action === 'pick-opt') {
     const qid = btn.dataset.qid;
