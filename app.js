@@ -5,9 +5,32 @@ import { EXERCISES } from './data/exercises.js';
 import { numericCorrect, textCorrect, formatNumber, generatePracticeExercise } from './solvers.js';
 
 const STORAGE_KEY = 'os-final-studyroom-v1';
+const THEME_KEY = 'os-final-theme';
 const main = document.querySelector('#main');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rich = v => esc(v).replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+
+const SUN_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+const MOON_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+function currentTheme() {
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+}
+
+function applyTheme(theme) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem(THEME_KEY, next); } catch {}
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = next === 'dark' ? '#161513' : '#f8f7f4';
+  const btn = document.querySelector('#theme-toggle');
+  if (btn) {
+    btn.innerHTML = next === 'dark' ? SUN_ICON : MOON_ICON;
+    const label = next === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+  }
+}
 
 function freshState() {
   return {
@@ -268,22 +291,22 @@ function renderVisual(visual) {
       const x2 = b.x - (dx / len) * 22;
       const y2 = b.y - (dy / len) * 22;
       const isCyc = inCycle.has(e.from) && inCycle.has(e.to);
-      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isCyc ? '#b91c1c' : '#71717a'}" stroke-width="${isCyc ? 2 : 1.4}" marker-end="url(#${isCyc ? 'arr-err' : 'arr-mut'})"/>`;
+      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isCyc ? 'var(--err)' : 'var(--muted)'}" stroke-width="${isCyc ? 2 : 1.4}" marker-end="url(#${isCyc ? 'arr-err' : 'arr-mut'})"/>`;
     }).join('');
     const nodesSvg = nodes.map(p => {
       const pos = positions[p];
       const isCyc = inCycle.has(p);
       return `<g>
-        <circle cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="18" fill="${isCyc ? '#fef2f2' : '#ffffff'}" stroke="${isCyc ? '#b91c1c' : '#52525b'}" stroke-width="1.6"/>
-        <text x="${pos.x.toFixed(1)}" y="${(pos.y + 4).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="${isCyc ? '#b91c1c' : '#18181b'}">${esc(p)}</text>
+        <circle cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="18" fill="${isCyc ? 'var(--err-bg)' : 'var(--card)'}" stroke="${isCyc ? 'var(--err)' : 'var(--ink-2)'}" stroke-width="1.6"/>
+        <text x="${pos.x.toFixed(1)}" y="${(pos.y + 4).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="${isCyc ? 'var(--err)' : 'var(--ink)'}">${esc(p)}</text>
       </g>`;
     }).join('');
     return `<div class="diagram-box">
       <div class="diagram-title">Đồ thị chờ (Wait-for Graph) · Chu trình deadlock: ${data.cycleProcesses.join(', ') || 'Không có'}</div>
       <svg viewBox="0 0 400 192" width="100%" style="max-width:420px;display:block">
         <defs>
-          <marker id="arr-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/></marker>
-          <marker id="arr-mut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#71717a"/></marker>
+          <marker id="arr-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--err)"/></marker>
+          <marker id="arr-mut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)"/></marker>
         </defs>
         ${edgesSvg}${nodesSvg}
       </svg>
@@ -355,19 +378,19 @@ function renderVisual(visual) {
     const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const ticks = [0, 50, 100, 150, maxC].map(t => {
       const tx = mapX(t).toFixed(1);
-      return `<line x1="${tx}" y1="22" x2="${tx}" y2="${h - 14}" stroke="rgba(24,24,27,0.08)" stroke-dasharray="3 3"/>
-        <text x="${tx}" y="15" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#71717a">${t}</text>`;
+      return `<line x1="${tx}" y1="22" x2="${tx}" y2="${h - 14}" stroke="var(--line)" stroke-dasharray="3 3"/>
+        <text x="${tx}" y="15" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--muted)">${t}</text>`;
     }).join('');
     const dots = pts.map((p, i) => `<g>
-      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${i === 0 ? 5 : 4}" fill="${i === 0 ? '#18181b' : '#1d4ed8'}"/>
-      <text x="${(p.x + (p.x > w - 70 ? -24 : 9)).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="11" fill="#18181b" style="paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">${p.c}</text>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${i === 0 ? 5 : 4}" fill="${i === 0 ? 'var(--ink)' : 'var(--accent)'}"/>
+      <text x="${(p.x + (p.x > w - 70 ? -24 : 9)).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--ink)" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round">${p.c}</text>
     </g>`).join('');
     return `<div class="diagram-box">
       <div class="diagram-title">Đường đi đầu đọc đĩa · ${esc(data.algorithm)} · Tổng: ${data.totalMovement} cylinder</div>
       <svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:680px;display:block">
-        <line x1="${padX}" y1="22" x2="${w - padX}" y2="22" stroke="rgba(24,24,27,0.22)"/>
+        <line x1="${padX}" y1="22" x2="${w - padX}" y2="22" stroke="var(--line-strong)"/>
         ${ticks}
-        <polyline fill="none" stroke="#1d4ed8" stroke-width="1.8" points="${poly}"/>
+        <polyline fill="none" stroke="var(--accent)" stroke-width="1.8" points="${poly}"/>
         ${dots}
       </svg>
     </div>`;
@@ -1157,8 +1180,12 @@ function render() {
 }
 
 document.addEventListener('click', e => {
-  const btn = e.target.closest('[data-action], #global-scope-toggle');
+  const btn = e.target.closest('[data-action], #global-scope-toggle, #theme-toggle');
   if (!btn) return;
+  if (btn.id === 'theme-toggle') {
+    applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+    return;
+  }
   if (btn.id === 'global-scope-toggle' || btn.dataset.action === 'toggle-extended') {
     state.showExtended = !state.showExtended;
     if (!state.showExtended && !TOPIC_MAP[ui.topicId]?.core) {
@@ -1378,4 +1405,5 @@ document.addEventListener('keydown', e => {
 });
 
 window.addEventListener('hashchange', render);
+applyTheme(currentTheme());
 render();

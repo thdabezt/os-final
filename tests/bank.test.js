@@ -77,8 +77,11 @@ test('Exercise bank covers only the 7 core topics and self-validates every answe
 test('Unslop UI hygiene checks on styles.css and index.html', async () => {
   const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const js = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   assert.equal(/transition\s*:\s*all\b/i.test(css), false, 'no transition: all');
   assert.equal(/text-transform\s*:\s*uppercase/i.test(css), false, 'no uppercase labels');
   assert.equal(/linear-gradient|radial-gradient/i.test(css), false, 'no decorative gradients');
   assert.equal(/[\u{1F300}-\u{1FAFF}]/u.test(html), false, 'no emoji in index.html');
+  assert.equal(/:root\[data-theme="dark"\]/.test(css), true, 'dark theme tokens defined');
+  assert.equal(/#[0-9a-fA-F]{3,6}/.test(js.replace(/#161513|#f8f7f4/g, '')), false, 'SVGs in app.js use CSS variables instead of hardcoded hex');
 });
