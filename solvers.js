@@ -1,0 +1,962 @@
+export function parseNumber(value, expected = null) {
+  let text = String(value ?? '').trim().replace(/\s+/g, '').replace(/%$/, '');
+  if (!text) return null;
+  if (text.includes('/')) {
+    const parts = text.split('/');
+    if (parts.length !== 2) return null;
+    const a = parseNumber(parts[0]);
+    const b = parseNumber(parts[1]);
+    return a !== null && b !== null && b !== 0 ? a / b : null;
+  }
+  const dots = (text.match(/\./g) || []).length;
+  const commas = (text.match(/,/g) || []).length;
+  if (dots > 1 && commas === 0) text = text.replace(/\./g, '');
+  else if (commas > 1 && dots === 0) text = text.replace(/,/g, '');
+  else if (dots >= 1 && commas >= 1) {
+    if (text.lastIndexOf(',') > text.lastIndexOf('.')) text = text.replace(/\./g, '').replace(',', '.');
+    else text = text.replace(/,/g, '');
+  } else if (commas === 1) {
+    const [, right] = text.split(',');
+    if (right.length === 3 && expected !== null && Math.abs(expected) >= 1000 && Number.isInteger(expected)) {
+      text = text.replace(',', '');
+    } else {
+      text = text.replace(',', '.');
+    }
+  } else if (dots === 1) {
+    const [, right] = text.split('.');
+    if (right.length === 3 && expected !== null && Math.abs(expected) >= 1000 && Number.isInteger(expected)) {
+      text = text.replace('.', '');
+    }
+  }
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+  const num = Number(text);
+  return Number.isFinite(num) ? num : null;
+}
+
+export function numericCorrect(input, expected, tolerance = 0.01) {
+  const num = parseNumber(input, expected);
+  return num !== null && Math.abs(num - expected) <= tolerance + 1e-9;
+}
+
+export function textCorrect(input, accepted, { unorderedSet = false } = {}) {
+  const norm = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, '');
+  const list = Array.isArray(accepted) ? accepted : [accepted];
+  if (unorderedSet) {
+    const toSet = s => [...new Set(String(s ?? '').toLowerCase().split(/[\s,;]+/).filter(Boolean))].sort().join(',');
+    const got = toSet(input);
+    return got !== '' && list.some(a => toSet(a) === got);
+  }
+  const got = norm(input);
+  return got !== '' && list.some(a => norm(a) === got);
+}
+
+export function formatNumber(n, maxDecimals = 3) {
+  if (!Number.isFinite(n)) return '∞';
+  if (Number.isInteger(n)) return String(n);
+  return String(Number(n.toFixed(maxDecimals)));
+}
+
+export function seededRng(seed) {
+  let state = 2166136261;
+  for (const ch of String(seed)) state = Math.imul(state ^ ch.codePointAt(0), 16777619) >>> 0;
+  return max => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return Math.floor((state / 4294967296) * max);
+  };
+}
+
+export function solveAmdahl({ serial, cores }) {
+  const parallel = Number((1 - serial).toFixed(6));
+  const limit = 1 / serial;
+  const speedup = cores === Infinity ? limit : 1 / (serial + parallel / cores);
+  return {
+    serial,
+    parallel,
+    cores,
+    speedup,
+    limit,
+    steps: [
+      `Phần tuần tự S = ${formatNumber(serial, 4)}, phần song song (1 − S) = ${formatNumber(parallel, 4)}.`,
+      cores === Infinity
+        ? `Khi số lõi N → ∞: (1 − S) / N → 0 ⇒ Speedup tối đa = 1 / S = 1 / ${formatNumber(serial, 4)} = ${formatNumber(limit, 3)} lần.`
+        : `Áp dụng công thức Amdahl: Speedup ≤ 1 / (S + (1 − S) / N) = 1 / (${formatNumber(serial, 4)} + ${formatNumber(parallel, 4)} / ${cores}) = ${formatNumber(speedup, 3)} lần.`,
+    ],
+  };
+}
+
+export function scheduleCPU(processes, options = {}) {
+  const algorithm = options.algorithm ?? 'fcfs';
+  const priorityOrder = options.priorityOrder ?? 'lower';
+  const rrBoundary = options.rrBoundary ?? 'arrival-first';
+  const quantum = options.quantum ?? 2;
+  const jobs = processes.map((p, index) => ({
+    id: p.id,
+    arrival: p.arrival,
+    burst: p.burst,
+    priority: p.priority ?? 0,
+    index,
+    remaining: p.burst,
+    start: null,
+    completion: null,
+  }));
+  const arrivals = [...jobs].sort((a, b) => a.arrival - b.arrival || a.index - b.index);
+  const segments = [];
+  let time = 0;
+
+  const append = (id, start, end) => {
+    if (start === end) return;
+    const prev = segments.at(-1);
+    if (prev?.id === id && prev.end === start) prev.end = end;
+    else segments.push({ id, start, end });
+  };
+
+  const run = (job, duration) => {
+    if (job.start === null) job.start = time;
+    append(job.id, time, time + duration);
+    time += duration;
+    job.remaining -= duration;
+    if (job.remaining === 0) job.completion = time;
+  };
+
+  if (algorithm === 'rr') {
+    const queue = [];
+    let next = 0;
+    const enqueue = (includeBoundary = true) => {
+      while (next < arrivals.length && (includeBoundary ? arrivals[next].arrival <= time : arrivals[next].arrival < time)) {
+        queue.push(arrivals[next++]);
+      }
+    };
+    enqueue();
+    while (next < arrivals.length || queue.length > 0) {
+      if (queue.length === 0) {
+        append('idle', time, arrivals[next].arrival);
+        time = arrivals[next].arrival;
+        enqueue();
+      }
+      const job = queue.shift();
+      run(job, Math.min(quantum, job.remaining));
+      enqueue(rrBoundary === 'arrival-first');
+      if (job.remaining > 0) queue.push(job);
+      if (rrBoundary === 'requeue-first') enqueue();
+    }
+  } else {
+    const preemptive = algorithm === 'srtf' || algorithm === 'priority-preemptive';
+    const isPriority = algorithm === 'priority' || algorithm === 'priority-preemptive';
+    const primary = job => {
+      if (isPriority) return priorityOrder === 'lower' ? job.priority : -job.priority;
+      if (algorithm === 'sjf') return job.burst;
+      if (algorithm === 'srtf') return job.remaining;
+      return job.arrival;
+    };
+    const compare = (a, b) => primary(a) - primary(b) || a.arrival - b.arrival || a.index - b.index;
+    let completed = 0;
+    let current = null;
+    while (completed < jobs.length) {
+      const ready = jobs.filter(j => j.remaining > 0 && j.arrival <= time).sort(compare);
+      if (ready.length === 0) {
+        const nextArr = Math.min(...jobs.filter(j => j.remaining > 0).map(j => j.arrival));
+        append('idle', time, nextArr);
+        time = nextArr;
+        current = null;
+        continue;
+      }
+      const best = ready[0];
+      if (!current || current.remaining === 0 || !preemptive || primary(best) < primary(current)) current = best;
+      let duration = current.remaining;
+      if (preemptive) {
+        const nextArr = arrivals.find(j => j.arrival > time)?.arrival;
+        if (nextArr !== undefined) duration = Math.min(duration, nextArr - time);
+      }
+      run(current, duration);
+      if (current.remaining === 0) {
+        completed += 1;
+        current = null;
+      }
+    }
+  }
+
+  const metrics = jobs.map(({ id, arrival, burst, priority, start, completion }) => ({
+    id,
+    arrival,
+    burst,
+    priority,
+    start,
+    completion,
+    turnaround: completion - arrival,
+    waiting: completion - arrival - burst,
+    response: start - arrival,
+  }));
+  const avg = k => metrics.reduce((s, m) => s + m[k], 0) / metrics.length;
+  const total = k => metrics.reduce((s, m) => s + m[k], 0);
+  return {
+    segments,
+    metrics,
+    averages: { waiting: avg('waiting'), turnaround: avg('turnaround'), response: avg('response') },
+    totals: { waiting: total('waiting'), turnaround: total('turnaround'), response: total('response') },
+    throughput: time > 0 ? metrics.length / time : 0,
+    makespan: time,
+  };
+}
+
+export function solveBanker({ allocation, max, available, processIds, resourceIds }) {
+  const n = allocation.length;
+  const m = available.length;
+  const pIds = processIds ?? Array.from({ length: n }, (_, i) => `P${i}`);
+  const rIds = resourceIds ?? Array.from({ length: m }, (_, j) => (m === 1 ? 'R' : String.fromCharCode(65 + j)));
+  const need = allocation.map((row, i) => row.map((a, j) => max[i][j] - a));
+  const work = [...available];
+  const finish = Array(n).fill(false);
+  const sequence = [];
+  const trace = [];
+  const fmtVec = v => (m === 1 ? String(v[0]) : `(${v.join(', ')})`);
+
+  let progressed = true;
+  while (progressed) {
+    progressed = false;
+    for (let i = 0; i < n; i++) {
+      if (!finish[i] && need[i].every((needVal, j) => needVal <= work[j])) {
+        const before = [...work];
+        for (let j = 0; j < m; j++) work[j] += allocation[i][j];
+        finish[i] = true;
+        sequence.push(pIds[i]);
+        trace.push({
+          process: pIds[i],
+          need: [...need[i]],
+          workBefore: before,
+          allocation: [...allocation[i]],
+          workAfter: [...work],
+          text: `Chọn ${pIds[i]} vì Need ${fmtVec(need[i])} ≤ Work ${fmtVec(before)} ⇒ thu hồi Allocation ${fmtVec(allocation[i])}, Work mới = ${fmtVec(work)}.`,
+        });
+        progressed = true;
+      }
+    }
+  }
+  const safe = finish.every(Boolean);
+  return {
+    processIds: pIds,
+    resourceIds: rIds,
+    allocation,
+    max,
+    available,
+    need,
+    safe,
+    sequence,
+    trace,
+    unfinished: pIds.filter((_, i) => !finish[i]),
+  };
+}
+
+export function solveBankerRequest({ allocation, max, available, processIndex, request, processIds, resourceIds }) {
+  const pIds = processIds ?? allocation.map((_, i) => `P${i}`);
+  const m = available.length;
+  const fmtVec = v => (m === 1 ? String(v[0]) : `(${v.join(', ')})`);
+  const need = allocation[processIndex].map((a, j) => max[processIndex][j] - a);
+  const steps = [];
+
+  if (!request.every((r, j) => r <= need[j])) {
+    steps.push(`Kiểm tra Request ${fmtVec(request)} ≤ Need[${pIds[processIndex]}] ${fmtVec(need)}: Sai (vượt quá Max khai báo).`);
+    return { granted: false, reason: 'exceeds-need', steps, safety: null };
+  }
+  steps.push(`Bước 1: Request ${fmtVec(request)} ≤ Need[${pIds[processIndex]}] ${fmtVec(need)} — thỏa mãn.`);
+
+  if (!request.every((r, j) => r <= available[j])) {
+    steps.push(`Bước 2: Request ${fmtVec(request)} ≤ Available ${fmtVec(available)}: Sai ⇒ không đủ tài nguyên rỗi, ${pIds[processIndex]} phải chờ.`);
+    return { granted: false, reason: 'exceeds-available', steps, safety: null };
+  }
+  steps.push(`Bước 2: Request ${fmtVec(request)} ≤ Available ${fmtVec(available)} — đủ tài nguyên rỗi.`);
+
+  const nextAvail = available.map((a, j) => a - request[j]);
+  const nextAlloc = allocation.map((row, i) => (i === processIndex ? row.map((a, j) => a + request[j]) : [...row]));
+  const safety = solveBanker({ allocation: nextAlloc, max, available: nextAvail, processIds: pIds, resourceIds });
+  steps.push(`Bước 3: Giả định cấp phát ⇒ Available mới = ${fmtVec(nextAvail)}, Allocation[${pIds[processIndex]}] = ${fmtVec(nextAlloc[processIndex])}.`);
+  steps.push(
+    safety.safe
+      ? `Chạy kiểm tra an toàn: tồn tại chuỗi an toàn <${safety.sequence.join(', ')}> ⇒ CẤP PHÁT ĐƯỢC.`
+      : `Chạy kiểm tra an toàn: bế tắc với tiến trình chưa xong {${safety.unfinished.join(', ')}} ⇒ TRẠNG THÁI KHÔNG AN TOÀN, TỪ CHỐI CẤP.`
+  );
+  return { granted: safety.safe, reason: safety.safe ? 'safe' : 'unsafe', newAvailable: nextAvail, safety, steps };
+}
+
+export function solveWaitForGraph({ holds, requests }) {
+  const processes = [...new Set([...Object.keys(holds), ...Object.keys(requests)])].sort();
+  const ownerOf = {};
+  for (const [p, resList] of Object.entries(holds)) {
+    for (const r of resList) ownerOf[r] = p;
+  }
+  const adj = Object.fromEntries(processes.map(p => [p, []]));
+  const waitForEdges = [];
+  for (const [p, reqList] of Object.entries(requests)) {
+    for (const r of reqList) {
+      const holder = ownerOf[r];
+      if (holder && holder !== p) {
+        adj[p].push(holder);
+        waitForEdges.push({ from: p, to: holder, resource: r });
+      }
+    }
+  }
+  let idx = 0;
+  const indices = {};
+  const lowlink = {};
+  const stack = [];
+  const onStack = new Set();
+  const cycleSet = new Set();
+
+  const strongConnect = v => {
+    indices[v] = lowlink[v] = idx++;
+    stack.push(v);
+    onStack.add(v);
+    for (const w of adj[v]) {
+      if (indices[w] === undefined) {
+        strongConnect(w);
+        lowlink[v] = Math.min(lowlink[v], lowlink[w]);
+      } else if (onStack.has(w)) {
+        lowlink[v] = Math.min(lowlink[v], indices[w]);
+      }
+    }
+    if (lowlink[v] === indices[v]) {
+      const comp = [];
+      let w;
+      do {
+        w = stack.pop();
+        onStack.delete(w);
+        comp.push(w);
+      } while (w !== v);
+      if (comp.length > 1 || adj[v].includes(v)) {
+        for (const node of comp) cycleSet.add(node);
+      }
+    }
+  };
+  for (const p of processes) if (indices[p] === undefined) strongConnect(p);
+  const cycleProcesses = [...cycleSet].sort();
+  return {
+    processes,
+    waitForEdges,
+    hasDeadlock: cycleProcesses.length > 0,
+    cycleProcesses,
+  };
+}
+
+export function solveBaseLimit(base, limit, logical) {
+  const valid = logical >= 0 && logical < limit;
+  const physical = valid ? base + logical : -1;
+  return {
+    valid,
+    physical,
+    steps: valid
+      ? [`Kiểm tra 0 ≤ ${logical} < ${limit} (Limit): hợp lệ.`, `Địa chỉ vật lý = Base + Logical = ${base} + ${logical} = ${physical}.`]
+      : [`Kiểm tra 0 ≤ ${logical} < ${limit} (Limit): KHÔNG hợp lệ (lỗi trap địa chỉ).`, `Quy ước bài tập: trả về -1.`],
+  };
+}
+
+export function solveAllocationFit(holes, request) {
+  const firstIdx = holes.findIndex(h => h >= request);
+  let bestIdx = -1;
+  let worstIdx = -1;
+  holes.forEach((h, i) => {
+    if (h >= request) {
+      if (bestIdx === -1 || h < holes[bestIdx]) bestIdx = i;
+      if (worstIdx === -1 || h > holes[worstIdx]) worstIdx = i;
+    }
+  });
+  return {
+    firstFit: firstIdx === -1 ? null : { index: firstIdx, size: holes[firstIdx] },
+    bestFit: bestIdx === -1 ? null : { index: bestIdx, size: holes[bestIdx] },
+    worstFit: worstIdx === -1 ? null : { index: worstIdx, size: holes[worstIdx] },
+  };
+}
+
+export function solveMFT(partitionSize, processSizes) {
+  const allocated = [];
+  const rejected = [];
+  let totalInternalFrag = 0;
+  processSizes.forEach((size, idx) => {
+    const id = `P${idx + 1}`;
+    if (size <= partitionSize) {
+      const waste = partitionSize - size;
+      totalInternalFrag += waste;
+      allocated.push({ id, size, waste });
+    } else {
+      rejected.push({ id, size });
+    }
+  });
+  return { partitionSize, allocated, rejected, totalInternalFrag };
+}
+
+export function solvePagingBits({ ramBytes, pageBytes, logicalBits }) {
+  const offsetBits = Math.round(Math.log2(pageBytes));
+  const frameBits = Math.round(Math.log2(ramBytes / pageBytes));
+  const pageBits = logicalBits - offsetBits;
+  return {
+    offsetBits,
+    frameBits,
+    pageBits,
+    numFrames: ramBytes / pageBytes,
+    numPages: 2 ** pageBits,
+  };
+}
+
+export function solvePagingTranslate({ pageSize, logicalAddress, pageTable }) {
+  const page = Math.floor(logicalAddress / pageSize);
+  const offset = logicalAddress % pageSize;
+  const frame = pageTable && page >= 0 && page < pageTable.length ? pageTable[page] : null;
+  const physical = frame !== null && frame !== undefined ? frame * pageSize + offset : null;
+  return { page, offset, frame, physical, valid: frame !== null && frame !== undefined };
+}
+
+export function solveTlbEat({ memAccess, tlbLookup, hitRatio, targetEat }) {
+  const eat = hitRatio !== undefined ? (memAccess + tlbLookup) * hitRatio + (2 * memAccess + tlbLookup) * (1 - hitRatio) : null;
+  const requiredHitRatio = targetEat !== undefined ? (2 * memAccess + tlbLookup - targetEat) / memAccess : null;
+  return { eat, requiredHitRatio };
+}
+
+export function solveSegmentation(table, segment, offset) {
+  const entry = table[segment];
+  if (!entry || offset < 0 || offset >= entry.limit) {
+    return { valid: false, physical: -1, entry: entry ?? null };
+  }
+  return { valid: true, physical: entry.base + offset, entry };
+}
+
+export function solveVmEat({ memAccessNs, faultOverheadNs, swapInNs, swapOutNs, restartOverheadNs, dirtyProb, faultRate }) {
+  const tClean = faultOverheadNs + swapInNs + restartOverheadNs;
+  const tDirty = tClean + swapOutNs;
+  const tAvgFault = (1 - dirtyProb) * tClean + dirtyProb * tDirty;
+  const eat = (1 - faultRate) * memAccessNs + faultRate * tAvgFault;
+  return { tClean, tDirty, tAvgFault, eat };
+}
+
+export function solvePageReplacement(refs, frameCount, algorithm) {
+  const frames = Array(frameCount).fill(null);
+  const refBits = Array(frameCount).fill(0);
+  let pointer = 0;
+  const queue = [];
+  const lastUsed = new Map();
+  let faults = 0;
+  let hits = 0;
+  let replacements = 0;
+  const trace = [];
+
+  refs.forEach((page, stepIdx) => {
+    const existingIdx = frames.indexOf(page);
+    if (existingIdx !== -1) {
+      hits += 1;
+      if (algorithm === 'lru') lastUsed.set(page, stepIdx);
+      if (algorithm === 'second-chance') refBits[existingIdx] = 1;
+      trace.push({
+        step: stepIdx + 1,
+        page,
+        status: 'H',
+        replaced: null,
+        frames: [...frames],
+        refBits: [...refBits],
+        pointer,
+      });
+      return;
+    }
+
+    faults += 1;
+    let victimIdx = -1;
+    let replaced = null;
+
+    if (algorithm === 'second-chance') {
+      const emptyIdx = frames.indexOf(null);
+      if (emptyIdx !== -1) {
+        frames[emptyIdx] = page;
+        refBits[emptyIdx] = 1;
+        pointer = (emptyIdx + 1) % frameCount;
+      } else {
+        while (refBits[pointer] === 1) {
+          refBits[pointer] = 0;
+          pointer = (pointer + 1) % frameCount;
+        }
+        victimIdx = pointer;
+        replaced = frames[victimIdx];
+        frames[victimIdx] = page;
+        refBits[victimIdx] = 1;
+        pointer = (victimIdx + 1) % frameCount;
+        replacements += 1;
+      }
+    } else {
+      const emptyIdx = frames.indexOf(null);
+      if (emptyIdx !== -1) {
+        frames[emptyIdx] = page;
+        if (algorithm === 'fifo') queue.push(emptyIdx);
+        if (algorithm === 'lru') lastUsed.set(page, stepIdx);
+      } else {
+        replacements += 1;
+        if (algorithm === 'fifo') {
+          victimIdx = queue.shift();
+          queue.push(victimIdx);
+        } else if (algorithm === 'lru') {
+          let oldest = Infinity;
+          for (let f = 0; f < frameCount; f++) {
+            const t = lastUsed.get(frames[f]) ?? -1;
+            if (t < oldest) {
+              oldest = t;
+              victimIdx = f;
+            }
+          }
+        } else if (algorithm === 'optimal') {
+          let farthest = -1;
+          for (let f = 0; f < frameCount; f++) {
+            const nextUse = refs.indexOf(frames[f], stepIdx + 1);
+            const dist = nextUse === -1 ? Infinity : nextUse;
+            if (dist > farthest) {
+              farthest = dist;
+              victimIdx = f;
+            }
+          }
+        }
+        replaced = frames[victimIdx];
+        frames[victimIdx] = page;
+        if (algorithm === 'lru') lastUsed.set(page, stepIdx);
+      }
+    }
+
+    trace.push({
+      step: stepIdx + 1,
+      page,
+      status: 'F',
+      replaced,
+      frames: [...frames],
+      refBits: [...refBits],
+      pointer,
+    });
+  });
+
+  const faultRatePct = (faults / refs.length) * 100;
+  return { faults, hits, replacements, faultRatePct, trace };
+}
+
+export function solveWorkingSet(refs, delta, allocatedFrames = null) {
+  const windows = refs.map((_, i) => {
+    const slice = refs.slice(Math.max(0, i - delta + 1), i + 1);
+    const set = [...new Set(slice)];
+    return { t: i + 1, page: refs[i], slice, set, wss: set.length };
+  });
+  const maxWss = Math.max(...windows.map(w => w.wss));
+  const exceedTimes = allocatedFrames !== null ? windows.filter(w => w.wss > allocatedFrames).map(w => w.t) : [];
+  return { windows, maxWss, exceedTimes };
+}
+
+export function solveMultiWorkingSet(processes, delta, availableFrames) {
+  const perProcess = processes.map(p => {
+    const tail = p.refs.slice(-delta);
+    const set = [...new Set(tail)];
+    return { id: p.id, tail, set, wss: set.length };
+  });
+  const totalD = perProcess.reduce((s, p) => s + p.wss, 0);
+  const thrashing = totalD > availableFrames;
+  const excess = Math.max(0, totalD - availableFrames);
+  const singleSuspendCandidates = thrashing ? perProcess.filter(p => p.wss >= excess).map(p => p.id) : [];
+  return { perProcess, totalD, availableFrames, thrashing, excess, singleSuspendCandidates };
+}
+
+export function solveUnixPerm(input) {
+  const mapBits = ['---', '--x', '-w-', '-wx', 'r--', 'r-x', 'rw-', 'rwx'];
+  let octal = '';
+  if (/^[0-7]{3}$/.test(String(input).trim())) {
+    octal = String(input).trim();
+  } else {
+    const sym = String(input).trim().replace(/\s+/g, '');
+    if (/^[r-][w-][x-][r-][w-][x-][r-][w-][x-]$/.test(sym)) {
+      for (let i = 0; i < 9; i += 3) {
+        const g = sym.slice(i, i + 3);
+        const v = (g[0] === 'r' ? 4 : 0) + (g[1] === 'w' ? 2 : 0) + (g[2] === 'x' ? 1 : 0);
+        octal += String(v);
+      }
+    }
+  }
+  const digits = octal.split('').map(Number);
+  const symbolic = digits.map(d => mapBits[d]).join('');
+  const binary = digits.map(d => d.toString(2).padStart(3, '0')).join(' ');
+  const roles = ['Owner (Chủ tệp)', 'Group (Nhóm)', 'Public / Others (Khác)'].map((role, i) => ({
+    role,
+    octal: digits[i],
+    binary: digits[i].toString(2).padStart(3, '0'),
+    symbolic: mapBits[digits[i]],
+    read: Boolean(digits[i] & 4),
+    write: Boolean(digits[i] & 2),
+    exec: Boolean(digits[i] & 1),
+  }));
+  return { octal, symbolic, binary, roles };
+}
+
+export function solveFatChain(startBlock, fat) {
+  const chain = [];
+  const seen = new Set();
+  let cur = startBlock;
+  while (cur !== null && cur !== undefined && cur !== -1 && cur !== 'EOF' && !seen.has(cur)) {
+    seen.add(cur);
+    chain.push(cur);
+    cur = fat[cur];
+  }
+  return { chain, blockCount: chain.length };
+}
+
+export function solveUnixInode({ blockSize, pointerSize, direct = 12, single = 1, double = 1, triple = 1 }) {
+  const ptrsPerBlock = Math.floor(blockSize / pointerSize);
+  const directBlocks = direct;
+  const singleBlocks = single * ptrsPerBlock;
+  const doubleBlocks = double * ptrsPerBlock ** 2;
+  const tripleBlocks = triple * ptrsPerBlock ** 3;
+  const totalBlocks = directBlocks + singleBlocks + doubleBlocks + tripleBlocks;
+  const maxBytes = totalBlocks * blockSize;
+  return { ptrsPerBlock, directBlocks, singleBlocks, doubleBlocks, tripleBlocks, totalBlocks, maxBytes };
+}
+
+export function solveDiskScheduling({ requests, head, cylinders = 200, algorithm = 'fcfs', direction = 'down', countWrap = true }) {
+  const maxCyl = cylinders - 1;
+  const order = [head];
+  let wrapDistance = 0;
+
+  if (algorithm === 'fcfs') {
+    for (const r of requests) order.push(r);
+  } else if (algorithm === 'sstf') {
+    const remaining = [...requests];
+    let cur = head;
+    while (remaining.length) {
+      let bestIdx = 0;
+      let bestDist = Math.abs(remaining[0] - cur);
+      for (let i = 1; i < remaining.length; i++) {
+        const d = Math.abs(remaining[i] - cur);
+        if (d < bestDist || (d === bestDist && remaining[i] < remaining[bestIdx])) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      cur = remaining.splice(bestIdx, 1)[0];
+      order.push(cur);
+    }
+  } else {
+    const lower = requests.filter(r => r < head).sort((a, b) => a - b);
+    const equal = requests.filter(r => r === head);
+    const upper = requests.filter(r => r > head).sort((a, b) => a - b);
+
+    if (algorithm === 'scan') {
+      if (direction === 'down') {
+        order.push(...equal, ...[...lower].reverse());
+        if (upper.length) order.push(0, ...upper);
+      } else {
+        order.push(...equal, ...upper);
+        if (lower.length) order.push(maxCyl, ...[...lower].reverse());
+      }
+    } else if (algorithm === 'look') {
+      if (direction === 'down') {
+        order.push(...equal, ...[...lower].reverse(), ...upper);
+      } else {
+        order.push(...equal, ...upper, ...[...lower].reverse());
+      }
+    } else if (algorithm === 'c-scan') {
+      if (direction === 'up') {
+        order.push(...equal, ...upper);
+        if (lower.length) {
+          order.push(maxCyl, 0, ...lower);
+          wrapDistance = maxCyl;
+        }
+      } else {
+        order.push(...equal, ...[...lower].reverse());
+        if (upper.length) {
+          order.push(0, maxCyl, ...[...upper].reverse());
+          wrapDistance = maxCyl;
+        }
+      }
+    } else if (algorithm === 'c-look') {
+      if (direction === 'up') {
+        order.push(...equal, ...upper);
+        if (lower.length) {
+          const from = order.at(-1);
+          const to = lower[0];
+          wrapDistance = Math.abs(from - to);
+          order.push(...lower);
+        }
+      } else {
+        order.push(...equal, ...[...lower].reverse());
+        if (upper.length) {
+          const from = order.at(-1);
+          const to = upper.at(-1);
+          wrapDistance = Math.abs(from - to);
+          order.push(...[...upper].reverse());
+        }
+      }
+    }
+  }
+
+  const segments = [];
+  let totalWithWrap = 0;
+  for (let i = 1; i < order.length; i++) {
+    const dist = Math.abs(order[i] - order[i - 1]);
+    totalWithWrap += dist;
+    segments.push({ from: order[i - 1], to: order[i], distance: dist });
+  }
+  const totalWithoutWrap = totalWithWrap - wrapDistance;
+  return {
+    order,
+    segments,
+    cylinders,
+    totalMovement: countWrap ? totalWithWrap : totalWithoutWrap,
+    totalWithWrap,
+    totalWithoutWrap,
+    wrapDistance,
+  };
+}
+
+export function generatePracticeExercise(topicId, seed) {
+  const rand = seededRng(`${topicId}:${seed}`);
+  if (topicId === 'threads') {
+    const serials = [0.1, 0.2, 0.25, 0.4, 0.5];
+    const serial = serials[rand(serials.length)];
+    const coresList = [2, 4, 5, 8, 10];
+    const cores = coresList[rand(coresList.length)];
+    const sol = solveAmdahl({ serial, cores });
+    return {
+      id: `gen-threads-${seed}`,
+      topic: 'threads',
+      origin: 'generated',
+      title: `Định luật Amdahl · ${Math.round((1 - serial) * 100)}% song song, ${cores} lõi`,
+      prompt: `Một chương trình có ${Math.round(serial * 100)}% thực thi tuần tự và ${Math.round((1 - serial) * 100)}% song song hóa hoàn toàn. Tính hệ số tăng tốc tối đa trên ${cores} lõi và giới hạn tăng tốc khi số lõi tiến tới vô hạn (làm tròn 2 chữ số thập phân).`,
+      fields: [
+        { key: 'speedup', label: `Speedup trên ${cores} lõi (lần)`, answer: Number(sol.speedup.toFixed(2)), type: 'number', tol: 0.02 },
+        { key: 'limit', label: 'Giới hạn tăng tốc khi N → ∞ (lần)', answer: Number(sol.limit.toFixed(2)), type: 'number', tol: 0.02 },
+      ],
+      visual: { kind: 'amdahl', data: sol },
+      steps: [
+        `S = ${serial}, (1 − S) = ${sol.parallel}, N = ${cores}.`,
+        `Speedup(${cores}) = 1 / (${serial} + ${sol.parallel}/${cores}) = ${formatNumber(sol.speedup, 3)} ≈ ${sol.speedup.toFixed(2)}.`,
+        `Giới hạn N → ∞: 1 / S = 1 / ${serial} = ${formatNumber(sol.limit, 2)}.`,
+      ],
+      source: { label: 'Bài sinh theo Multi_Threading.pdf', page: 2 },
+    };
+  }
+
+  if (topicId === 'scheduling') {
+    const algos = ['fcfs', 'sjf', 'srtf', 'priority', 'priority-preemptive', 'rr'];
+    const labels = { fcfs: 'FCFS', sjf: 'SJF (không ngắt)', srtf: 'SRTF (có ngắt)', priority: 'Priority (không ngắt)', 'priority-preemptive': 'Priority (có ngắt)', rr: 'Round Robin' };
+    const algo = algos[rand(algos.length)];
+    const count = 4 + rand(2);
+    const quantum = 2 + rand(3);
+    const processes = Array.from({ length: count }, (_, i) => ({
+      id: `P${i + 1}`,
+      arrival: i === 0 ? 0 : i + rand(3),
+      burst: 2 + rand(7),
+      priority: 1 + rand(4),
+    }));
+    if (algo === 'rr') processes[0].burst = Math.max(processes[0].burst, quantum + 2);
+    const options = { algorithm: algo, quantum, priorityOrder: 'lower', rrBoundary: 'requeue-first' };
+    const res = scheduleCPU(processes, options);
+    return {
+      id: `gen-sched-${seed}`,
+      topic: 'scheduling',
+      origin: 'generated',
+      title: `${labels[algo]}${algo === 'rr' ? ` (q = ${quantum})` : ''} · ${count} tiến trình (form cụm 3 câu)`,
+      prompt: `Cho bảng ${count} tiến trình dưới đây (số ưu tiên nhỏ hơn là ưu tiên cao hơn; bỏ qua context switch${algo === 'rr' ? `; RR quy ước requeue-first như Quiz 8 và đề thi giấy` : ''}). Lưu ý câu thứ hai hỏi TỔNG thời gian phản hồi (không chia cho ${count}).`,
+      table: {
+        headers: ['Tiến trình', 'Arrival (AT)', 'Burst (BT)', 'Priority'],
+        rows: processes.map(p => [p.id, p.arrival, p.burst, p.priority]),
+      },
+      fields: [
+        { key: 'awt', label: 'Thời gian chờ trung bình (AWT)', answer: Number(res.averages.waiting.toFixed(2)), type: 'number', tol: 0.02 },
+        { key: 'totRt', label: 'TỔNG thời gian phản hồi (Total RT)', answer: res.totals.response, type: 'number', tol: 0.01 },
+        { key: 'atat', label: 'Thời gian quay vòng trung bình (ATAT)', answer: Number(res.averages.turnaround.toFixed(2)), type: 'number', tol: 0.02 },
+      ],
+      visual: { kind: 'gantt', data: res },
+      steps: [
+        `Trình tự Gantt: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`,
+        ...res.metrics.map(m => `${m.id}: CT=${m.completion}, TAT=${m.turnaround}, WT=${m.waiting}, RT=${m.response}.`),
+        `AWT = ${formatNumber(res.averages.waiting, 3)} | Tổng RT = ${res.totals.response} (ART = ${formatNumber(res.averages.response, 3)}) | ATAT = ${formatNumber(res.averages.turnaround, 3)} | Throughput = ${formatNumber(res.throughput, 4)}.`,
+      ],
+      source: { label: 'Bài sinh theo đề giấy & CPU_Scheduling.pdf', page: 2 },
+    };
+  }
+
+  if (topicId === 'deadlocks') {
+    const total = 10 + rand(8);
+    const alloc = [2 + rand(3), 1 + rand(3), 1 + rand(3)];
+    while (alloc[0] + alloc[1] + alloc[2] >= total - 1) alloc[2] = Math.max(0, alloc[2] - 1);
+    const max = alloc.map(a => a + 2 + rand(5));
+    const avail = total - (alloc[0] + alloc[1] + alloc[2]);
+    const sol = solveBanker({
+      allocation: alloc.map(a => [a]),
+      max: max.map(x => [x]),
+      available: [avail],
+      processIds: ['P0', 'P1', 'P2'],
+      resourceIds: ['Băng từ'],
+    });
+    return {
+      id: `gen-deadlock-${seed}`,
+      topic: 'deadlocks',
+      origin: 'generated',
+      title: `Kiểm tra trạng thái an toàn · ${total} tài nguyên`,
+      prompt: `Hệ thống có ${total} đơn vị tài nguyên cùng loại và 3 tiến trình P0, P1, P2 với Max và Allocation tại t0 như bảng sau. Tính số tài nguyên rỗi (Available), Need của từng tiến trình và xác định hệ thống có an toàn không (điền "Co" hoặc "Khong").`,
+      table: {
+        headers: ['Tiến trình', 'Max', 'Allocation'],
+        rows: [0, 1, 2].map(i => [`P${i}`, max[i], alloc[i]]),
+      },
+      fields: [
+        { key: 'avail', label: 'Available hiện tại', answer: avail, type: 'number', tol: 0.001 },
+        { key: 'need0', label: 'Need(P0)', answer: sol.need[0][0], type: 'number', tol: 0.001 },
+        { key: 'safe', label: 'An toàn? (Co / Khong)', answer: sol.safe ? 'Co' : 'Khong', accepted: sol.safe ? ['co', 'có', 'true', 'an toan', 'an toàn', 'yes'] : ['khong', 'không', 'false', 'khong an toan', 'không an toàn', 'no'], type: 'text' },
+      ],
+      visual: { kind: 'banker', data: sol },
+      steps: [
+        `Available = ${total} − (${alloc.join(' + ')}) = ${avail}.`,
+        `Need = Max − Allocation: P0=${sol.need[0][0]}, P1=${sol.need[1][0]}, P2=${sol.need[2][0]}.`,
+        ...sol.trace.map(t => t.text),
+        sol.safe ? `Kết luận: An toàn, ví dụ thứ tự <${sol.sequence.join(', ')}>.` : `Kết luận: Không an toàn vì không còn tiến trình nào có Need ≤ Work (${sol.unfinished.join(', ')} bị kẹt).`,
+      ],
+      source: { label: 'Bài sinh theo Deadlocks.pdf', page: 3 },
+    };
+  }
+
+  if (topicId === 'main-memory') {
+    const mode = rand(3);
+    if (mode === 0) {
+      const pageSizes = [512, 1024, 2048, 4096];
+      const pageSize = pageSizes[rand(pageSizes.length)];
+      const table = [3 + rand(5), 1 + rand(8), 6 + rand(6), 2 + rand(9)];
+      const p = rand(4);
+      const d = 17 + rand(pageSize - 30);
+      const logical = p * pageSize + d;
+      const sol = solvePagingTranslate({ pageSize, logicalAddress: logical, pageTable: table });
+      return {
+        id: `gen-mem-page-${seed}`,
+        topic: 'main-memory',
+        origin: 'generated',
+        title: `Phân trang · Chuyển địa chỉ logic (${pageSize} B/trang)`,
+        prompt: `Hệ thống phân trang có kích thước trang = ${pageSize} bytes và bảng trang như dưới đây. Với địa chỉ logic thập phân = ${logical}, hãy tìm Page number (p), Offset (d) và Địa chỉ vật lý.`,
+        table: {
+          headers: ['Page', 'Frame'],
+          rows: table.map((f, i) => [i, f]),
+        },
+        fields: [
+          { key: 'page', label: 'Page number (p)', answer: sol.page, type: 'number', tol: 0.001 },
+          { key: 'offset', label: 'Offset (d)', answer: sol.offset, type: 'number', tol: 0.001 },
+          { key: 'phys', label: 'Địa chỉ vật lý', answer: sol.physical, type: 'number', tol: 0.001 },
+        ],
+        steps: [
+          `p = ⌊${logical} / ${pageSize}⌋ = ${sol.page}.`,
+          `d = ${logical} mod ${pageSize} = ${sol.offset}.`,
+          `Tra bảng trang: page ${sol.page} → frame ${sol.frame}.`,
+          `Địa chỉ vật lý = frame × page_size + d = ${sol.frame} × ${pageSize} + ${sol.offset} = ${sol.physical}.`,
+        ],
+        source: { label: 'Bài sinh theo Main_Memory.pdf', page: 14 },
+      };
+    }
+    if (mode === 1) {
+      const mem = [80, 100, 120, 150][rand(4)];
+      const tlb = [10, 15, 20][rand(3)];
+      const alpha = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95][rand(6)];
+      const sol = solveTlbEat({ memAccess: mem, tlbLookup: tlb, hitRatio: alpha });
+      return {
+        id: `gen-mem-eat-${seed}`,
+        topic: 'main-memory',
+        origin: 'generated',
+        title: `TLB EAT · α = ${Math.round(alpha * 100)}%`,
+        prompt: `Hệ thống phân trang dùng TLB có thời gian truy cập RAM n = ${mem} ns, thời gian tra TLB ε = ${tlb} ns, tỷ lệ hit ratio α = ${Math.round(alpha * 100)}%. Tính thời gian truy cập bộ nhớ hiệu dụng EAT (ns).`,
+        fields: [{ key: 'eat', label: 'EAT (ns)', answer: Number(sol.eat.toFixed(2)), type: 'number', tol: 0.02 }],
+        steps: [
+          `EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn.`,
+          `EAT = ${alpha}×(${mem}+${tlb}) + ${(1 - alpha).toFixed(2)}×(${2 * mem}+${tlb}) = ${formatNumber(sol.eat, 2)} ns.`,
+        ],
+        source: { label: 'Bài sinh theo Main_Memory.pdf', page: 16 },
+      };
+    }
+    const holes = [8 + rand(12), 16 + rand(16), 6 + rand(8), 24 + rand(16), 12 + rand(10)];
+    const req = 10 + rand(12);
+    const sol = solveAllocationFit(holes, req);
+    return {
+      id: `gen-mem-fit-${seed}`,
+      topic: 'main-memory',
+      origin: 'generated',
+      title: `Cấp phát liên tục · First / Best / Worst-fit (${req} KB)`,
+      prompt: `Danh sách vùng nhớ rỗi (holes) theo thứ tự: ${holes.map(h => `${h} KB`).join(', ')}. Cần cấp phát tiến trình ${req} KB. Ghi kích thước vùng rỗi (theo KB) được chọn bởi First-fit, Best-fit và Worst-fit.`,
+      fields: [
+        { key: 'first', label: 'First-fit (KB)', answer: sol.firstFit.size, type: 'number', tol: 0.001 },
+        { key: 'best', label: 'Best-fit (KB)', answer: sol.bestFit.size, type: 'number', tol: 0.001 },
+        { key: 'worst', label: 'Worst-fit (KB)', answer: sol.worstFit.size, type: 'number', tol: 0.001 },
+      ],
+      steps: [
+        `Các hole đủ chứa ${req} KB: ${holes.filter(h => h >= req).join(', ')} KB.`,
+        `First-fit (đầu tiên đủ lớn): ${sol.firstFit.size} KB.`,
+        `Best-fit (nhỏ nhất nhưng ≥ ${req}): ${sol.bestFit.size} KB.`,
+        `Worst-fit (lớn nhất): ${sol.worstFit.size} KB.`,
+      ],
+      source: { label: 'Bài sinh theo Main_Memory.pdf', page: 9 },
+    };
+  }
+
+  if (topicId === 'virtual-memory') {
+    const algos = ['fifo', 'lru', 'optimal', 'second-chance'];
+    const labels = { fifo: 'FIFO', lru: 'LRU', optimal: 'Optimal', 'second-chance': 'Second-Chance (Clock)' };
+    const algo = algos[rand(algos.length)];
+    const frames = 3 + rand(2);
+    const refs = Array.from({ length: 12 }, () => 1 + rand(6));
+    const sol = solvePageReplacement(refs, frames, algo);
+    return {
+      id: `gen-vm-${seed}`,
+      topic: 'virtual-memory',
+      origin: 'generated',
+      title: `Thay thế trang ${labels[algo]} · ${frames} frame`,
+      prompt: `Tiến trình được cấp ${frames} frame (ban đầu rỗng) với chuỗi tham chiếu 12 trang: ${refs.join(', ')}. Sử dụng thuật toán ${labels[algo]} theo quy ước bài giảng, tính số page fault và số page hit.`,
+      fields: [
+        { key: 'faults', label: 'Số page fault', answer: sol.faults, type: 'number', tol: 0.001 },
+        { key: 'hits', label: 'Số page hit', answer: sol.hits, type: 'number', tol: 0.001 },
+      ],
+      visual: { kind: 'page-replacement', data: { algorithm: algo, frameCount: frames, refs, ...sol } },
+      steps: [
+        `Tổng số tham chiếu = ${refs.length}. Khung trang rỗng nạp ban đầu đều tính là page fault.`,
+        `Kết quả: ${sol.faults} page fault, ${sol.hits} page hit, ${sol.replacements} lần thay thế thực sự (${sol.faultRatePct.toFixed(2)}% fault).`,
+      ],
+      source: { label: 'Bài sinh theo Vitural_Memory.pdf', page: 9 },
+    };
+  }
+
+  if (topicId === 'file-system') {
+    const d1 = 4 + rand(4);
+    const d2 = [0, 4, 5, 6, 7][rand(5)];
+    const d3 = [0, 1, 4, 5][rand(4)];
+    const octal = `${d1}${d2}${d3}`;
+    const sol = solveUnixPerm(octal);
+    return {
+      id: `gen-fs-${seed}`,
+      topic: 'file-system',
+      origin: 'generated',
+      title: `Quyền truy cập Unix/Linux · đổi mã ${octal}`,
+      prompt: `Một tệp trong Unix/Linux có mã quyền bát phân (chmod) là ${octal}. Hãy viết chuỗi ký tự quyền 9 ký tự (dạng rwx...) và chuỗi nhị phân 9 bit (3 nhóm cách nhau bởi khoảng trắng).`,
+      fields: [
+        { key: 'sym', label: 'Chuỗi quyền 9 ký tự (vd rwxr-x--x)', answer: sol.symbolic, accepted: [sol.symbolic], type: 'text' },
+        { key: 'bin', label: 'Nhị phân 9 bit (vd 111 101 001)', answer: sol.binary, accepted: [sol.binary, sol.binary.replace(/\s+/g, '')], type: 'text' },
+      ],
+      visual: { kind: 'unix-perm', data: sol },
+      steps: sol.roles.map(r => `${r.role}: ${r.octal} = ${r.binary}₂ ⇒ ${r.symbolic} (r=${r.read ? 4 : 0}, w=${r.write ? 2 : 0}, x=${r.exec ? 1 : 0}).`),
+      source: { label: 'Bài sinh theo File_System.pdf', page: 2 },
+    };
+  }
+
+  const algos = ['fcfs', 'sstf', 'scan', 'c-scan', 'look', 'c-look'];
+  const labels = { fcfs: 'FCFS', sstf: 'SSTF', scan: 'SCAN', 'c-scan': 'C-SCAN', look: 'LOOK', 'c-look': 'C-LOOK' };
+  const algo = algos[rand(algos.length)];
+  const dir = rand(2) === 0 ? 'down' : 'up';
+  const head = 35 + rand(110);
+  const reqSet = new Set();
+  while (reqSet.size < 6) {
+    const c = 8 + rand(182);
+    if (c !== head) reqSet.add(c);
+  }
+  const requests = [...reqSet];
+  const sol = solveDiskScheduling({ requests, head, cylinders: 200, algorithm: algo, direction: dir, countWrap: true });
+  return {
+    id: `gen-storage-${seed}`,
+    topic: 'storage-system',
+    origin: 'generated',
+    title: `Lập lịch đĩa ${labels[algo]} · head = ${head}`,
+    prompt: `Đĩa cứng có 200 cylinder (0–199). Đầu đọc đang ở cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` và di chuyển theo chiều ${dir === 'up' ? 'tăng' : 'giảm'}` : ''}. Hàng đợi yêu cầu: ${requests.join(', ')}. Dùng thuật toán ${labels[algo]}, tính tổng quãng đường di chuyển của đầu đọc${['c-scan', 'c-look'].includes(algo) ? ' (bao gồm đoạn di chuyển vòng như Quiz 18)' : ''}.`,
+    fields: [{ key: 'move', label: 'Tổng quãng đường (cylinder)', answer: sol.totalMovement, type: 'number', tol: 0.001 }],
+    visual: { kind: 'disk', data: { ...sol, algorithm: labels[algo], direction: dir } },
+    steps: [
+      `Thứ tự phục vụ: ${sol.order.join(' → ')}.`,
+      `Các đoạn di chuyển: ${sol.segments.map(s => `|${s.to}−${s.from}|=${s.distance}`).join(' + ')} = ${sol.totalMovement} cylinder.`,
+    ],
+    source: { label: 'Bài sinh theo Storage_System.pdf & Quiz 18', page: 2 },
+  };
+}

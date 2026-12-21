@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { TOPICS, TOPIC_MAP } from '../data/topics.js';
+import { GUIDES } from '../data/guides.js';
+import { QUESTIONS } from '../data/questions.js';
+import { EXERCISES } from '../data/exercises.js';
+import { numericCorrect, textCorrect } from '../solvers.js';
+
+test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)', () => {
+  const core = TOPICS.filter(t => t.core);
+  const ext = TOPICS.filter(t => !t.core);
+  assert.equal(core.length, 7);
+  assert.equal(ext.length, 5);
+  assert.ok(core.every(t => t.hasCalc === true));
+  assert.ok(ext.every(t => t.hasCalc === false));
+  for (const t of TOPICS) {
+    assert.ok(GUIDES[t.id], `missing guide for ${t.id}`);
+    assert.ok(GUIDES[t.id].concepts.length >= 2, `concepts for ${t.id}`);
+    if (t.core) {
+      assert.ok(GUIDES[t.id].walkthroughs.length >= 1, `walkthroughs for ${t.id}`);
+      assert.ok(GUIDES[t.id].formulas.length >= 1, `formulas for ${t.id}`);
+    } else {
+      assert.equal(GUIDES[t.id].walkthroughs.length, 0, `theory-only topic ${t.id} should not have calc walkthroughs`);
+    }
+  }
+});
+
+test('Question bank integrity (single and multi-select)', () => {
+  const ids = new Set();
+  for (const q of QUESTIONS) {
+    assert.ok(!ids.has(q.id), `duplicate question id ${q.id}`);
+    ids.add(q.id);
+    assert.ok(TOPIC_MAP[q.topic], `unknown topic ${q.topic}`);
+    assert.ok(q.options.length >= 2, `options for ${q.id}`);
+    if (q.kind === 'single') {
+      assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length, `answer for ${q.id}`);
+    } else {
+      assert.equal(q.kind, 'multi');
+      assert.ok(Array.isArray(q.answer) && q.answer.length >= 2, `multi answer for ${q.id}`);
+      for (const idx of q.answer) assert.ok(idx >= 0 && idx < q.options.length, `multi idx ${q.id}`);
+    }
+    assert.ok(q.explanation.length > 15, `explanation for ${q.id}`);
+    assert.ok(q.source?.label, `source for ${q.id}`);
+  }
+  const multiCount = QUESTIONS.filter(q => q.kind === 'multi').length;
+  assert.ok(multiCount >= 12, `expected multi-select questions, got ${multiCount}`);
+});
+
+test('Exercise bank covers only the 7 core topics and self-validates every answer', () => {
+  const ids = new Set();
+  const perTopic = {};
+  for (const ex of EXERCISES) {
+    assert.ok(!ids.has(ex.id), `duplicate exercise id ${ex.id}`);
+    ids.add(ex.id);
+    const topic = TOPIC_MAP[ex.topic];
+    assert.ok(topic && topic.core && topic.hasCalc, `exercise ${ex.id} must belong to a core calc topic`);
+    perTopic[ex.topic] = (perTopic[ex.topic] || 0) + 1;
+    assert.ok(ex.fields.length >= 1, `fields for ${ex.id}`);
+    assert.ok(ex.steps.length >= 1, `steps for ${ex.id}`);
+    for (const f of ex.fields) {
+      if (f.type === 'text') {
+        assert.ok(textCorrect(String(f.answer), f.accepted ?? [f.answer], { unorderedSet: Boolean(f.unorderedSet) }), `self-check text ${ex.id}.${f.key}`);
+      } else {
+        assert.ok(numericCorrect(String(f.answer), f.answer, f.tol ?? 0.01), `self-check num ${ex.id}.${f.key}`);
+      }
+    }
+  }
+  for (const t of TOPICS.filter(x => x.core)) {
+    assert.ok((perTopic[t.id] || 0) >= 3, `core topic ${t.id} needs at least 3 fixed exercises`);
+  }
+  for (const t of TOPICS.filter(x => !x.core)) {
+    assert.equal(perTopic[t.id] || 0, 0, `theory-only topic ${t.id} must have 0 calculation exercises`);
+  }
+});
+
+test('Unslop UI hygiene checks on styles.css and index.html', async () => {
+  const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal(/transition\s*:\s*all\b/i.test(css), false, 'no transition: all');
+  assert.equal(/text-transform\s*:\s*uppercase/i.test(css), false, 'no uppercase labels');
+  assert.equal(/linear-gradient|radial-gradient/i.test(css), false, 'no decorative gradients');
+  assert.equal(/[\u{1F300}-\u{1FAFF}]/u.test(html), false, 'no emoji in index.html');
+});
