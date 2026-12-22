@@ -16,6 +16,10 @@ test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)'
   assert.ok(ext.every(t => t.hasCalc === false));
   for (const t of TOPICS) {
     assert.ok(GUIDES[t.id], `missing guide for ${t.id}`);
+    assert.ok(GUIDES[t.id].glossary?.length >= 6, `glossary for ${t.id}`);
+    for (const g of GUIDES[t.id].glossary) {
+      assert.ok(g.term && g.desc.length >= 12, `glossary entry ${t.id}.${g.term}`);
+    }
     assert.ok(GUIDES[t.id].concepts.length >= 2, `concepts for ${t.id}`);
     assert.ok(GUIDES[t.id].walkthroughs.length >= 1, `worked examples for ${t.id}`);
     for (const w of GUIDES[t.id].walkthroughs) {

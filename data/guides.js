@@ -87,6 +87,20 @@ const exDiskClook = solveDiskScheduling({ requests: [90, 10, 70, 130, 35, 160], 
 export const GUIDES = {
   scheduling: {
     overview: 'Lập lịch CPU quyết định tiến trình nào trong Ready Queue được cấp CPU tiếp theo. Trong đề cuối kỳ, phần này xuất hiện ở cả trắc nghiệm tính nhanh, câu nhiều đáp án bảng thuộc tính (Quiz 7) và cụm 3 câu điền số (AWT, Tổng RT, ATAT).',
+    glossary: [
+      { term: 'AT (Arrival Time)', desc: 'Thời điểm đến — mốc thời gian tiến trình xuất hiện và vào hàng đợi sẵn sàng (Ready Queue).' },
+      { term: 'BT (Burst Time)', desc: 'Thời lượng CPU — tổng thời gian CPU mà tiến trình cần để hoàn thành công việc.' },
+      { term: 'CT (Completion Time)', desc: 'Thời điểm hoàn thành — mốc thời gian tiến trình chạy xong trên biểu đồ Gantt.' },
+      { term: 'TAT (Turnaround Time)', desc: 'Thời gian quay vòng / lưu lại hệ thống — tổng thời gian từ lúc đến đến lúc xong (CT − AT).' },
+      { term: 'WT (Waiting Time)', desc: 'Thời gian chờ — tổng thời gian tiến trình nằm chờ trong Ready Queue, không tính lúc đang chạy (TAT − BT).' },
+      { term: 'RT (Response Time)', desc: 'Thời gian phản hồi / đáp ứng — thời gian từ lúc đến cho tới lần ĐẦU TIÊN được cấp CPU (Start_đầu − AT).' },
+      { term: 'AWT / ART / ATAT', desc: 'Giá trị trung bình cộng của WT, RT, TAT (lấy Tổng chia số tiến trình n). Khác với Total WT / Total RT (không chia n).' },
+      { term: 'Makespan & Throughput', desc: 'Makespan là tổng thời gian tới khi tiến trình cuối cùng kết thúc; Throughput (thông lượng) = số tiến trình / Makespan.' },
+      { term: 'Gantt chart', desc: 'Thanh trục thời gian thể hiện tiến trình nào đang chiếm CPU ở từng khoảng [bắt đầu – kết thúc].' },
+      { term: 'Preemptive (P) / NP', desc: 'Có ngắt (HĐH có thể thu hồi CPU giữa chừng khi có tiến trình tốt hơn) / Không ngắt (chạy hết burst mới trả CPU).' },
+      { term: 'Quantum (q) & requeue-first', desc: 'q là thời gian tối đa mỗi lượt Round Robin; requeue-first là quy ước đẩy tiến trình hết q về cuối hàng đợi trước tiến trình đến đúng mốc biên.' },
+      { term: 'Convoy / Starvation / Aging', desc: 'Đoàn tàu (tiến trình dài chặn loạt tiến trình ngắn) / Đói CPU (chờ vô hạn) / Aging (tăng dần ưu tiên theo thời gian chờ để hết đói).' },
+    ],
     concepts: [
       {
         title: 'Phân biệt Non-preemptive (NP) và Preemptive (P)',
@@ -108,10 +122,10 @@ export const GUIDES = {
       },
     ],
     formulas: [
-      { expr: 'CT = Thời điểm kết thúc tiến trình trên biểu đồ Gantt', note: 'Completion Time' },
-      { expr: 'TAT = CT − AT · WT = TAT − BT · RT = Start_đầu − AT', note: 'Với thuật toán không ngắt luôn có RT = WT' },
-      { expr: 'Tổng WT = Σ WT_i · Tổng RT = Σ RT_i (KHÔNG chia cho n)', note: 'Đề thi giấy hay hỏi TỔNG RT xen giữa AWT và ATAT' },
-      { expr: 'Throughput = Số tiến trình / Makespan (tổng thời gian hoàn thành)', note: 'Ví dụ đề giấy Câu 13: 4 tiến trình xong ở t = 16 ⇒ 4 / 16 = 0,25' },
+      { expr: 'CT = Thời điểm kết thúc tiến trình trên biểu đồ Gantt', note: 'Completion Time — đọc trực tiếp tại mốc phải của đoạn cuối cùng tiến trình đó chạy' },
+      { expr: 'TAT = CT − AT  ·  WT = TAT − BT  ·  RT = Start_đầu − AT', note: 'Turnaround Time (thời gian lưu hệ thống), Waiting Time (thời gian chờ) và Response Time (thời gian phản hồi lần đầu; thuật toán không ngắt luôn có RT = WT)' },
+      { expr: 'AWT = (Σ WT) / n  ·  ATAT = (Σ TAT) / n  ·  Total RT = Σ RT', note: 'AWT/ATAT là trung bình (chia cho số tiến trình n); chú ý đề thi giấy hay hỏi TỔNG RT (không chia n) xen giữa AWT và ATAT' },
+      { expr: 'Throughput = n / Makespan', note: 'Thông lượng = số tiến trình hoàn thành chia cho tổng thời gian hoàn thành (Makespan). Ví dụ 4 tiến trình xong ở t = 16 ⇒ 4 / 16 = 0,25' },
     ],
     walkthroughs: [
       {
@@ -289,6 +303,16 @@ export const GUIDES = {
 
   threads: {
     overview: 'Luồng (thread) là đơn vị cơ bản sử dụng CPU trong một tiến trình. Trọng tâm cuối kỳ của chương này là các mô hình đa luồng, phân biệt concurrency/parallelism và tính toán theo định luật Amdahl (Multi_Threading.pdf, Quiz 6 & đề giấy mẫu).',
+    glossary: [
+      { term: 'Thread (Luồng)', desc: 'Đơn vị thực thi nhỏ nhất sử dụng CPU nằm bên trong một tiến trình; nhiều luồng cùng tiến trình chia sẻ mã và dữ liệu.' },
+      { term: 'PC & Stack', desc: 'Program Counter (chỉ lệnh kế tiếp) và Ngăn xếp (biến cục bộ, lời gọi hàm) — đây là phần RIÊNG của từng luồng.' },
+      { term: 'Concurrency vs Parallelism', desc: 'Đồng thời (nhiều việc cùng tiến triển, có thể chạy xen kẽ trên 1 lõi) khác với Song song (thật sự chạy cùng lúc trên nhiều lõi).' },
+      { term: 'User / Kernel thread', desc: 'Luồng người dùng (thư viện quản lý, nhân không thấy) và luồng nhân (do HĐH trực tiếp tạo và lập lịch lên CPU).' },
+      { term: 'Blocking system call', desc: 'Lời gọi hệ thống khiến luồng gọi phải tạm dừng chờ (ví dụ chờ đọc đĩa/I/O) tới khi hoàn thành.' },
+      { term: 'Speedup', desc: 'Hệ số tăng tốc — tỉ số giữa thời gian chạy trên 1 lõi và thời gian chạy song song trên N lõi.' },
+      { term: 'S và (1 − S)', desc: 'S là tỉ lệ phần tuần tự không thể chia song song (0 < S ≤ 1); (1 − S) là tỉ lệ phần có thể song song hóa.' },
+      { term: 'SMT / Hyper-Threading', desc: 'Kỹ thuật cho 1 lõi CPU vật lý chạy nhiều luồng logic dùng chung đơn vị thực thi (hiệu năng tăng nhẹ, không bằng nhân đôi lõi vật lý).' },
+    ],
     concepts: [
       {
         title: 'Luồng dùng chung gì và có riêng gì',
@@ -379,6 +403,16 @@ export const GUIDES = {
 
   deadlocks: {
     overview: 'Deadlocks gồm 4 dạng bài tập rõ rệt trong Deadlocks.pdf và Quiz 12: quy tắc đồ thị RAG, Banker 1 loại tài nguyên, Banker đa tài nguyên và phát hiện chu trình bằng Wait-for Graph.',
+    glossary: [
+      { term: 'Deadlock (Bế tắc)', desc: 'Tình trạng một nhóm tiến trình chờ tài nguyên do nhau giữ vĩnh viễn, không tiến trình nào chạy tiếp được.' },
+      { term: 'Instance (Thể hiện)', desc: 'Số lượng đơn vị giống hệt nhau của một loại tài nguyên (vd R2(2) nghĩa là tài nguyên R2 có 2 đơn vị).' },
+      { term: 'RAG', desc: 'Resource Allocation Graph (Đồ thị cấp phát tài nguyên): mũi tên P → R là P đang yêu cầu R; mũi tên R → P là R đang được cấp cho P.' },
+      { term: 'Wait-for Graph', desc: 'Đồ thị chờ rút gọn từ RAG cho tài nguyên 1 thể hiện: mũi tên Pi → Pj nghĩa là Pi đang chờ tài nguyên do Pj giữ.' },
+      { term: 'Safe / Unsafe State', desc: 'An toàn = tồn tại ít nhất 1 thứ tự cấp phát để mọi tiến trình đều xong; Không an toàn = không đảm bảo tránh được bế tắc (nhưng chưa chắc đã deadlock ngay).' },
+      { term: 'Allocation / Max', desc: 'Allocation là số tài nguyên tiến trình hiện đang giữ; Max là tổng nhu cầu tối đa tiến trình khai báo có thể cần.' },
+      { term: 'Available / Need', desc: 'Available = tổng tài nguyên đang rỗi (Total − Σ Allocation); Need = số tài nguyên tiến trình còn cần thêm (Max − Allocation).' },
+      { term: 'Work / Finish / Request', desc: 'Work là vector tài nguyên rỗi tạm khi chạy thử Banker; Finish đánh dấu tiến trình đã xong; Request[i] là yêu cầu xin cấp thêm của Pi.' },
+    ],
     concepts: [
       {
         title: '4 điều kiện cần Coffman (phải xảy ra đồng thời)',
@@ -517,6 +551,18 @@ export const GUIDES = {
 
   'main-memory': {
     overview: 'Chương Quản lý bộ nhớ chính có 5 dạng bài tính rất ngắn gọn (17 bài trong Main_Memory.pdf và 20 câu trong Quiz 14). Nắm chắc từng tab ví dụ dưới đây là ăn trọn điểm phần Main Memory.',
+    glossary: [
+      { term: 'Logical / Physical address', desc: 'Địa chỉ logic (ảo) do CPU và chương trình sinh ra; địa chỉ vật lý là vị trí ô nhớ thật trên RAM.' },
+      { term: 'MMU', desc: 'Memory Management Unit — bộ phận phần cứng tự động chuyển địa chỉ logic thành địa chỉ vật lý lúc chạy.' },
+      { term: 'Base / Limit / Trap', desc: 'Base = địa chỉ vật lý bắt đầu; Limit = độ dài vùng hợp lệ (0 ≤ logic < Limit); vượt giới hạn sinh ngắt lỗi Trap (bài tập điền -1).' },
+      { term: 'MFT / MVT / Hole', desc: 'MFT chia RAM thành phân vùng cố định; MVT chia động theo kích thước tiến trình; Hole là khoảng trống liên tục chưa cấp phát.' },
+      { term: 'Internal / External Frag.', desc: 'Phân mảnh trong = phần dư bên trong khối đã cấp; Phân mảnh ngoài = tổng RAM trống đủ nhưng bị xé lẻ thành nhiều hole nhỏ.' },
+      { term: 'Compaction', desc: 'Kỹ thuật dồn các tiến trình đang chạy về một phía để gộp các hole nhỏ rời rạc thành một vùng trống lớn liên tục.' },
+      { term: 'Page (p) / Frame (f) / Offset (d)', desc: 'Page là khối bộ nhớ logic; Frame là khối RAM vật lý cùng kích thước; Offset là vị trí byte lệch tính từ đầu trang.' },
+      { term: 'TLB & Hit ratio (α)', desc: 'TLB (Translation Lookaside Buffer) là bộ nhớ đệm tốc độ cao lưu sẵn ánh xạ page → frame; α là tỉ lệ tìm thấy ngay trong TLB.' },
+      { term: 'EAT', desc: 'Effective Access Time — thời gian truy cập bộ nhớ trung bình hiệu dụng (tính gộp cả trường hợp TLB hit lẫn TLB miss).' },
+      { term: 'Segmentation', desc: 'Phân đoạn — chia bộ nhớ theo các đoạn logic có độ dài khác nhau (code, stack, data), địa chỉ có dạng (segment, offset).' },
+    ],
     concepts: [
       {
         title: 'Địa chỉ logic, vật lý và MMU',
@@ -659,6 +705,19 @@ export const GUIDES = {
 
   'virtual-memory': {
     overview: 'Bộ nhớ ảo gồm 6 dạng bài trọng tâm xuất hiện trực tiếp trong Vitural_Memory.pdf, Quiz 16 và Quiz 17: Demand Paging EAT, FIFO/Belady, LRU, Optimal, Second-Chance (Clock) và Working-Set.',
+    glossary: [
+      { term: 'Demand Paging', desc: 'Phân trang theo yêu cầu — chỉ nạp một trang từ đĩa vào RAM khi CPU thực sự tham chiếu tới nó.' },
+      { term: 'Page Fault / Page Hit', desc: 'Page Fault (lỗi trang) = trang cần dùng chưa có trong RAM nên phải nạp từ đĩa; Page Hit = trang đã có sẵn trong RAM.' },
+      { term: 'Replacement', desc: 'Số lần thay thế thực sự khi tất cả frame đã đầy và phải đuổi 1 trang cũ ra (khác với nạp vào frame rỗng lúc ban đầu).' },
+      { term: 'Valid / Invalid bit (v / i)', desc: 'Bit trong bảng trang báo trang đang nằm hợp lệ trong RAM (v) hay chưa được nạp / truy cập bất hợp lệ (i).' },
+      { term: 'Modify (Dirty) bit', desc: 'Bit đánh dấu trang đã bị ghi thay đổi trên RAM: nếu = 1 mới cần swap out (ghi ngược ra đĩa) khi bị thay thế.' },
+      { term: 'Swap in / Swap out', desc: 'Swap in = đọc trang từ đĩa vào RAM; Swap out = ghi trang bị sửa từ RAM ra đĩa cứng.' },
+      { term: 'COW (Copy-on-Write)', desc: 'Sau fork(), tiến trình cha và con dùng chung frame RAM, chỉ tạo bản sao riêng khi một bên thực hiện thao tác ghi.' },
+      { term: 'Bit R & con trỏ Clock (▸)', desc: 'Bit tham chiếu R (= 1 khi trang mới được dùng) và con trỏ vòng tròn quét tìm trang có R = 0 để thay trong Second-Chance.' },
+      { term: 'Nghịch lý Belady', desc: 'Hiện tượng cấp thêm nhiều frame hơn nhưng số page fault lại TĂNG lên (xảy ra ở FIFO, không xảy ra ở LRU và Optimal).' },
+      { term: 'Working-Set (Δ, WSS, D)', desc: 'Δ là kích thước cửa sổ tham chiếu gần nhất; WSS là số trang phân biệt trong cửa sổ; D = Σ WSS_i là tổng frame toàn hệ thống cần.' },
+      { term: 'Thrashing', desc: 'Tình trạng hệ thống bận swap trang ra/vào liên tục thay vì chạy lệnh do tổng nhu cầu D lớn hơn tổng số frame khả dụng m.' },
+    ],
     concepts: [
       {
         title: 'Demand Paging, Copy-on-Write và Modify Bit',
@@ -816,6 +875,18 @@ export const GUIDES = {
 
   'file-system': {
     overview: 'Hệ thống tệp gồm 2 bài giảng (Lecture-10 Giao diện và Lecture-11 Cài đặt). Các dạng bài tính trọng tâm gồm quy đổi quyền Unix RWX (File_System.pdf), tra chuỗi FAT và tính kích thước tệp tối đa UNIX Inode.',
+    glossary: [
+      { term: 'FCB / Inode', desc: 'File Control Block (trên Unix gọi là Inode) — cấu trúc lưu siêu dữ liệu của tệp (kích thước, quyền, thời gian, vị trí các khối đĩa).' },
+      { term: 'VFS (Virtual File System)', desc: 'Lớp giao diện hướng đối tượng trong nhân giúp cùng 1 bộ API thao tác thống nhất trên nhiều hệ tệp khác nhau (ext4, NTFS, NFS...).' },
+      { term: 'Mount / Mount point', desc: 'Gắn kết một hệ thống tệp vào một thư mục điểm nối (mount point) cụ thể để có thể truy cập tệp bên trong.' },
+      { term: 'DAG', desc: 'Directed Acyclic Graph — cấu trúc thư mục đồ thị không chu trình cho phép nhiều thư mục dùng chung tệp qua link/shortcut.' },
+      { term: 'UFS / AFS / NFS / CIFS', desc: 'UFS (ghi thấy ngay) và AFS (thấy sau khi đóng — session semantics) là ngữ nghĩa tệp chung; NFS (Unix) và CIFS (Windows) là giao thức tệp mạng.' },
+      { term: 'Mandatory / Advisory lock', desc: 'Khóa tệp bắt buộc do HĐH cưỡng chế toàn cục / khóa hợp tác do các tiến trình tự kiểm tra và tuân thủ.' },
+      { term: 'Extent', desc: 'Một dãy gồm nhiều khối đĩa liên tục được cấp phát cho tệp (dùng trong cấp phát liên tục cải tiến).' },
+      { term: 'FAT & EOF', desc: 'File Allocation Table — bảng đặt đầu phân vùng chứa con trỏ nối các khối của tệp; EOF (End Of File) đánh dấu khối cuối cùng.' },
+      { term: 'Direct / Indirect block', desc: 'Con trỏ trực tiếp trỏ thẳng tới khối dữ liệu; con trỏ gián tiếp (single/double/triple) trỏ tới khối chỉ số chứa danh sách con trỏ tiếp theo.' },
+      { term: 'RWX / Octal (chmod)', desc: 'Quyền đọc (r=4), ghi (w=2), thực thi (x=1) cho 3 nhóm Owner · Group · Public, viết gọn thành 3 chữ số bát phân (vd 761).' },
+    ],
     concepts: [
       {
         title: 'Giao diện tệp, cấu trúc thư mục và ngữ nghĩa nhất quán',
@@ -919,6 +990,17 @@ export const GUIDES = {
 
   'storage-system': {
     overview: 'Trọng tâm của Hệ thống lưu trữ là 6 thuật toán lập lịch đĩa nhằm giảm tổng quãng đường di chuyển đầu đọc (cylinder) trong Storage_System.pdf và Quiz 18. Chọn từng tab dưới đây để xem ví dụ và biểu đồ đường đi đầu đọc cụ thể.',
+    glossary: [
+      { term: 'Cylinder / Track / Sector', desc: 'Đĩa gồm các vòng đồng tâm (track) chia thành cung nhỏ (sector); các track cùng bán kính trên các mặt đĩa tạo thành một cylinder (trụ).' },
+      { term: 'Head (Đầu đọc)', desc: 'Vị trí cylinder hiện tại mà đầu đọc/ghi đang đứng trước khi bắt đầu phục vụ hàng đợi yêu cầu.' },
+      { term: 'Seek time', desc: 'Thời gian di chuyển tay cầm đầu đọc tới đúng cylinder cần đọc/ghi — tỉ lệ trực tiếp với tổng số cylinder dịch chuyển.' },
+      { term: 'Rotational latency', desc: 'Thời gian chờ mặt đĩa quay sao cho sector cần truy cập nằm đúng dưới đầu đọc.' },
+      { term: 'FCFS / SSTF', desc: 'FCFS phục vụ đúng thứ tự đến; SSTF (Shortest Seek Time First) luôn chọn yêu cầu gần đầu đọc nhất (dễ gây starvation).' },
+      { term: 'SCAN / C-SCAN', desc: 'SCAN (thang máy) quét 2 chiều tới tận biên đĩa 0 hoặc N−1; C-SCAN chỉ phục vụ 1 chiều tới biên rồi nhảy vòng về đầu bên kia.' },
+      { term: 'LOOK / C-LOOK', desc: 'Biến thể không chạm biên đĩa: chỉ đi tới yêu cầu nhỏ nhất (c_min) hoặc lớn nhất (c_max) rồi đảo chiều / nhảy vòng ngay.' },
+      { term: 'Low-level format', desc: 'Định dạng vật lý chia mặt đĩa thành các sector (header, data, mã sửa lỗi ECC) để bộ điều khiển đĩa hiểu được.' },
+      { term: 'Bootstrap & Swap space', desc: 'Bootstrap (trong ROM) gọi boot block trên đĩa để nạp HĐH; Swap space là vùng đĩa dùng làm phần mở rộng của RAM.' },
+    ],
     concepts: [
       {
         title: 'Đặc điểm 6 thuật toán lập lịch đĩa',
@@ -1055,6 +1137,14 @@ export const GUIDES = {
 
   sync: {
     overview: 'Bài mở rộng (chỉ lý thuyết — không nằm trong 7 PDF bài tập trọng tâm, nhưng có Quiz 10 và Quiz 11 rất dễ xuất hiện ở phần trắc nghiệm lý thuyết cuối kỳ).',
+    glossary: [
+      { term: 'Race Condition', desc: 'Điều kiện tương tranh — kết quả dữ liệu bị sai lệch phụ thuộc vào thứ tự xen kẽ khi nhiều tiến trình cùng đọc/ghi biến chia sẻ.' },
+      { term: 'Critical Section (Miền găng)', desc: 'Đoạn mã truy cập tài nguyên/biến chia sẻ, yêu cầu tối đa 1 tiến trình thực thi tại một thời điểm.' },
+      { term: 'Mutual Exclusion / Progress / Bounded Waiting', desc: '3 điều kiện miền găng: Loại trừ lẫn nhau (tối đa 1 vào) · Tiến triển (trống thì không bị chặn vô lý) · Chờ có giới hạn (không đói vô hạn).' },
+      { term: 'Semaphore (wait / signal)', desc: 'Biến nguyên đồng bộ chỉ thay đổi qua 2 thao tác nguyên tử wait(S)/P(S) và signal(S)/V(S).' },
+      { term: 'Busy waiting (Spinlock)', desc: 'Chờ bận — tiến trình quay vòng lặp kiểm tra điều kiện liên tục làm tốn CPU trong khi chờ.' },
+      { term: 'Monitor & Condition variable', desc: 'Cấu trúc đồng bộ cấp cao tự đảm bảo loại trừ lẫn nhau; biến điều kiện x dùng x.wait() để chờ và x.signal() để đánh thức 1 tiến trình.' },
+    ],
     concepts: [
       {
         title: 'Race Condition và 3 điều kiện miền găng (Critical Section)',
@@ -1146,6 +1236,15 @@ export const GUIDES = {
 
   'io-systems': {
     overview: 'Bài mở rộng (chỉ lý thuyết, Lecture-13). Chọn từng tab bên dưới để so sánh nhanh 3 nhóm kiến thức trọng yếu nhất của hệ vào/ra.',
+    glossary: [
+      { term: 'Polling', desc: 'CPU liên tục hỏi vòng bit trạng thái của thiết bị I/O xem đã xong chưa (chờ bận, lãng phí CPU).' },
+      { term: 'Interrupt & ISR', desc: 'Ngắt phần cứng — thiết bị báo tín hiệu khi xong để CPU tạm dừng việc hiện tại và chạy trình phục vụ ngắt (ISR).' },
+      { term: 'DMA', desc: 'Direct Memory Access — bộ điều khiển truyền thẳng khối dữ liệu lớn giữa thiết bị và RAM không qua CPU ở từng byte.' },
+      { term: 'Block / Character device', desc: 'Thiết bị khối (ổ đĩa: truyền theo khối, hỗ trợ seek) vs thiết bị ký tự (bàn phím/chuột: dòng byte tuần tự get/put).' },
+      { term: 'Blocking / Non-blocking / Async', desc: 'Treo tiến trình chờ xong / Trả ngay dữ liệu sẵn có / Tiếp tục chạy và nhận thông báo sau khi I/O hoàn tất.' },
+      { term: 'Buffering / Caching / Spooling', desc: 'Đệm bù chênh lệch tốc độ / Bản sao tăng tốc đọc lại / Hàng đợi cho thiết bị độc quyền (như máy in).' },
+      { term: 'STREAMS', desc: 'Kênh truyền song công toàn phần (full-duplex) trong UNIX nối tiến trình người dùng với driver thiết bị qua các module trung gian.' },
+    ],
     concepts: [
       {
         title: 'Phần cứng I/O: Polling, Interrupt và DMA',
@@ -1222,6 +1321,14 @@ export const GUIDES = {
 
   intro: {
     overview: 'Bài mở rộng (chỉ lý thuyết, Lecture-01 & Quiz 1). Chọn từng tab để đối chiếu nhanh kiến trúc nhân và cơ chế Dual-mode / System Call.',
+    glossary: [
+      { term: 'Kernel (Nhân HĐH)', desc: 'Phần cốt lõi của HĐH luôn thường trú trong bộ nhớ, trực tiếp quản lý phần cứng và đặc quyền hệ thống.' },
+      { term: 'Shell / CLI / GUI', desc: 'Giao diện tương tác với người dùng (dòng lệnh hoặc đồ họa) — là chương trình chạy ngoài nhân, không phải kernel.' },
+      { term: 'Dual-mode (User / Kernel)', desc: 'Hai chế độ chạy của CPU: User mode bị giới hạn lệnh đặc quyền để bảo vệ hệ thống; Kernel mode toàn quyền phần cứng.' },
+      { term: 'System Call & API', desc: 'System call là cổng vào dịch vụ của nhân; ứng dụng thường gọi API thư viện (vd printf) rồi thư viện gọi system call (vd write).' },
+      { term: 'Monolithic / Microkernel / Hybrid', desc: 'Nhân nguyên khối (nhanh, chặt) / Vi nhân (nhỏ gọn, dịch vụ chạy ở user space) / Nhân lai (kết hợp cả hai).' },
+      { term: 'Hard vs Soft Real-Time', desc: 'Thời gian thực cứng tuyệt đối không được trễ hạn; thời gian thực mềm ưu tiên đáp ứng nhanh nhưng chấp nhận độ trễ nhỏ.' },
+    ],
     concepts: [
       {
         title: 'Vai trò HĐH và phân loại hệ thống',
@@ -1292,6 +1399,14 @@ export const GUIDES = {
 
   process: {
     overview: 'Bài mở rộng (chỉ lý thuyết, Lecture-02 & Quiz 4). Chọn từng tab để xem sơ đồ 5 trạng thái tiến trình và vai trò PCB / fork / exec / wait.',
+    glossary: [
+      { term: 'Program vs Process', desc: 'Program là tệp mã thụ động trên đĩa; Process là chương trình đang được nạp và thực thi chủ động trong bộ nhớ.' },
+      { term: 'PCB', desc: 'Process Control Block — cấu trúc dữ liệu trong nhân lưu mọi thông tin quản lý của 1 tiến trình (trạng thái, PC, thanh ghi, bộ nhớ, I/O).' },
+      { term: 'Context Switch', desc: 'Lưu trạng thái tiến trình cũ vào PCB và nạp PCB tiến trình mới để chuyển CPU (là chi phí phụ overhead).' },
+      { term: 'Text / Data / Heap / Stack', desc: '4 vùng nhớ tiến trình: mã lệnh / biến toàn cục / cấp phát động / biến cục bộ và tham số gọi hàm.' },
+      { term: 'fork() / exec() / wait()', desc: 'Các system call UNIX: nhân bản tiến trình con / nạp chương trình mới đè lên / cha chờ con kết thúc.' },
+      { term: 'Zombie vs Orphan', desc: 'Zombie = con đã kết thúc nhưng cha chưa gọi wait(); Orphan = cha kết thúc trước khi con chạy xong.' },
+    ],
     concepts: [
       {
         title: 'Bố cục bộ nhớ và 5 trạng thái tiến trình',
@@ -1362,6 +1477,14 @@ export const GUIDES = {
 
   ipc: {
     overview: 'Bài mở rộng (chỉ lý thuyết, Lecture-03 & Quiz 5). Đối chiếu nhanh hai mô hình Shared Memory và Message Passing cùng các kênh giao tiếp phổ biến.',
+    glossary: [
+      { term: 'IPC', desc: 'Inter-Process Communication — các cơ chế giúp tiến trình trao đổi dữ liệu và đồng bộ hoạt động với nhau.' },
+      { term: 'Shared Memory', desc: 'Hai tiến trình ánh xạ chung một vùng RAM; tốc độ truyền rất nhanh nhưng lập trình viên phải tự lo đồng bộ.' },
+      { term: 'Message Passing', desc: 'Giao tiếp qua lời gọi send/receive do nhân chuyển tiếp; an toàn, chạy được qua mạng nhưng chậm hơn do đi qua kernel.' },
+      { term: 'Mailbox / Port', desc: 'Hộp thư trung gian trong giao tiếp gián tiếp (Indirect communication) để gửi và nhận thông điệp.' },
+      { term: 'Rendezvous', desc: 'Điểm gặp gỡ đồng bộ khi cả thao tác send lẫn receive đều ở chế độ chặn (blocking).' },
+      { term: 'Pipe / FIFO / Socket / RPC', desc: 'Ống dẫn cha–con / Ống dẫn đặt tên cùng máy / Điểm cuối giao tiếp mạng / Gọi thủ tục từ xa qua mạng.' },
+    ],
     concepts: [
       {
         title: 'Shared Memory vs Message Passing',

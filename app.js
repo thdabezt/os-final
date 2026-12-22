@@ -528,6 +528,20 @@ function renderTopic() {
 
   let tabBody = '';
   if (ui.topicTab === 'guide') {
+    const glossaryHtml = guide.glossary?.length ? `<section class="card card-lg glossary-card">
+      <div class="section-head" style="margin-bottom:12px">
+        <div>
+          <h2>Thuật ngữ & ký hiệu cần nắm</h2>
+          <div class="section-sub">Giải thích nhanh các từ viết tắt và khái niệm dùng trong công thức và bài tập của bài này</div>
+        </div>
+        <span class="mono" style="font-size:12px;color:var(--muted)">${guide.glossary.length} mục</span>
+      </div>
+      <dl class="glossary-grid">${guide.glossary.map(g => `<div class="glossary-item">
+        <dt class="mono">${esc(g.term)}</dt>
+        <dd>${rich(g.desc)}</dd>
+      </div>`).join('')}</dl>
+    </section>` : '';
+
     const conceptsHtml = guide.concepts.map(c => `<section class="card guide-block">
       <h3>${esc(c.title)}</h3>
       <ul class="guide-list">${c.points.map(pt => `<li>${rich(pt)}</li>`).join('')}</ul>
@@ -594,6 +608,7 @@ function renderTopic() {
     </section>` : '';
 
     tabBody = `
+      ${glossaryHtml}
       <div class="guide-grid">${conceptsHtml}</div>
       ${formulasHtml}
       ${walkHtml}
