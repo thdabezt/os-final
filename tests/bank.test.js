@@ -5,7 +5,7 @@ import { TOPICS, TOPIC_MAP } from '../data/topics.js';
 import { GUIDES } from '../data/guides.js';
 import { QUESTIONS } from '../data/questions.js';
 import { EXERCISES } from '../data/exercises.js';
-import { numericCorrect, textCorrect } from '../solvers.js';
+import { numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
 
 test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)', () => {
   const core = TOPICS.filter(t => t.core);
@@ -54,6 +54,21 @@ test('Question bank integrity (single and multi-select)', () => {
   assert.ok(multiCount >= 12, `expected multi-select questions, got ${multiCount}`);
 });
 
+test('Shuffled options keep the same right answers and spread them out', () => {
+  const rightTexts = q => [q.answer].flat().map(i => q.options[i]).sort();
+  const positions = new Set();
+  for (const q of QUESTIONS) {
+    for (let i = 0; i < 20; i++) {
+      const s = shuffleOptions(q);
+      assert.deepEqual([...s.options].sort(), [...q.options].sort(), `options of ${q.id}`);
+      assert.deepEqual(rightTexts(s), rightTexts(q), `answers of ${q.id}`);
+      if (q.fixedOrder || q.options.length === 2) assert.equal(s, q, `fixed order ${q.id}`);
+      if (q.id === 'th-q6-1') positions.add(s.answer);
+    }
+  }
+  assert.ok(positions.size > 1, 'right answer moves');
+});
+
 test('Exercise bank covers only the 7 core topics and self-validates every answer', () => {
   const ids = new Set();
   const perTopic = {};
@@ -78,6 +93,19 @@ test('Exercise bank covers only the 7 core topics and self-validates every answe
   }
   for (const t of TOPICS.filter(x => !x.core)) {
     assert.equal(perTopic[t.id] || 0, 0, `theory-only topic ${t.id} must have 0 calculation exercises`);
+  }
+});
+
+test('CPU_Scheduling.pdf slide 45: all 5 requested algorithms, RR graded requeue-first like Quiz 8', () => {
+  const expected = {
+    'ex-sched-pdf-fcfs': [17.25, 17.25, 22.75],
+    'ex-sched-pdf-sjf': [13.125, 13.125, 18.625],
+    'ex-sched-pdf-srtf': [11.625, 9.125, 17.125],
+    'ex-sched-pdf-pri-np': [17.875, 17.875, 23.375],
+    'ex-sched-pdf-rr-q5': [20, 13, 25.5],
+  };
+  for (const [id, answers] of Object.entries(expected)) {
+    assert.deepEqual(EXERCISES.find(e => e.id === id)?.fields.map(f => f.answer), answers, id);
   }
 });
 

@@ -107,7 +107,7 @@ function makePaperCluster({ id, title, processes, options, source, note }) {
   return {
     id,
     topic: 'scheduling',
-    origin: 'quiz',
+    origin: 'paper',
     title,
     prompt: `${note} Lưu ý đúng form đề giấy: câu 1 hỏi AWT trung bình, câu 2 hỏi TỔNG thời gian phản hồi (Total RT — không chia cho ${processes.length}), câu 3 hỏi ATAT trung bình (làm tròn 2 chữ số thập phân).`,
     table: {
@@ -258,12 +258,39 @@ export const EXERCISES = [
     source: { label: 'Quiz 8 · CPU Scheduling (Ôn tập)', page: 1 },
   }),
   makeSchedExercise({
-    id: 'ex-sched-pdf-rr',
+    id: 'ex-sched-pdf-fcfs',
+    origin: 'slide',
+    title: 'CPU_Scheduling.pdf trang 2 · FCFS',
+    processes: SLIDE45_PROCESSES,
+    options: { algorithm: 'fcfs' },
+    note: 'Bảng 8 tiến trình trên trang 2 của CPU_Scheduling.pdf (Slide 45). Lập lịch bằng FCFS.',
+    source: { label: 'CPU_Scheduling.pdf · Lecture-05', page: 2 },
+  }),
+  makeSchedExercise({
+    id: 'ex-sched-pdf-sjf',
+    origin: 'slide',
+    title: 'CPU_Scheduling.pdf trang 2 · SJF (không ngắt)',
+    processes: SLIDE45_PROCESSES,
+    options: { algorithm: 'sjf' },
+    note: 'Bảng 8 tiến trình trên trang 2 của CPU_Scheduling.pdf (Slide 45). Lập lịch bằng SJF không ngắt.',
+    source: { label: 'CPU_Scheduling.pdf · Lecture-05', page: 2 },
+  }),
+  makeSchedExercise({
+    id: 'ex-sched-pdf-pri-np',
+    origin: 'slide',
+    title: 'CPU_Scheduling.pdf trang 2 · Priority không ngắt',
+    processes: SLIDE45_PROCESSES,
+    options: { algorithm: 'priority', priorityOrder: 'lower' },
+    note: 'Bảng 8 tiến trình trên trang 2 của CPU_Scheduling.pdf (Slide 45), số ưu tiên nhỏ hơn = ưu tiên cao hơn. Lập lịch bằng Non-preemptive Priority.',
+    source: { label: 'CPU_Scheduling.pdf · Lecture-05', page: 2 },
+  }),
+  makeSchedExercise({
+    id: 'ex-sched-pdf-rr-q5',
     origin: 'slide',
     title: 'CPU_Scheduling.pdf trang 2 · Round Robin (q = 5)',
     processes: SLIDE45_PROCESSES,
-    options: { algorithm: 'rr', quantum: 5, rrBoundary: 'arrival-first' },
-    note: 'Bảng 8 tiến trình trên trang 2 của CPU_Scheduling.pdf (Slide 45). Lập lịch bằng Round Robin (q = 5, quy ước arrival-first).',
+    options: { algorithm: 'rr', quantum: 5, rrBoundary: 'requeue-first' },
+    note: 'Bảng 8 tiến trình trên trang 2 của CPU_Scheduling.pdf (Slide 45). Lập lịch bằng Round Robin (q = 5, quy ước requeue-first theo đáp án Quiz 8).',
     source: { label: 'CPU_Scheduling.pdf · Lecture-05', page: 2 },
   }),
   makeSchedExercise({
@@ -296,13 +323,13 @@ export const EXERCISES = [
     title: 'Đề mẫu giấy Câu 28–30 · Cụm 3 câu Round Robin q = 3 (requeue-first)',
     processes: PAPER_RR_7,
     options: { algorithm: 'rr', quantum: 3, rrBoundary: 'requeue-first' },
-    note: 'Đề thi giấy giữa kỳ Câu 28–30: lập lịch Round Robin với time quantum = 3 (quy ước requeue-first tại mốc biên).',
+    note: 'Đề thi giấy giữa kỳ Câu 28–30: lập lịch Round Robin với time quantum = 3 (quy ước requeue-first theo đáp án Quiz 8).',
     source: { label: 'Đề mẫu giữa kỳ · Câu 28–30', page: 4 },
   }),
   {
     id: 'ex-sched-paper-single',
     topic: 'scheduling',
-    origin: 'quiz',
+    origin: 'paper',
     title: 'Đề mẫu giấy Câu 14 & 17 · Điền số nhanh TAT(P4) và Tổng WT',
     prompt: 'Hai câu điền số đơn lẻ lấy từ đề thi giấy mẫu:\n• Câu 14 (SJF không ngắt): P1(0,7), P2(2,4), P3(4,1), P4(5,5). Tính thời gian hoàn thành (turnaround time) của riêng P4.\n• Câu 17 (Priority không ngắt, số nhỏ ưu tiên cao): P1(0,8,3), P2(1,4,1), P3(2,6,2), P4(4,3,1). Tính TỔNG thời gian chờ của tất cả 4 tiến trình.',
     fields: [
@@ -358,7 +385,7 @@ export const EXERCISES = [
   {
     id: 'ex-th-paper-23-24',
     topic: 'threads',
-    origin: 'quiz',
+    origin: 'paper',
     title: 'Đề mẫu giấy Câu 23 & 24 · Amdahl 100 lõi (80% song song) và N → ∞ (86% song song)',
     prompt: 'Hai câu điền số trực tiếp từ đề thi giấy mẫu (làm tròn 2 chữ số thập phân):\n• Câu 23: Một chương trình có 80% có thể song song hóa. Nếu chạy trên 100 lõi, tốc độ tăng tối đa là bao nhiêu?\n• Câu 24: Một chương trình có 86% song song hóa được. Nếu chạy trên rất nhiều lõi (N → ∞), mức tăng tốc tối đa bằng bao nhiêu lần?',
     fields: [

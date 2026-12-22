@@ -9,7 +9,7 @@ export const TOPICS = [
     lecture: 'Lecture-05',
     pdf: 'CPU_Scheduling.pdf',
     quizzes: 'Quiz 7, Quiz 8',
-    summary: '6 thuật toán lập lịch (FCFS, SJF, SRTF, Priority, RR), bảng thuộc tính NP/P/Convoy/Starvation và tính AWT, ART, ATAT.',
+    summary: '6 thuật toán lập lịch (FCFS, SJF, SRTF, Priority NP/P, RR), bảng thuộc tính NP/P/Convoy/Starvation và tính AWT, ART, ATAT.',
   },
   {
     id: 'threads',

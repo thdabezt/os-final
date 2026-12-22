@@ -56,6 +56,22 @@ export function formatNumber(n, maxDecimals = 3) {
   return String(Number(n.toFixed(maxDecimals)));
 }
 
+export function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function shuffleOptions(q) {
+  if (q.fixedOrder || q.options.length === 2) return q;
+  const order = shuffle(q.options.map((_, i) => i));
+  const answer = q.kind === 'multi' ? q.answer.map(i => order.indexOf(i)).sort((a, b) => a - b) : order.indexOf(q.answer);
+  return { ...q, options: order.map(i => q.options[i]), answer };
+}
+
 export function seededRng(seed) {
   let state = 2166136261;
   for (const ch of String(seed)) state = Math.imul(state ^ ch.codePointAt(0), 16777619) >>> 0;
@@ -87,7 +103,7 @@ export function solveAmdahl({ serial, cores }) {
 export function scheduleCPU(processes, options = {}) {
   const algorithm = options.algorithm ?? 'fcfs';
   const priorityOrder = options.priorityOrder ?? 'lower';
-  const rrBoundary = options.rrBoundary ?? 'arrival-first';
+  const rrBoundary = options.rrBoundary ?? 'requeue-first';
   const quantum = options.quantum ?? 2;
   const jobs = processes.map((p, index) => ({
     id: p.id,
@@ -749,7 +765,7 @@ export function generatePracticeExercise(topicId, seed) {
       topic: 'scheduling',
       origin: 'generated',
       title: `${labels[algo]}${algo === 'rr' ? ` (q = ${quantum})` : ''} · ${count} tiến trình (form cụm 3 câu)`,
-      prompt: `Cho bảng ${count} tiến trình dưới đây (số ưu tiên nhỏ hơn là ưu tiên cao hơn; bỏ qua context switch${algo === 'rr' ? `; RR quy ước requeue-first như Quiz 8 và đề thi giấy` : ''}). Lưu ý câu thứ hai hỏi TỔNG thời gian phản hồi (không chia cho ${count}).`,
+      prompt: `Cho bảng ${count} tiến trình dưới đây (số ưu tiên nhỏ hơn là ưu tiên cao hơn; bỏ qua context switch${algo === 'rr' ? `; RR quy ước requeue-first như đáp án Quiz 8` : ''}). Lưu ý câu thứ hai hỏi TỔNG thời gian phản hồi (không chia cho ${count}).`,
       table: {
         headers: ['Tiến trình', 'Arrival (AT)', 'Burst (BT)', 'Priority'],
         rows: processes.map(p => [p.id, p.arrival, p.burst, p.priority]),

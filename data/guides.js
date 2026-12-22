@@ -117,7 +117,7 @@ export const GUIDES = {
           '1 CPU, mỗi tiến trình chỉ có 1 CPU burst, bỏ qua thời gian context switch và I/O.',
           'Tie-break khi bằng tiêu chí chính: ưu tiên tiến trình đến trước (AT nhỏ hơn), rồi đến thứ tự trên bảng.',
           'SRTF và Priority (P) chỉ ngắt khi tiến trình mới thực sự tốt hơn hẳn; bằng nhau thì tiến trình đang chạy tiếp tục.',
-          'Round Robin: cả Quiz 8 và đề giấy giữa kỳ đều chấm theo requeue-first (tiến trình hết quantum về cuối hàng đợi trước tiến trình đến đúng thời điểm biên).',
+          'Round Robin: đáp án Quiz 8 theo requeue-first (tiến trình hết quantum về cuối hàng đợi trước tiến trình đến đúng thời điểm biên). Nếu đề ghi sẵn quy ước khác thì làm theo đề.',
         ],
       },
     ],
@@ -242,7 +242,7 @@ export const GUIDES = {
         method: [
           'Kẻ nháp 2 dòng: Biểu đồ Gantt và Hàng đợi Ready Queue theo từng mốc thời gian.',
           'Mỗi lượt chạy tối đa q đơn vị. Tiến trình đến GIỮA quantum luôn được xếp vào cuối hàng đợi trước.',
-          'Quy ước requeue-first (cô chấm ở cả Quiz 8 và đề giấy giữa kỳ): nếu tiến trình đang chạy hết quantum (còn remaining > 0) đúng lúc có tiến trình mới đến cùng thời điểm t, đẩy tiến trình đang chạy về cuối hàng đợi TRƯỚC rồi mới thêm tiến trình đến đúng mốc t.',
+          'Quy ước requeue-first (theo đáp án Quiz 8): nếu tiến trình đang chạy hết quantum (còn remaining > 0) đúng lúc có tiến trình mới đến cùng thời điểm t, đẩy tiến trình đang chạy về cuối hàng đợi TRƯỚC rồi mới thêm tiến trình đến đúng mốc t.',
         ],
         example: {
           prompt: 'Ví dụ chuẩn biên quantum (q = 3, requeue-first): Cho 4 tiến trình dưới đây (chú ý P3 đến đúng t = 3 khi P1 vừa hết quantum đầu và P4 đến đúng t = 6). Tính AWT, Tổng RT và ATAT.',
@@ -295,7 +295,7 @@ export const GUIDES = {
     ],
     pitfalls: [
       'Bẫy số 1 của đề thi giấy: trong cụm 3 câu liên tiếp, câu giữa hỏi TỔNG thời gian phản hồi (Total response time) trong khi câu đầu và câu cuối hỏi TRUNG BÌNH (Average WT, Average TAT). Đọc kỹ chữ "Tổng" hay "Trung bình" trước khi chia cho n.',
-      'Quy ước Round Robin của môn học (đã kiểm chứng trên cả Quiz 8 và đề thi giấy giữa kỳ): dùng requeue-first — tiến trình hết quantum được xếp về cuối hàng đợi TRƯỚC tiến trình đến đúng tại mốc biên quantum.',
+      'Quy ước Round Robin của môn học: dùng requeue-first — tiến trình hết quantum được xếp về cuối hàng đợi TRƯỚC tiến trình đến đúng tại mốc biên quantum. Căn cứ là đáp án Quiz 8 (ART = 10,25; làm ngược lại ra 9,375). Có đề UET khác ghi rõ quy ước ngược lại, nên đọc kỹ đề trước khi kẻ Gantt.',
       'Nhầm WT với RT ở thuật toán có ngắt (SRTF, Priority P, RR): RT chỉ tính lần đầu được chạy, không cộng các khoảng chờ sau khi bị ngắt.',
       'Nhầm chiều độ ưu tiên: đề môn học luôn quy ước số nhỏ hơn = ưu tiên cao hơn (1 cao nhất).',
     ],
@@ -385,19 +385,19 @@ export const GUIDES = {
           'Với CPU có Hyper-Threading / SMT (nhiều luồng logic trên ít lõi vật lý), các luồng logic dùng chung bộ thực thi của lõi vật lý nên số lõi hiệu dụng N chỉ cao hơn số lõi vật lý khoảng 20–50%, không bằng tổng số luồng logic.',
         ],
         example: {
-          prompt: 'Hai câu bẫy kinh điển: (1) Quiz 6 Câu 9: 95% song song trên 20 lõi, chọn con số thực tế hợp lý trong (12,48 / 8 / 10,26 / 20). (2) Đề giấy Câu 1: CPU 5 lõi / 15 luồng chạy 15 thread độc lập, nên chọn N bằng mấy trong (5 / 6–8 / 11–13 / 15)?',
+          prompt: 'Hai câu bẫy kinh điển: (1) Quiz 6 Câu 9: 95% song song trên 20 lõi, chọn con số thực tế hợp lý trong (12,48 / 8 / 10,26 / 20). (2) Đề giấy Câu 1: CPU 5 lõi / 15 luồng chạy 15 thread độc lập, nên chọn N bằng mấy trong (5 / 6–8 / 11–13 / 15)? Câu (2) chưa có đáp án chính thức.',
           steps: [
             'Bài 1 (Quiz 6 Câu 9): S = 0,05, N = 20 ⇒ cận trên Amdahl = 1 / (0,05 + 0,95/20) = 1 / 0,0975 ≈ 10,26. Các số 12,48 và 20 vượt cận trên (vô lý); 10,26 là lý tưởng chưa có overhead ⇒ thực tế hợp lý duy nhất là 8.',
-            'Bài 2 (Đề giấy Câu 1): 5 lõi vật lý với SMT 15 luồng không thể đạt năng lực như 15 lõi thật; mức tăng thêm nhờ SMT chỉ khoảng 1,2–1,6× lõi vật lý ⇒ N thực tế hợp lý là 6–8.',
+            'Bài 2 (Đề giấy Câu 1): 5 lõi vật lý với SMT 15 luồng không thể đạt năng lực như 15 lõi thật; mức tăng thêm nhờ SMT chỉ khoảng 1,2–1,6× lõi vật lý ⇒ N thực tế hợp lý nhất theo suy luận này là 6–8 (chưa đối chiếu được với đáp án của cô).',
           ],
-          answer: 'Quiz 6 Câu 9: 8 · Đề giấy Câu 1: 6–8',
+          answer: 'Quiz 6 Câu 9: 8 · Đề giấy Câu 1: suy luận 6–8, chưa có đáp án chính thức',
         },
       },
     ],
     pitfalls: [
       'Thay nhầm phần song song (1 − S) vào vị trí của S trong mẫu số — đề thi giấy thường ghi "80% song song hóa" hoặc "86% song song hóa", phải tự lấy S = 1 − 0,80 = 0,20 hoặc S = 0,14 trước khi tính.',
       'Chọn đúng giá trị cận trên Amdahl khi đề hỏi giá trị thực tế hợp lý ở hệ đa lõi hiện đại (bẫy Quiz 6 Câu 9).',
-      'Với CPU có SMT/Hyper-threading (ví dụ đề giấy Câu 1: 5 lõi vật lý / 15 luồng logic), các luồng chia sẻ cùng lõi vật lý nên khi ước lượng N thực tế cho Amdahl không dùng thẳng 15 mà dùng mức hiệu dụng gần số lõi vật lý (khoảng 6–8).',
+      'Với CPU có SMT/Hyper-threading (ví dụ đề giấy Câu 1: 5 lõi vật lý / 15 luồng logic), các luồng chia sẻ cùng lõi vật lý nên khi ước lượng N thực tế cho Amdahl không dùng thẳng 15 mà dùng mức hiệu dụng gần số lõi vật lý (khoảng 6–8). Đây là suy luận, câu này chưa có đáp án chính thức.',
     ],
   },
 
@@ -714,6 +714,7 @@ export const GUIDES = {
       { term: 'Swap in / Swap out', desc: 'Swap in = đọc trang từ đĩa vào RAM; Swap out = ghi trang bị sửa từ RAM ra đĩa cứng.' },
       { term: 'COW (Copy-on-Write)', desc: 'Sau fork(), tiến trình cha và con dùng chung frame RAM, chỉ tạo bản sao riêng khi một bên thực hiện thao tác ghi.' },
       { term: 'Bit R & con trỏ Clock (▸)', desc: 'Bit tham chiếu R (= 1 khi trang mới được dùng) và con trỏ vòng tròn quét tìm trang có R = 0 để thay trong Second-Chance.' },
+      { term: 'LFU / MFU', desc: 'Hai thuật toán đếm số lần tham chiếu: LFU thay trang có biến đếm nhỏ nhất; MFU thay trang có biến đếm lớn nhất, vì trang ít được dùng là trang vừa mới được nạp.' },
       { term: 'Nghịch lý Belady', desc: 'Hiện tượng cấp thêm nhiều frame hơn nhưng số page fault lại TĂNG lên (xảy ra ở FIFO, không xảy ra ở LRU và Optimal).' },
       { term: 'Working-Set (Δ, WSS, D)', desc: 'Δ là kích thước cửa sổ tham chiếu gần nhất; WSS là số trang phân biệt trong cửa sổ; D = Σ WSS_i là tổng frame toàn hệ thống cần.' },
       { term: 'Thrashing', desc: 'Tình trạng hệ thống bận swap trang ra/vào liên tục thay vì chạy lệnh do tổng nhu cầu D lớn hơn tổng số frame khả dụng m.' },
@@ -1361,7 +1362,7 @@ export const GUIDES = {
             headers: ['Kiến trúc', 'Ưu điểm chính', 'Nhược điểm chính', 'Ví dụ trong slide'],
             rows: [
               ['Monolithic', 'Giao tiếp trực tiếp trong nhân rất nhanh', 'Phụ thuộc chặt, sửa một chỗ ảnh hưởng rộng', 'UNIX gốc, Linux (kèm module)'],
-              ['Layered', 'Tổ chức rõ ràng, dễ gỡ lỗi theo từng lớp', 'Khó phân định lớp, tốn chi phí đi qua nhiều lớp', 'THE system'],
+              ['Layered', 'Tổ chức rõ ràng, dễ gỡ lỗi theo từng lớp', 'Khó phân định lớp, tốn chi phí đi qua nhiều lớp', '—'],
               ['Microkernel', 'Nhân gọn, dễ mở rộng, cô lập lỗi tốt', 'Tăng chi phí truyền thông điệp user ↔ kernel', 'Mach'],
               ['Hybrid', 'Cân bằng hiệu năng và tính mô-đun', 'Cấu trúc tổng thể phức tạp hơn', 'macOS (Mach+BSD), Windows'],
             ],

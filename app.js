@@ -1,8 +1,10 @@
 import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS } from './data/topics.js';
 import { GUIDES } from './data/guides.js';
-import { QUESTIONS } from './data/questions.js';
+import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
 import { EXERCISES } from './data/exercises.js';
-import { numericCorrect, textCorrect, formatNumber, generatePracticeExercise } from './solvers.js';
+import { numericCorrect, textCorrect, formatNumber, generatePracticeExercise, shuffle, shuffleOptions } from './solvers.js';
+
+const QUESTIONS = QUESTION_BANK.map(shuffleOptions);
 
 const STORAGE_KEY = 'os-final-studyroom-v1';
 const THEME_KEY = 'os-final-theme';
@@ -121,6 +123,14 @@ function isFieldCorrect(field, rawValue) {
   return numericCorrect(rawValue, field.answer, field.tol ?? 0.01);
 }
 
+function wrongQuestions() {
+  return QUESTIONS.filter(q => state.qAnswers[q.id]?.correct === false);
+}
+
+function wrongExercises() {
+  return EXERCISES.filter(e => state.exDone[e.id]?.correct === false);
+}
+
 function topicProgress(topicId) {
   const qs = topicQuestions(topicId);
   const exs = EXERCISES.filter(e => e.topic === topicId);
@@ -140,7 +150,7 @@ function updateChrome() {
   const topicCount = document.querySelector('#nav-topic-count');
   if (topicCount) topicCount.textContent = String(visibleTopics().length);
 
-  const wrongCount = Object.values(state.qAnswers).filter(a => !a.correct).length;
+  const wrongCount = wrongQuestions().length + wrongExercises().length;
   const reviewCount = document.querySelector('#nav-review-count');
   if (reviewCount) reviewCount.textContent = String(wrongCount);
 
@@ -204,6 +214,7 @@ function renderTagScope(topic) {
 
 function renderOriginTag(origin) {
   if (origin === 'quiz') return '<span class="tag tag-quiz">Quiz kỳ này</span>';
+  if (origin === 'paper') return '<span class="tag">Đề mẫu giữa kỳ</span>';
   if (origin === 'generated') return '<span class="tag tag-core">Bài sinh mới</span>';
   return '<span class="tag">Slide & PDF</span>';
 }
@@ -496,6 +507,7 @@ function renderHome() {
             <li><strong>Hình thức:</strong> Thi trên giấy, không sử dụng bất kỳ tài liệu nào</li>
             <li><strong>3 dạng câu hỏi:</strong> Trắc nghiệm 1 đáp án, Trắc nghiệm nhiều đáp án, Bài tập chỉ điền đáp án</li>
             <li><strong>Được mang vào phòng:</strong> Bút, tẩy, thẻ sinh viên, máy tính cầm tay không có chức năng soạn thảo văn bản và không có thẻ nhớ</li>
+            <li><strong>Không được mang:</strong> Điện thoại, máy tính xách tay, giấy nháp, tài liệu giấy</li>
           </ul>
         </section>
 
@@ -816,17 +828,8 @@ function renderTopic() {
   `;
 }
 
-function shuffle(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 function buildMockItems({ scope, preset, useGenerated }) {
-  const poolQ = QUESTIONS.filter(q => scope === 'all' || CORE_TOPIC_IDS.has(q.topic));
+  const poolQ = QUESTIONS.filter(q => scope === 'all' || CORE_TOPIC_IDS.has(q.topic)).map(shuffleOptions);
   const theorySingles = shuffle(poolQ.filter(q => q.kind === 'single' && !q.calcMcq));
   const calcMcqs = shuffle(poolQ.filter(q => q.kind === 'single' && q.calcMcq));
   const multis = shuffle(poolQ.filter(q => q.kind === 'multi'));
@@ -957,7 +960,7 @@ function renderMock() {
             <span>Dùng số liệu sinh mới ngẫu nhiên cho phần bài tập điền đáp án (thay vì lấy đúng đề cố định trong 7 PDF)</span>
           </label>
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
-            Thang điểm: mỗi câu trắc nghiệm và mỗi bài tập tính 1 điểm (bài tập nhiều ô chia đều theo số ô), quy đổi về thang 10.
+            Thang điểm: mỗi câu trắc nghiệm và mỗi bài tập tính 1 điểm (bài tập nhiều ô chia đều theo số ô), quy đổi về thang 10. Thời lượng các đề là mức tự luyện, thời gian thi thật chưa công bố.
           </div>
           <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">Bắt đầu làm đề thi thử</button>
         </aside>
@@ -1120,9 +1123,26 @@ function renderMock() {
 }
 
 function renderReview() {
-  const wrongQs = QUESTIONS.filter(q => state.qAnswers[q.id] && !state.qAnswers[q.id].correct);
+  const wrongQs = wrongQuestions();
+  const wrongExs = wrongExercises();
   const savedQs = QUESTIONS.filter(q => state.bookmarks.includes(q.id));
   const list = ui.reviewTab === 'wrong' ? wrongQs : savedQs;
+  const exCards = ui.reviewTab === 'wrong' ? wrongExs.map(e => {
+    const t = TOPIC_MAP[e.topic];
+    return `<article class="review-card">
+        <div class="q-meta" style="margin-bottom:0">
+          ${renderTagScope(t)}
+          <span class="tag">${esc(t.name)}</span>
+          ${renderOriginTag(e.origin)}
+          <span class="tag">Điền đáp án</span>
+        </div>
+        <div style="font-weight:500">${esc(e.title)}</div>
+        <div style="font-size:13px;color:var(--ink-2)">${esc(e.prompt)}</div>
+        <div style="margin-top:4px">
+          <button type="button" class="btn btn-secondary" data-action="open-ex-in-topic" data-topic="${e.topic}" data-id="${e.id}">Làm lại bài tập</button>
+        </div>
+      </article>`;
+  }).join('') : '';
 
   main.innerHTML = `
     <div class="page-head">
@@ -1137,14 +1157,14 @@ function renderReview() {
 
     <div class="tab-bar">
       <button type="button" class="tab-btn ${ui.reviewTab === 'wrong' ? 'active' : ''}" data-action="review-tab" data-tab="wrong">
-        Câu làm sai <span class="tab-count">${wrongQs.length}</span>
+        Câu làm sai <span class="tab-count">${wrongQs.length + wrongExs.length}</span>
       </button>
       <button type="button" class="tab-btn ${ui.reviewTab === 'saved' ? 'active' : ''}" data-action="review-tab" data-tab="saved">
         Đã đánh dấu <span class="tab-count">${savedQs.length}</span>
       </button>
     </div>
 
-    ${list.length ? `<div class="review-list">${list.map(q => {
+    ${list.length || exCards ? `<div class="review-list">${list.map(q => {
       const t = TOPIC_MAP[q.topic];
       const ans = q.kind === 'multi'
         ? q.answer.map(i => q.options[i]).join(' | ')
@@ -1163,7 +1183,7 @@ function renderReview() {
           <button type="button" class="btn btn-ghost" data-action="toggle-bookmark" data-qid="${q.id}">${state.bookmarks.includes(q.id) ? 'Bỏ đánh dấu' : 'Đánh dấu'}</button>
         </div>
       </article>`;
-    }).join('')}</div>` : `<div class="empty">
+    }).join('')}${exCards}</div>` : `<div class="empty">
       <h3>${ui.reviewTab === 'wrong' ? 'Chưa có câu làm sai' : 'Chưa có câu được đánh dấu'}</h3>
       <p>${ui.reviewTab === 'wrong' ? 'Những câu trả lời sai khi luyện từng bài hoặc thi thử sẽ tự động lưu tại đây.' : 'Bấm nút Đánh dấu trên bất kỳ câu hỏi nào để lưu lại xem nhanh trước giờ thi.'}</p>
     </div>`}
@@ -1387,8 +1407,11 @@ document.addEventListener('click', e => {
     save();
     render();
   } else if (action === 'submit-mock') {
-    submitMockExam();
+    if (!state.mock) return;
+    const left = state.mock.items.filter(it => !mockItemAnswered(it)).length;
+    if (confirm(left ? `Còn ${left} câu chưa trả lời. Nộp bài và chấm điểm?` : 'Nộp bài và chấm điểm?')) submitMockExam();
   } else if (action === 'end-mock' || action === 'cancel-mock') {
+    if (action === 'cancel-mock' && !confirm('Hủy đề đang làm? Mọi câu trả lời của đề này sẽ mất.')) return;
     state.mock = null;
     save();
     render();
@@ -1408,7 +1431,18 @@ document.addEventListener('click', e => {
     save();
     location.hash = `#topic/${tid}`;
     render();
+  } else if (action === 'open-ex-in-topic') {
+    const { topic: tid, id } = btn.dataset;
+    ui.topicId = tid;
+    ui.topicTab = 'exercises';
+    ui.exIdByTopic[tid] = id;
+    delete ui.exChecked[id];
+    delete ui.exValues[id];
+    delete ui.exShowSteps[id];
+    location.hash = `#topic/${tid}`;
+    render();
   } else if (action === 'reset-progress') {
+    if (!confirm('Xóa toàn bộ tiến độ, câu đánh dấu, đề đang làm và lịch sử thi thử trên trình duyệt này? Không thể khôi phục.')) return;
     state = freshState();
     save();
     render();

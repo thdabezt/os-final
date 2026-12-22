@@ -1078,7 +1078,7 @@ tbody tr.row-warn { background: var(--warn-bg); }
 }
 
 @media (max-width: 1040px) {
-  .home-grid, .drill-layout, .mock-setup-grid { grid-template-columns: 1fr; }
+  .home-grid, .drill-layout, .mock-setup-grid { grid-template-columns: minmax(0, 1fr); }
   .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .guide-grid, .glossary-grid { grid-template-columns: 1fr; }
 }
