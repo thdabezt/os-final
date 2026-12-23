@@ -26,9 +26,9 @@ import {
   solveFatChain,
   solveUnixInode,
   solveDiskScheduling,
-  generatePracticeExercise,
 } from '../solvers.js';
 import { QUESTIONS, RAG_GRAPHS } from '../data/questions.js';
+import { newNumbers } from '../data/exercises.js';
 
 test('Amdahl calculations', () => {
   assert.ok(numericCorrect(solveAmdahl({ serial: 0.25, cores: 2 }).speedup, 1.6, 0.001));
@@ -129,10 +129,8 @@ test('Full RAG analysis agrees with the graph questions', () => {
 
 test('Generated RAG problems cover every verdict and stay consistent', () => {
   const seen = new Set();
-  let banker = 0;
-  for (let seed = 0; seed < 400; seed++) {
-    const ex = generatePracticeExercise('deadlocks', seed);
-    if (ex.visual.kind === 'banker') { banker += 1; continue; }
+  for (let seed = 0; seed < 200; seed++) {
+    const ex = newNumbers('ex-dl-rag', seed);
     const [graph] = ex.visual.data;
     const [cycle, rule, full] = ex.fields.map(f => f.answer);
     seen.add(`${rule}/${full}`);
@@ -145,13 +143,13 @@ test('Generated RAG problems cover every verdict and stay consistent', () => {
     assert.equal(new Set(spots).size, spots.length, `seed ${seed} nodes overlap`);
   }
   assert.deepEqual([...seen].sort(), ['Chac chan/Co', 'Co the/Co', 'Co the/Khong', 'Khong the/Khong']);
-  assert.ok(banker > 100, 'Banker problems still appear');
 });
 
-test('Generated SCAN and C-SCAN problems really reach the edge', () => {
-  for (let seed = 0; seed < 300; seed++) {
-    const ex = generatePracticeExercise('storage-system', seed);
-    if (/^C?-?SCAN$/.test(ex.visual.data.algorithm)) assert.ok(ex.visual.data.order.some(c => c === 0 || c === 199), `seed ${seed}`);
+test('Generated SCAN reaches the edge and LOOK does not', () => {
+  for (let seed = 0; seed < 200; seed++) {
+    const edge = id => newNumbers(id, seed).visual.data.order.some(c => c === 0 || c === 199);
+    assert.equal(edge('ex-st-q18-scan'), true, `seed ${seed}`);
+    assert.equal(edge('ex-st-look'), false, `seed ${seed}`);
   }
 });
 
@@ -288,16 +286,11 @@ test('Three-question clusters: Throughput, Total RT, and requeue-first RR verifi
   assert.ok(numericCorrect(solveAmdahl({ serial: 0.14, cores: Infinity }).speedup, 7.14, 0.01));
 });
 
-test('Parsers and generators work cleanly across all 7 core topics', () => {
+test('Parsers accept the usual number formats', () => {
   assert.equal(parseNumber('5,505,000', 5505000), 5505000);
   assert.equal(parseNumber('5.505.000', 5505000), 5505000);
   assert.equal(parseNumber('4,650', 4650), 4650);
   assert.equal(parseNumber('1200,98', 1200.98), 1200.98);
   assert.equal(parseNumber('58.33%', 58.33), 58.33);
   assert.equal(textCorrect('p3, p1, p2', ['P1, P2, P3'], { unorderedSet: true }), true);
-  for (const id of ['threads', 'scheduling', 'deadlocks', 'main-memory', 'virtual-memory', 'file-system', 'storage-system']) {
-    const ex = generatePracticeExercise(id, 42);
-    assert.ok(ex.fields.length >= 1, id);
-    assert.ok(ex.steps.length >= 1, id);
-  }
 });

@@ -4,9 +4,16 @@ import { readFile } from 'node:fs/promises';
 import { TOPICS, TOPIC_MAP } from '../data/topics.js';
 import { GUIDES } from '../data/guides.js';
 import { QUESTIONS } from '../data/questions.js';
-import { EXERCISES } from '../data/exercises.js';
+import { EXERCISES, newNumbers } from '../data/exercises.js';
+import { newQuestion, questionType } from '../data/question-variants.js';
+import { buildTopicTest, topicPool } from '../data/topic-test.js';
 import { EN } from '../data/en.js';
-import { numericCorrect, textCorrect, shuffleOptions, generatePracticeExercise } from '../solvers.js';
+import { numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
+
+const variants = count => Array.from({ length: count }, (_, seed) => [
+  ...EXERCISES.map(e => newNumbers(e.id, seed)),
+  ...QUESTIONS.filter(q => questionType(q.id)).map(q => newQuestion(q, seed)),
+]).flat();
 
 test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)', () => {
   const core = TOPICS.filter(t => t.core);
@@ -125,6 +132,60 @@ test('Every calculation question explains its steps, and the worked result is th
   assert.equal(data('st-paper-calc').order.join(' → '), right('st-paper-calc'));
 });
 
+test('New numbers keep the problem type: same id, same fields, valid answers, different numbers', () => {
+  for (const e of EXERCISES) {
+    const prompts = new Set();
+    for (let seed = 0; seed < 60; seed++) {
+      const v = newNumbers(e.id, seed);
+      assert.equal(v.id, e.id);
+      assert.equal(v.type, e.type);
+      assert.deepEqual(v.fields.map(f => f.key), e.fields.map(f => f.key), e.id);
+      for (const f of v.fields) {
+        const ok = f.type === 'text' ? textCorrect(String(f.answer), f.accepted, { unorderedSet: Boolean(f.unorderedSet) }) : numericCorrect(String(f.answer), f.answer, f.tol);
+        assert.ok(ok, `${e.id} seed ${seed} ${f.key}`);
+      }
+      prompts.add(JSON.stringify([v.prompt, v.table]));
+    }
+    assert.ok(prompts.size > 20, `${e.id} has only ${prompts.size} variants in 60`);
+  }
+});
+
+test('New calculation questions have distinct options and one clear answer', () => {
+  for (const q of QUESTIONS.filter(x => questionType(x.id))) {
+    for (let seed = 0; seed < 60; seed++) {
+      const v = newQuestion(q, seed);
+      const options = v.options.map(o => o.vi ?? o);
+      assert.equal(new Set(options).size, options.length, `${q.id} seed ${seed}: ${options}`);
+      assert.ok([v.answer].flat().every(i => i >= 0 && i < options.length) && [v.answer].flat().length, `${q.id} seed ${seed}`);
+      assert.ok(v.steps.length >= 2, `${q.id} seed ${seed}`);
+    }
+  }
+});
+
+test('Whole-topic test: every type once by default, twice at most, theory never repeats', () => {
+  for (const t of TOPICS) {
+    const { types, theory, usual, most } = topicPool(t.id);
+    assert.equal(usual, types.length + theory.length);
+    const typeOf = item => (item.options ? questionType(item.id) : item.type);
+    for (const count of [1, Math.ceil(usual / 2), usual, usual + 1, most]) {
+      if (count > most) continue;
+      const items = buildTopicTest(t.id, count, 7);
+      assert.equal(items.length, count, `${t.id} ${count}`);
+      const theoryIds = items.filter(x => !typeOf(x)).map(x => x.id);
+      assert.equal(new Set(theoryIds).size, theoryIds.length, `${t.id}: theory repeats`);
+      const uses = {};
+      for (const x of items.filter(typeOf)) uses[typeOf(x)] = (uses[typeOf(x)] ?? 0) + 1;
+      assert.ok(Object.values(uses).every(n => n <= (count > usual ? 2 : 1)), `${t.id} ${count}: ${JSON.stringify(uses)}`);
+      if (count >= usual) assert.equal(Object.keys(uses).length, types.length, `${t.id}: a type is missing`);
+      if (count >= usual) assert.equal(theoryIds.length, theory.length, `${t.id}: theory is missing`);
+      assert.ok(items.every(x => x.steps?.length || x.explanation), `${t.id}: a question has no solution`);
+      assert.ok(items.filter(typeOf).every(x => x.origin === 'generated'), `${t.id}: old numbers`);
+      const texts = items.map(x => JSON.stringify([x.id, x.prompt, x.table]));
+      assert.equal(new Set(texts).size, texts.length, `${t.id}: same problem twice`);
+    }
+  }
+});
+
 test('Option length does not give the answer away', () => {
   const originalWording = ['th-q6-2', 'st-q18-4', 'sync-q11-2', 'intro-q1-1'];
   const english = QUESTIONS.map(q => ({ ...q, options: q.options.map(o => EN[o] ?? o) }));
@@ -147,8 +208,8 @@ test('Option length does not give the answer away', () => {
 });
 
 test('Site text stands on its own, without pointing at course files', async () => {
-  const noIds = list => list.map(({ id, ...rest }) => rest);
-  const generated = TOPICS.filter(t => t.core).flatMap(t => Array.from({ length: 60 }, (_, seed) => generatePracticeExercise(t.id, seed)));
+  const noIds = list => list.map(({ id, type, ...rest }) => rest);
+  const generated = variants(20);
   const texts = {
     topics: JSON.stringify(TOPICS),
     guides: JSON.stringify(GUIDES),
@@ -189,9 +250,7 @@ test('Every text has an English version with the same numbers', () => {
   check(GUIDES, 'guides');
   check(QUESTIONS, 'questions');
   check(EXERCISES, 'exercises');
-  for (const t of TOPICS.filter(x => x.core)) {
-    for (let seed = 0; seed < 60; seed++) check(generatePracticeExercise(t.id, seed), `generated ${t.id}`);
-  }
+  for (const v of variants(40)) check(v, `generated ${v.id}`);
 });
 
 test('Unslop UI hygiene checks on styles.css and index.html', async () => {

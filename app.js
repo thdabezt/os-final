@@ -1,8 +1,9 @@
 import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS } from './data/topics.js';
 import { GUIDES } from './data/guides.js';
 import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
-import { EXERCISES } from './data/exercises.js';
-import { bi, solveRag, numericCorrect, textCorrect, formatNumber, generatePracticeExercise, shuffle, shuffleOptions } from './solvers.js';
+import { EXERCISES, newNumbers } from './data/exercises.js';
+import { buildTopicTest, topicPool } from './data/topic-test.js';
+import { bi, solveRag, numericCorrect, textCorrect, formatNumber, shuffle, shuffleOptions } from './solvers.js';
 
 const QUESTIONS = QUESTION_BANK.map(shuffleOptions);
 
@@ -76,6 +77,7 @@ function freshState() {
     bookmarks: [],
     examHistory: [],
     mock: null,
+    topicTests: {},
   };
 }
 
@@ -96,7 +98,7 @@ const ui = {
   qChecked: {},
   qShowSteps: {},
   exIdByTopic: {},
-  exGenerated: {},
+  exVariants: {},
   exValues: {},
   exChecked: {},
   exShowSteps: {},
@@ -104,6 +106,7 @@ const ui = {
   mockPreset: 'full',
   mockUseGenerated: false,
   reviewTab: 'wrong',
+  testCount: {},
 };
 
 let toastTimer;
@@ -136,9 +139,7 @@ function topicQuestions(topicId) {
 }
 
 function topicExercises(topicId) {
-  const fixed = EXERCISES.filter(e => e.topic === topicId);
-  const gen = ui.exGenerated[topicId];
-  return gen ? [gen, ...fixed] : fixed;
+  return EXERCISES.filter(e => e.topic === topicId).map(e => ui.exVariants[e.id] ?? e);
 }
 
 function isQuestionCorrect(q, selection) {
@@ -803,6 +804,8 @@ function renderTopic() {
         </aside>
       </div>`;
     }
+  } else if (ui.topicTab === 'test') {
+    tabBody = state.topicTests[topic.id] ? renderExam(state.topicTests[topic.id]) : renderTestSetup(topic);
   } else if (ui.topicTab === 'exercises' && topic.hasCalc) {
     const activeId = ui.exIdByTopic[topic.id] && exs.some(e => e.id === ui.exIdByTopic[topic.id]) ? ui.exIdByTopic[topic.id] : exs[0]?.id;
     ui.exIdByTopic[topic.id] = activeId;
@@ -864,7 +867,7 @@ function renderTopic() {
               ${showSteps ? L('Ẩn lời giải chi tiết', 'Hide the solution') : L('Xem hướng dẫn từng bước', 'Show the steps')}
             </button>
           </div>
-          <button type="button" class="btn btn-secondary" data-action="gen-ex" data-topic="${topic.id}">${L('Sinh bài mới cùng dạng', 'New problem of this type')}</button>
+          <button type="button" class="btn btn-secondary" data-action="gen-ex" data-id="${ex.id}">${L('Sinh bài mới cùng dạng', 'New problem of this type')}</button>
         </div>
 
         ${checked ? `<div class="feedback ${allOk ? 'ok' : 'err'}">
@@ -910,10 +913,37 @@ function renderTopic() {
       ${topic.hasCalc ? `<button type="button" class="tab-btn ${ui.topicTab === 'exercises' ? 'active' : ''}" data-action="set-tab" data-tab="exercises">
         ${L('Bài tập điền đáp án', 'Fill-in problems')} <span class="tab-count">${exs.length}</span>
       </button>` : ''}
+      <button type="button" class="tab-btn ${ui.topicTab === 'test' ? 'active' : ''}" data-action="set-tab" data-tab="test">
+        ${L('Kiểm tra cả bài', 'Whole-topic test')}
+      </button>
     </div>
 
     ${tabBody}
   `;
+}
+
+function renderTestSetup(topic) {
+  const { types, theory, usual, most } = topicPool(topic.id);
+  const count = ui.testCount[topic.id] ?? usual;
+  return `<section class="card card-lg" style="max-width:720px">
+    <h2 style="font-size:18px;font-weight:600;margin-bottom:8px">${L('Kiểm tra cả bài', 'Whole-topic test')}</h2>
+    <p style="font-size:14px;color:var(--ink-2)">${types.length
+      ? L(`Bài này có ${types.length} dạng tính toán và ${theory.length} câu lý thuyết. Số trong mọi dạng được đổi mới mỗi lần tạo.`, `This topic has ${types.length} calculation types and ${theory.length} theory questions. Every type gets new numbers each time.`)
+      : L(`Bài này có ${theory.length} câu lý thuyết, không có dạng tính toán.`, `This topic has ${theory.length} theory questions and no calculation types.`)}</p>
+    <ul class="exam-list" style="margin:12px 0 16px">
+      <li>${L(`<strong>${usual} câu</strong>: mỗi dạng và mỗi câu lý thuyết ra đúng 1 lần.`, `<strong>${usual} questions</strong>: every type and every theory question once.`)}</li>
+      ${most > usual ? `<li>${L(`<strong>Nhiều hơn</strong> (tối đa ${most}): một dạng có thể ra 2 lần với số khác, câu lý thuyết không lặp.`, `<strong>More</strong> (up to ${most}): a type can appear twice with different numbers; theory never repeats.`)}</li>` : ''}
+      <li>${L('<strong>Ít hơn</strong>: chọn ngẫu nhiên.', '<strong>Fewer</strong>: a random pick.')}</li>
+      <li>${L('Nộp bài xong, câu nào cũng có lời giải.', 'After you submit, every question shows its solution.')}</li>
+    </ul>
+    <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
+      <div class="field-box" style="width:140px">
+        <label for="test-count">${L(`Số câu (1–${most})`, `Questions (1–${most})`)}</label>
+        <input id="test-count" class="field-input" type="number" inputmode="numeric" min="1" max="${most}" value="${count}">
+      </div>
+      <button type="button" class="btn btn-primary" data-action="start-test" data-topic="${topic.id}">${L('Tạo bài kiểm tra', 'Create the test')}</button>
+    </div>
+  </section>`;
 }
 
 const MOCK_PRESETS = {
@@ -932,9 +962,8 @@ function buildMockItems({ scope, preset, useGenerated }) {
   const pickExercises = count => {
     const selectedTopics = shuffle(coreIds).slice(0, count);
     return selectedTopics.map((tid, idx) => {
-      if (useGenerated) return generatePracticeExercise(tid, Date.now() + idx * 17);
-      const list = shuffle(EXERCISES.filter(e => e.topic === tid));
-      return list[0];
+      const [ex] = shuffle(EXERCISES.filter(e => e.topic === tid));
+      return useGenerated ? newNumbers(ex.id, Date.now() + idx) : ex;
     });
   };
   const fillBoxes = total => {
@@ -942,40 +971,50 @@ function buildMockItems({ scope, preset, useGenerated }) {
     let left = total;
     for (let round = 0; left > 0 && round < 20; round++) {
       for (const tid of shuffle(coreIds)) {
-        const pool = useGenerated
-          ? [generatePracticeExercise(tid, Date.now() + picked.length * 17 + round)]
-          : shuffle(EXERCISES.filter(e => e.topic === tid && !picked.includes(e)));
-        const ex = pool.find(e => e.fields.length <= left);
+        const ex = shuffle(EXERCISES.filter(e => e.topic === tid && !picked.includes(e))).find(e => e.fields.length <= left);
         if (!ex) continue;
         picked.push(ex);
         left -= ex.fields.length;
       }
     }
-    return picked;
+    return useGenerated ? picked.map((ex, i) => newNumbers(ex.id, Date.now() + i)) : picked;
   };
 
-  const asItem = (type, data) => ({ type, id: data.id, data, flagged: false, ...(type === 'exercise' ? { values: {} } : { selection: data.kind === 'multi' ? [] : null }) });
-  if (preset === 'calc-only') return { items: pickExercises(7).map(ex => asItem('exercise', ex)), minutes: 45 };
+  if (preset === 'calc-only') return { items: pickExercises(7).map(data => examItem(data)), minutes: 45 };
 
   const { singles, several, quick, boxes, minutes } = MOCK_PRESETS[preset];
-  const items = [...theorySingles.slice(0, singles), ...multis.slice(0, several), ...calcMcqs.slice(0, quick)].map(q => asItem('question', q));
-  return { items: [...items, ...fillBoxes(boxes).map(ex => asItem('exercise', ex))], minutes };
+  const items = [...theorySingles.slice(0, singles), ...multis.slice(0, several), ...calcMcqs.slice(0, quick)];
+  return { items: [...items, ...fillBoxes(boxes)].map(data => examItem(data)), minutes };
+}
+
+function examItem(data, extra = {}) {
+  const own = data.fields ? { type: 'exercise', values: {} } : { type: 'question', selection: data.kind === 'multi' ? [] : null };
+  return { id: data.id, data, flagged: false, ...own, ...extra };
+}
+
+function itemParts(item) {
+  return item.type === 'question' ? 1 : item.data.fields.length;
+}
+
+function rightParts(item) {
+  if (item.type === 'question') return isQuestionCorrect(item.data, item.selection) ? 1 : 0;
+  return item.data.fields.filter(f => isFieldCorrect(f, item.values[f.key] ?? '')).length;
 }
 
 function mockItemSize(item) {
-  return item.type === 'question' ? 1 : item.data.fields.length;
+  return item.size ?? itemParts(item);
 }
 
 function mockItemAnswered(item) {
   if (item.type === 'question') {
     return Number(item.data.kind === 'multi' ? Array.isArray(item.selection) && item.selection.length > 0 : item.selection !== null);
   }
-  return item.data.fields.filter(f => String(item.values[f.key] ?? '').trim() !== '').length;
+  const filled = item.data.fields.filter(f => String(item.values[f.key] ?? '').trim() !== '').length;
+  return Math.floor((filled * mockItemSize(item)) / itemParts(item));
 }
 
 function mockItemScore(item) {
-  if (item.type === 'question') return isQuestionCorrect(item.data, item.selection) ? 1 : 0;
-  return item.data.fields.filter(f => isFieldCorrect(f, item.values[f.key] ?? '')).length;
+  return (rightParts(item) * mockItemSize(item)) / itemParts(item);
 }
 
 function mockSum(items, count) {
@@ -1064,7 +1103,11 @@ function renderMock() {
     `;
     return;
   }
+  main.innerHTML = renderExam(m);
+}
 
+function renderExam(m) {
+  const timed = Boolean(m.expiresAt);
   const item = m.items[m.index];
   const topic = TOPIC_MAP[item.data.topic];
   const total = mockSum(m.items, mockItemSize);
@@ -1090,21 +1133,21 @@ function renderMock() {
     }).join('');
     summaryHtml = `<div class="score-summary">
       <div>
-        <div style="font-size:13px;color:var(--ink-2)">${L('Kết quả bài thi thử', 'Mock exam result')} · ${esc(m.scopeLabel)}</div>
+        <div style="font-size:13px;color:var(--ink-2)">${timed ? `${L('Kết quả bài thi thử', 'Mock exam result')} · ${esc(m.scopeLabel)}` : L('Kết quả kiểm tra cả bài', 'Topic test result')}</div>
         <div class="score-big">${score10} / 10</div>
-        <div style="font-size:13px;color:var(--ink-2)">${L(`Đúng ${raw} / ${total} câu. Bấm từng số ở bảng điều hướng để xem lời giải chi tiết`, `${raw} / ${total} questions right. Press any number in the question map to see its solution`)}</div>
+        <div style="font-size:13px;color:var(--ink-2)">${L(`Đúng ${formatNumber(raw, 2)} / ${total} câu. Bấm từng số ở bảng điều hướng để xem lời giải chi tiết`, `${formatNumber(raw, 2)} / ${total} questions right. Press any number in the question map to see its solution`)}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn btn-primary" data-action="end-mock">${L('Tạo đề thi thử mới', 'New mock exam')}</button>
+        <button type="button" class="btn btn-primary" data-action="end-mock">${timed ? L('Tạo đề thi thử mới', 'New mock exam') : L('Tạo bài kiểm tra mới', 'New test')}</button>
       </div>
     </div>
-    <div class="card" style="margin-bottom:20px">
+    ${timed ? `<div class="card" style="margin-bottom:20px">
       <div class="section-head" style="margin-bottom:8px"><h2>${L('Thống kê theo từng chủ đề', 'Result by topic')}</h2></div>
       <div class="table-wrap" style="margin:0"><table>
         <thead><tr><th>${L('Chủ đề', 'Topic')}</th><th>${L('Nhãn', 'Type')}</th><th>${L('Điểm', 'Score')}</th></tr></thead>
         <tbody>${breakdown}</tbody>
       </table></div>
-    </div>`;
+    </div>` : ''}`;
   }
 
   let bodyHtml = '';
@@ -1157,7 +1200,7 @@ function renderMock() {
       ${tbl}
       <div class="field-grid">${fields}</div>
       ${m.finished ? `<div class="feedback">
-        <div class="feedback-title">${L('Lời giải chi tiết', 'Detailed solution')} (${mockItemScore(item)}/${mockItemSize(item)})</div>
+        <div class="feedback-title">${L('Lời giải chi tiết', 'Detailed solution')} (${rightParts(item)}/${itemParts(item)})</div>
         ${renderSteps(ex)}
       </div>` : ''}
     `;
@@ -1171,14 +1214,14 @@ function renderMock() {
     return `<button type="button" class="${cls}" data-action="mock-jump" data-idx="${i}">${mockNumber(m.items, i)}${it.flagged ? '*' : ''}</button>`;
   }).join('');
 
-  main.innerHTML = `
+  return `
     <div class="page-head" style="margin-bottom:16px">
       <div>
-        <h1>${L('Đề thi thử', 'Mock exam')} · ${esc(m.presetLabel)}</h1>
-        <p>${esc(m.scopeLabel)} · ${L(`Đã trả lời ${answeredCount}/${total} câu`, `${answeredCount}/${total} answered`)}</p>
+        ${timed ? `<h1>${L('Đề thi thử', 'Mock exam')} · ${esc(m.presetLabel)}</h1>` : `<h2>${L(`Kiểm tra cả bài · ${total} câu`, `Whole-topic test · ${total} questions`)}</h2>`}
+        <p>${timed ? `${esc(m.scopeLabel)} · ` : ''}${L(`Đã trả lời ${answeredCount}/${total} câu`, `${answeredCount}/${total} answered`)}</p>
       </div>
       <div class="head-actions">
-        ${!m.finished ? `<span class="timer-pill ${remainingSec < 300 ? 'urgent' : ''}" id="mock-timer">${mm}:${ss}</span>` : ''}
+        ${timed && !m.finished ? `<span class="timer-pill ${remainingSec < 300 ? 'urgent' : ''}" id="mock-timer">${mm}:${ss}</span>` : ''}
         ${!m.finished
           ? `<button type="button" class="btn btn-primary" data-action="submit-mock">${L('Nộp bài & chấm điểm', 'Submit & mark')}</button>`
           : `<button type="button" class="btn btn-secondary" data-action="end-mock">${L('Thoát về thiết lập', 'Back to setup')}</button>`}
@@ -1285,19 +1328,23 @@ function renderReview() {
   `;
 }
 
-function submitMockExam() {
-  const m = state.mock;
+function activeExam() {
+  return currentRoute().view === 'mock' ? state.mock : state.topicTests[ui.topicId];
+}
+
+function submitExam(m) {
   if (!m || m.finished) return;
   m.finished = true;
   const raw = mockSum(m.items, mockItemScore);
   const total = mockSum(m.items, mockItemSize);
   for (const it of m.items) {
-    const done = { correct: mockItemScore(it) === mockItemSize(it), date: Date.now() };
+    const correct = m.items.filter(x => x.id === it.id).every(x => rightParts(x) === itemParts(x));
+    const done = { correct, date: Date.now() };
     if (it.type === 'question') state.qAnswers[it.id] = done;
     else if (EXERCISES.some(e => e.id === it.id)) state.exDone[it.id] = done;
   }
   const score10 = ((raw / total) * 10).toFixed(2);
-  state.examHistory.push({
+  if (m.expiresAt) state.examHistory.push({
     dateLabel: new Date().toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
     scopeLabel: m.scopeLabel,
     presetLabel: m.presetLabel,
@@ -1307,7 +1354,8 @@ function submitMockExam() {
   });
   save();
   render();
-  showToast(L(`Đã chấm xong bài thi thử: ${score10} / 10`, `Mock exam marked: ${score10} / 10`));
+  document.querySelector('.score-summary')?.scrollIntoView({ block: 'center' });
+  showToast(L(`Đã chấm xong: ${score10} / 10`, `Marked: ${score10} / 10`));
 }
 
 function syncMockTimer() {
@@ -1324,7 +1372,7 @@ function syncMockTimer() {
         el.textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
         el.classList.toggle('urgent', rem < 300);
       }
-      if (rem === 0) submitMockExam();
+      if (rem === 0) submitExam(state.mock);
     }, 1000);
   }
 }
@@ -1450,12 +1498,16 @@ document.addEventListener('click', e => {
     ui.exShowSteps[id] = !ui.exShowSteps[id];
     render();
   } else if (action === 'gen-ex') {
-    const tid = btn.dataset.topic;
-    const ex = generatePracticeExercise(tid, Date.now());
-    ui.exGenerated[tid] = ex;
-    ui.exIdByTopic[tid] = ex.id;
+    const id = btn.dataset.id;
+    const text = ex => JSON.stringify([ex.prompt, ex.table]);
+    const shown = text(topicExercises(ui.topicId).find(x => x.id === id));
+    let seed = Date.now();
+    do ui.exVariants[id] = newNumbers(id, seed++); while (text(ui.exVariants[id]) === shown);
+    delete ui.exValues[id];
+    delete ui.exChecked[id];
+    delete ui.exShowSteps[id];
     render();
-    showToast(L('Đã sinh một bài tập số liệu mới', 'New problem ready'));
+    showToast(L('Đã đổi số mới cho dạng này', 'New numbers for this problem type'));
   } else if (action === 'mock-scope') {
     ui.mockScope = btn.dataset.val;
     render();
@@ -1478,7 +1530,7 @@ document.addEventListener('click', e => {
     save();
     render();
   } else if (action === 'mock-pick') {
-    const m = state.mock;
+    const m = activeExam();
     if (!m || m.finished) return;
     const it = m.items[m.index];
     const idx = Number(btn.dataset.idx);
@@ -1494,7 +1546,7 @@ document.addEventListener('click', e => {
     save();
     render();
   } else if (action === 'mock-jump') {
-    const m = state.mock;
+    const m = activeExam();
     const next = Number(btn.dataset.idx);
     if (m && next >= 0 && next < m.items.length) {
       m.index = next;
@@ -1502,18 +1554,29 @@ document.addEventListener('click', e => {
       render();
     }
   } else if (action === 'mock-flag') {
-    const m = state.mock;
+    const m = activeExam();
     if (!m || m.finished) return;
     m.items[m.index].flagged = !m.items[m.index].flagged;
     save();
     render();
   } else if (action === 'submit-mock') {
-    if (!state.mock) return;
-    const left = mockSum(state.mock.items, it => mockItemSize(it) - mockItemAnswered(it));
-    if (confirm(left ? L(`Còn ${left} câu chưa trả lời. Nộp bài và chấm điểm?`, `${left} questions are still unanswered. Submit and mark?`) : L('Nộp bài và chấm điểm?', 'Submit and mark?'))) submitMockExam();
+    const m = activeExam();
+    if (!m) return;
+    const left = mockSum(m.items, it => mockItemSize(it) - mockItemAnswered(it));
+    if (confirm(left ? L(`Còn ${left} câu chưa trả lời. Nộp bài và chấm điểm?`, `${left} questions are still unanswered. Submit and mark?`) : L('Nộp bài và chấm điểm?', 'Submit and mark?'))) submitExam(m);
   } else if (action === 'end-mock' || action === 'cancel-mock') {
     if (action === 'cancel-mock' && !confirm(L('Hủy đề đang làm? Mọi câu trả lời của đề này sẽ mất.', 'Discard this exam? All its answers will be lost.'))) return;
-    state.mock = null;
+    if (currentRoute().view === 'mock') state.mock = null;
+    else delete state.topicTests[ui.topicId];
+    save();
+    render();
+  } else if (action === 'start-test') {
+    const tid = btn.dataset.topic;
+    const { usual, most } = topicPool(tid);
+    const wanted = Math.round(Number(document.querySelector('#test-count').value)) || usual;
+    const count = Math.min(most, Math.max(1, wanted));
+    ui.testCount[tid] = count;
+    state.topicTests[tid] = { items: buildTopicTest(tid, count).map(data => examItem(data, { size: 1 })), index: 0, finished: false };
     save();
     render();
   } else if (action === 'review-tab') {
@@ -1541,6 +1604,7 @@ document.addEventListener('click', e => {
     delete ui.exChecked[id];
     delete ui.exValues[id];
     delete ui.exShowSteps[id];
+    delete ui.exVariants[id];
     location.hash = `#topic/${tid}`;
     render();
   } else if (action === 'reset-progress') {
@@ -1562,8 +1626,9 @@ document.addEventListener('input', e => {
     return;
   }
   const mockInput = e.target.closest('[data-mock-field]');
-  if (mockInput && state.mock && !state.mock.finished) {
-    state.mock.items[state.mock.index].values[mockInput.dataset.mockField] = mockInput.value;
+  const exam = mockInput && activeExam();
+  if (exam && !exam.finished) {
+    exam.items[exam.index].values[mockInput.dataset.mockField] = mockInput.value;
     save();
   }
 });
