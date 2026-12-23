@@ -5,7 +5,7 @@ import { TOPICS, TOPIC_MAP } from '../data/topics.js';
 import { GUIDES } from '../data/guides.js';
 import { QUESTIONS } from '../data/questions.js';
 import { EXERCISES } from '../data/exercises.js';
-import { numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
+import { numericCorrect, textCorrect, shuffleOptions, generatePracticeExercise } from '../solvers.js';
 
 test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)', () => {
   const core = TOPICS.filter(t => t.core);
@@ -48,7 +48,6 @@ test('Question bank integrity (single and multi-select)', () => {
       for (const idx of q.answer) assert.ok(idx >= 0 && idx < q.options.length, `multi idx ${q.id}`);
     }
     assert.ok(q.explanation.length > 15, `explanation for ${q.id}`);
-    assert.ok(q.source?.label, `source for ${q.id}`);
   }
   const multiCount = QUESTIONS.filter(q => q.kind === 'multi').length;
   assert.ok(multiCount >= 12, `expected multi-select questions, got ${multiCount}`);
@@ -96,7 +95,7 @@ test('Exercise bank covers only the 7 core topics and self-validates every answe
   }
 });
 
-test('CPU_Scheduling.pdf slide 45: all 5 requested algorithms, RR graded requeue-first like Quiz 8', () => {
+test('Scheduling table B: all 5 algorithms, RR graded requeue-first', () => {
   const expected = {
     'ex-sched-pdf-fcfs': [17.25, 17.25, 22.75],
     'ex-sched-pdf-sjf': [13.125, 13.125, 18.625],
@@ -107,6 +106,43 @@ test('CPU_Scheduling.pdf slide 45: all 5 requested algorithms, RR graded requeue
   for (const [id, answers] of Object.entries(expected)) {
     assert.deepEqual(EXERCISES.find(e => e.id === id)?.fields.map(f => f.answer), answers, id);
   }
+});
+
+test('Option length does not give the answer away', () => {
+  const singles = QUESTIONS.filter(q => q.kind === 'single' && q.options.length > 2);
+  let longest = 0;
+  for (const q of singles) {
+    const right = q.options[q.answer].length;
+    const wrong = Math.max(...q.options.filter((_, i) => i !== q.answer).map(o => o.length));
+    assert.ok(right <= Math.max(wrong * 1.1, wrong + 3), `right option of ${q.id} stands out: ${right} vs ${wrong}`);
+    if (right > wrong) longest += 1;
+  }
+  assert.ok(longest <= singles.length / 3, `right option is the longest in ${longest} of ${singles.length}`);
+  for (const q of QUESTIONS.filter(x => x.kind === 'multi' && x.answer.length < x.options.length)) {
+    const right = Math.min(...q.answer.map(i => q.options[i].length));
+    const wrong = Math.max(...q.options.filter((_, i) => !q.answer.includes(i)).map(o => o.length));
+    assert.ok(right <= wrong, `every right option of ${q.id} is longer than every wrong one`);
+  }
+});
+
+test('Site text stands on its own, without pointing at course files', async () => {
+  const noIds = list => list.map(({ id, ...rest }) => rest);
+  const generated = TOPICS.filter(t => t.core).flatMap(t => Array.from({ length: 60 }, (_, seed) => generatePracticeExercise(t.id, seed)));
+  const texts = {
+    topics: JSON.stringify(TOPICS),
+    guides: JSON.stringify(GUIDES),
+    questions: JSON.stringify(noIds(QUESTIONS)),
+    exercises: JSON.stringify(noIds(EXERCISES)),
+    generated: JSON.stringify(noIds(generated)),
+    app: await readFile(new URL('../app.js', import.meta.url), 'utf8'),
+    html: await readFile(new URL('../index.html', import.meta.url), 'utf8'),
+  };
+  const courseOnly = /(?<![\p{L}\d])(?:quiz|slides?|lecture|bài giảng|môn học|giữa kỳ|đề mẫu|đề giấy|của cô|giảng viên)(?!\p{L})|\.pdf/iu;
+  for (const [name, text] of Object.entries(texts)) {
+    const hit = text.match(courseOnly);
+    assert.equal(hit && text.slice(Math.max(0, hit.index - 40), hit.index + 40), null, name);
+  }
+  assert.equal(/undefined|NaN/.test(texts.exercises + texts.generated), false, 'no missing values in exercise text');
 });
 
 test('Unslop UI hygiene checks on styles.css and index.html', async () => {

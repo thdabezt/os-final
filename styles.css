@@ -364,7 +364,7 @@ main {
   border-color: var(--line);
   color: var(--muted);
 }
-.tag-quiz {
+.tag-done {
   background: var(--ok-bg);
   border-color: var(--ok-line);
   color: var(--ok);
@@ -819,7 +819,6 @@ main {
   color: var(--ink-2);
   font-size: 13px;
 }
-.source-line { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 12px; }
 
 .nav-map { padding: 16px; }
 .nav-map h3 { font-size: 13px; font-weight: 600; margin-bottom: 12px; }

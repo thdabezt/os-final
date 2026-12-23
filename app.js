@@ -213,10 +213,7 @@ function renderTagScope(topic) {
 }
 
 function renderOriginTag(origin) {
-  if (origin === 'quiz') return '<span class="tag tag-quiz">Quiz kỳ này</span>';
-  if (origin === 'paper') return '<span class="tag">Đề mẫu giữa kỳ</span>';
-  if (origin === 'generated') return '<span class="tag tag-core">Bài sinh mới</span>';
-  return '<span class="tag">Slide & PDF</span>';
+  return origin === 'generated' ? '<span class="tag tag-core">Bài sinh mới</span>' : '';
 }
 
 function renderVisual(visual) {
@@ -422,7 +419,7 @@ function renderHome() {
 
   const renderTopicRows = list => list.map(t => {
     const p = topicProgress(t.id);
-    const metaText = t.hasCalc ? `${p.qs} TN · ${p.exs} BT` : `${p.qs} TN · Lý thuyết`;
+    const metaText = t.hasCalc ? `${p.qs} câu · ${p.exs} bài` : `${p.qs} câu · lý thuyết`;
     return `<a class="topic-row" href="#topic/${t.id}">
       <span class="topic-num">${t.code}</span>
       <div class="topic-title-wrap">
@@ -445,7 +442,7 @@ function renderHome() {
     <div class="page-head">
       <div>
         <h1>Ôn thi cuối kỳ Nguyên lý hệ điều hành</h1>
-        <p>Tập trung trước vào 7 dạng bài tập trọng tâm trong mục THI CUỐI KỲ, kèm hướng dẫn giải từng bước và đề thi thử theo đúng cấu trúc thi giấy ngày 25/12/2026.</p>
+        <p>7 chủ đề có bài tính toán và 5 chủ đề lý thuyết, kèm hướng dẫn giải từng bước, trắc nghiệm và đề thi thử. Mỗi đề đều ghi đủ số liệu và quy ước, không cần tài liệu nào khác.</p>
       </div>
       <div class="head-actions">
         <a class="btn btn-primary btn-lg" href="#topic/scheduling">Ôn 7 bài trọng tâm</a>
@@ -467,7 +464,7 @@ function renderHome() {
       <div class="stat-card">
         <div class="stat-label">Bài tập điền đáp án</div>
         <div class="stat-value">${doneEx}<span style="font-size:15px;color:var(--muted)"> / ${EXERCISES.length}</span></div>
-        <div class="stat-sub">Từ 7 file PDF + Quiz 6–18</div>
+        <div class="stat-sub">Có lời giải từng bước</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Đề thi thử gần nhất</div>
@@ -481,7 +478,7 @@ function renderHome() {
         <div class="section-head">
           <div>
             <h2>7 bài trọng tâm cuối kỳ</h2>
-            <div class="section-sub">Theo đúng danh mục file PDF của cô Lê Hoàng Quỳnh — có đủ hướng dẫn, trắc nghiệm và bài tập điền đáp án</div>
+            <div class="section-sub">Có đủ hướng dẫn, trắc nghiệm và bài tập điền đáp án</div>
           </div>
           <span class="tag tag-core">Ưu tiên trước</span>
         </div>
@@ -499,8 +496,8 @@ function renderHome() {
       <div style="display:flex;flex-direction:column;gap:16px">
         <section class="card">
           <div class="section-head" style="margin-bottom:8px">
-            <h2>Cấu trúc kỳ thi 25/12/2026</h2>
-            <span class="tag tag-quiz">Quiz 19</span>
+            <h2>Kỳ thi 25/12/2026</h2>
+            <span class="tag">Lớp INT2214 6</span>
           </div>
           <ul class="exam-list">
             <li><strong>Thời gian & địa điểm:</strong> Thứ 6, 25/12/2026 tại Phòng 501B (theo ca thi thông báo trên portal)</li>
@@ -513,12 +510,12 @@ function renderHome() {
 
         <section class="card">
           <div class="section-head" style="margin-bottom:8px">
-            <h2>Cách ôn hiệu quả trong 4 ngày</h2>
+            <h2>Cách ôn hiệu quả</h2>
           </div>
           <ul class="exam-list">
             <li>Đi lần lượt từng bài từ <strong>01 → 07</strong>: đọc Hướng dẫn & công thức, làm Trắc nghiệm rồi tự bấm máy Bài tập điền đáp án</li>
             <li>Bấm <strong>Sinh bài mới</strong> ở từng chương trọng tâm để luyện thuần thục thao tác tính tay</li>
-            <li>Sau khi vững 7 trọng tâm, bật <strong>5 bài mở rộng</strong> (đặc biệt Đồng bộ hóa & Hệ I/O) rồi làm 2–3 đề Mock bấm giờ</li>
+            <li>Sau khi vững 7 trọng tâm, bật <strong>5 bài mở rộng</strong> (đặc biệt Đồng bộ hóa & Hệ I/O) rồi làm 2–3 đề thi thử bấm giờ</li>
           </ul>
         </section>
       </div>
@@ -562,8 +559,7 @@ function renderTopic() {
     const formulasHtml = guide.formulas.length ? `<section class="card card-lg">
       <div class="section-head" style="margin-bottom:4px">
         <h2>Công thức và quy ước cần nhớ</h2>
-        <span class="mono" style="font-size:12px;color:var(--muted)">${esc(topic.pdf || topic.lecture)}</span>
-      </div>
+              </div>
       <div class="formula-list">${guide.formulas.map(f => `<div class="formula-row">
         <div class="formula-expr">${esc(f.expr)}</div>
         <div class="formula-note">${esc(f.note)}</div>
@@ -592,7 +588,7 @@ function renderTopic() {
         <div class="section-head" style="margin-bottom:12px">
           <div>
             <h2>Hướng dẫn & ví dụ cụ thể theo từng dạng</h2>
-            <div class="section-sub">Chọn từng dạng bài bên dưới để xem phương pháp, đề mẫu, lời giải từng bước và biểu đồ</div>
+            <div class="section-sub">Chọn từng dạng bài bên dưới để xem phương pháp, đề ví dụ, lời giải từng bước và biểu đồ</div>
           </div>
           <span class="mono" style="font-size:12px;color:var(--muted)">${wIdx + 1} / ${guide.walkthroughs.length} dạng</span>
         </div>
@@ -615,7 +611,7 @@ function renderTopic() {
     }
 
     const pitfallHtml = guide.pitfalls.length ? `<section class="pitfall-card">
-      <h3>Các bẫy dễ mất điểm khi thi giấy</h3>
+      <h3>Các bẫy dễ mất điểm</h3>
       <ul>${guide.pitfalls.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
     </section>` : '';
 
@@ -678,7 +674,6 @@ function renderTopic() {
           <div class="q-meta">
             <span class="mono" style="font-size:12px;color:var(--muted)">Câu ${idx + 1} / ${qs.length}</span>
             ${renderTagScope(topic)}
-            ${renderOriginTag(q.origin)}
             ${q.kind === 'multi' ? '<span class="tag tag-multi">Nhiều đáp án đúng</span>' : '<span class="tag">1 đáp án đúng</span>'}
             <button type="button" class="bookmark-btn ${isSaved ? 'saved' : ''}" data-action="toggle-bookmark" data-qid="${q.id}">
               ${isSaved ? 'Đã đánh dấu' : 'Đánh dấu'}
@@ -700,7 +695,6 @@ function renderTopic() {
           ${checked ? `<div class="feedback ${ok ? 'ok' : 'err'}">
             <div class="feedback-title">${ok ? 'Chính xác' : `Chưa chính xác · Đáp án đúng: ${answerLabels}`}</div>
             <div class="feedback-body">${rich(q.explanation)}</div>
-            <div class="source-line">Nguồn: ${esc(q.source.label)} · trang ${esc(q.source.page)}</div>
           </div>` : ''}
         </section>
 
@@ -730,7 +724,7 @@ function renderTopic() {
         </span>
         <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           ${renderOriginTag(item.origin)}
-          ${doneRec?.correct ? '<span class="tag tag-quiz">Đã đạt</span>' : ''}
+          ${doneRec?.correct ? '<span class="tag tag-done">Đã đạt</span>' : ''}
         </span>
       </button>`;
     }).join('');
@@ -785,7 +779,6 @@ function renderTopic() {
           <div class="feedback-title">Hướng dẫn giải chi tiết</div>
           <ol class="feedback-steps">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
           ${renderVisual(ex.visual)}
-          <div class="source-line">Nguồn: ${esc(ex.source.label)} · trang ${esc(ex.source.page)}</div>
         </div>` : ''}
       </section>
 
@@ -805,7 +798,7 @@ function renderTopic() {
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
           <span class="mono" style="font-size:13px;color:var(--muted)">Bài ${topic.code}</span>
           ${renderTagScope(topic)}
-          <span class="mono" style="font-size:12px;color:var(--muted)">${esc(topic.pdf ? `${topic.pdf} · ${topic.lecture} · ${topic.quizzes}` : `${topic.lecture} · ${topic.quizzes}`)}</span>
+          <span class="mono" style="font-size:12px;color:var(--muted)">Đọc thêm: Silberschatz, Operating System Concepts (bản 10), ${esc(topic.book)}</span>
         </div>
         <h1>${esc(topic.name)} · ${esc(topic.viName)}</h1>
         <p>${esc(guide.overview)}</p>
@@ -914,7 +907,7 @@ function renderMock() {
       <div class="page-head">
         <div>
           <h1>Đề thi thử cuối kỳ (Mock)</h1>
-          <p>Mô phỏng đủ 3 dạng của đề thi giấy 25/12/2026: trắc nghiệm 1 đáp án, trắc nghiệm nhiều đáp án và bài tập điền đáp án. Nộp bài xong mới chấm điểm và mở lời giải chi tiết.</p>
+          <p>Đề gồm 3 dạng câu hỏi: trắc nghiệm 1 đáp án, trắc nghiệm nhiều đáp án và bài tập điền đáp án. Nộp bài xong mới chấm điểm và mở lời giải chi tiết.</p>
         </div>
       </div>
 
@@ -935,7 +928,7 @@ function renderMock() {
           <h2 style="font-size:17px;font-weight:600;margin-top:24px">2. Chọn cấu trúc đề</h2>
           <div class="radio-cards">
             <button type="button" class="radio-card ${ui.mockPreset === 'paper30' ? 'active' : ''}" data-action="mock-preset" data-val="paper30">
-              <strong>Đề form thi giấy 30 mục · 60 phút (theo mẫu đề giấy)</strong>
+              <strong>Đề đầy đủ 30 mục · 60 phút</strong>
               <span>12 lý thuyết 1 đáp án + 4 nhiều đáp án + 8 trắc nghiệm tính nhanh A/B/C/D + 6 cụm bài điền đáp án</span>
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'standard' ? 'active' : ''}" data-action="mock-preset" data-val="standard">
@@ -957,10 +950,10 @@ function renderMock() {
           <h2 style="font-size:17px;font-weight:600">Tùy chọn đề bài tập</h2>
           <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-2);cursor:pointer">
             <input type="checkbox" id="mock-gen-check" ${ui.mockUseGenerated ? 'checked' : ''} style="margin-top:3px">
-            <span>Dùng số liệu sinh mới ngẫu nhiên cho phần bài tập điền đáp án (thay vì lấy đúng đề cố định trong 7 PDF)</span>
+            <span>Dùng số liệu sinh mới ngẫu nhiên cho phần bài tập điền đáp án (thay vì lấy đề có sẵn trên trang)</span>
           </label>
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
-            Thang điểm: mỗi câu trắc nghiệm và mỗi bài tập tính 1 điểm (bài tập nhiều ô chia đều theo số ô), quy đổi về thang 10. Thời lượng các đề là mức tự luyện, thời gian thi thật chưa công bố.
+            Thang điểm: mỗi câu trắc nghiệm và mỗi bài tập tính 1 điểm (bài tập nhiều ô chia đều theo số ô), quy đổi về thang 10. Thời lượng các đề là mức tự luyện, không phải thời gian thi thật.
           </div>
           <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">Bắt đầu làm đề thi thử</button>
         </aside>
@@ -1036,7 +1029,6 @@ function renderMock() {
       ${m.finished ? `<div class="feedback ${ok ? 'ok' : 'err'}">
         <div class="feedback-title">${ok ? 'Chính xác' : 'Chưa chính xác'}</div>
         <div class="feedback-body">${rich(q.explanation)}</div>
-        <div class="source-line">Nguồn: ${esc(q.source.label)} · trang ${esc(q.source.page)}</div>
       </div>` : ''}
     `;
   } else {
@@ -1173,7 +1165,6 @@ function renderReview() {
         <div class="q-meta" style="margin-bottom:0">
           ${renderTagScope(t)}
           <span class="tag">${esc(t.name)}</span>
-          ${renderOriginTag(q.origin)}
         </div>
         <div style="font-weight:500">${rich(q.prompt)}</div>
         <div style="font-size:13px;color:var(--ok)">Đáp án đúng: ${esc(ans)}</div>
@@ -1365,7 +1356,7 @@ document.addEventListener('click', e => {
     const useGen = Boolean(document.querySelector('#mock-gen-check')?.checked);
     ui.mockUseGenerated = useGen;
     const { items, minutes } = buildMockItems({ scope: ui.mockScope, preset: ui.mockPreset, useGenerated: useGen });
-    const presetLabels = { paper30: 'Form thi giấy 30 mục', standard: 'Đề chuẩn 60 phút', quick: 'Đề nhanh 30 phút', 'calc-only': '7 bài tập trọng tâm' };
+    const presetLabels = { paper30: 'Đề đầy đủ 30 mục', standard: 'Đề chuẩn 60 phút', quick: 'Đề nhanh 30 phút', 'calc-only': '7 bài tập trọng tâm' };
     state.mock = {
       scopeLabel: ui.mockScope === 'core' ? 'Chỉ 7 bài trọng tâm' : 'Toàn khóa (12 bài)',
       presetLabel: presetLabels[ui.mockPreset],

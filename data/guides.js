@@ -86,7 +86,7 @@ const exDiskClook = solveDiskScheduling({ requests: [90, 10, 70, 130, 35, 160], 
 
 export const GUIDES = {
   scheduling: {
-    overview: 'Lập lịch CPU quyết định tiến trình nào trong Ready Queue được cấp CPU tiếp theo. Trong đề cuối kỳ, phần này xuất hiện ở cả trắc nghiệm tính nhanh, câu nhiều đáp án bảng thuộc tính (Quiz 7) và cụm 3 câu điền số (AWT, Tổng RT, ATAT).',
+    overview: 'Lập lịch CPU quyết định tiến trình nào trong Ready Queue được cấp CPU tiếp theo. Dạng câu hay gặp: trắc nghiệm tính nhanh, chọn thuật toán theo thuộc tính và cụm 3 câu điền số (AWT, Tổng RT, ATAT).',
     glossary: [
       { term: 'AT (Arrival Time)', desc: 'Thời điểm đến — mốc thời gian tiến trình xuất hiện và vào hàng đợi sẵn sàng (Ready Queue).' },
       { term: 'BT (Burst Time)', desc: 'Thời lượng CPU — tổng thời gian CPU mà tiến trình cần để hoàn thành công việc.' },
@@ -112,19 +112,19 @@ export const GUIDES = {
         ],
       },
       {
-        title: 'Quy ước tính toán của môn học',
+        title: 'Quy ước tính toán dùng trên trang này',
         points: [
           '1 CPU, mỗi tiến trình chỉ có 1 CPU burst, bỏ qua thời gian context switch và I/O.',
           'Tie-break khi bằng tiêu chí chính: ưu tiên tiến trình đến trước (AT nhỏ hơn), rồi đến thứ tự trên bảng.',
           'SRTF và Priority (P) chỉ ngắt khi tiến trình mới thực sự tốt hơn hẳn; bằng nhau thì tiến trình đang chạy tiếp tục.',
-          'Round Robin: đáp án Quiz 8 theo requeue-first (tiến trình hết quantum về cuối hàng đợi trước tiến trình đến đúng thời điểm biên). Nếu đề ghi sẵn quy ước khác thì làm theo đề.',
+          'Round Robin dùng requeue-first: tiến trình hết quantum về cuối hàng đợi trước tiến trình đến đúng thời điểm biên. Có tài liệu làm ngược lại, nên nếu đề ghi quy ước khác thì làm theo đề.',
         ],
       },
     ],
     formulas: [
       { expr: 'CT = Thời điểm kết thúc tiến trình trên biểu đồ Gantt', note: 'Completion Time — đọc trực tiếp tại mốc phải của đoạn cuối cùng tiến trình đó chạy' },
       { expr: 'TAT = CT − AT  ·  WT = TAT − BT  ·  RT = Start_đầu − AT', note: 'Turnaround Time (thời gian lưu hệ thống), Waiting Time (thời gian chờ) và Response Time (thời gian phản hồi lần đầu; thuật toán không ngắt luôn có RT = WT)' },
-      { expr: 'AWT = (Σ WT) / n  ·  ATAT = (Σ TAT) / n  ·  Total RT = Σ RT', note: 'AWT/ATAT là trung bình (chia cho số tiến trình n); chú ý đề thi giấy hay hỏi TỔNG RT (không chia n) xen giữa AWT và ATAT' },
+      { expr: 'AWT = (Σ WT) / n  ·  ATAT = (Σ TAT) / n  ·  Total RT = Σ RT', note: 'AWT/ATAT là trung bình (chia cho số tiến trình n); chú ý đề hay hỏi TỔNG RT (không chia n) xen giữa AWT và ATAT' },
       { expr: 'Throughput = n / Makespan', note: 'Thông lượng = số tiến trình hoàn thành chia cho tổng thời gian hoàn thành (Makespan). Ví dụ 4 tiến trình xong ở t = 16 ⇒ 4 / 16 = 0,25' },
     ],
     walkthroughs: [
@@ -138,7 +138,7 @@ export const GUIDES = {
           'Vì FCFS không ngắt nên mỗi tiến trình chỉ chạy đúng 1 đoạn: RT luôn bằng WT.',
         ],
         example: {
-          prompt: 'Đề mẫu giữa kỳ Câu 9: Hệ thống dùng FCFS với 4 tiến trình như bảng dưới. Xác định thứ tự chạy, AWT, ATAT và thông lượng.',
+          prompt: 'Hệ thống dùng FCFS với 4 tiến trình như bảng dưới. Xác định thứ tự chạy, AWT, ATAT và thông lượng.',
           table: {
             headers: ['Tiến trình', 'AT', 'BT'],
             rows: [['P1', 0, 21], ['P2', 30, 10], ['P3', 20, 40], ['P4', 50, 15]],
@@ -165,7 +165,7 @@ export const GUIDES = {
           'Tính Throughput = tổng số tiến trình hoàn thành / tổng thời gian hoàn thành cuối cùng (makespan).',
         ],
         example: {
-          prompt: 'Đề mẫu giữa kỳ Câu 12 & 13: Hệ thống dùng SJF không ngắt với 4 tiến trình. Tính tổng thời gian chờ (Total WT), AWT và thông lượng (Throughput).',
+          prompt: 'Hệ thống dùng SJF không ngắt với 4 tiến trình. Tính tổng thời gian chờ (Total WT), AWT và thông lượng (Throughput).',
           table: {
             headers: ['Tiến trình', 'AT', 'BT'],
             rows: [['P1', 0, 7], ['P2', 2, 4], ['P3', 4, 1], ['P4', 5, 4]],
@@ -191,7 +191,7 @@ export const GUIDES = {
           'Tính riêng RT = lần chạy ĐẦU TIÊN − AT (khác với WT = TAT − BT).',
         ],
         example: {
-          prompt: 'Đề mẫu giữa kỳ Câu 15: Dùng SRTF với 4 tiến trình dưới đây. Tìm thứ tự các đoạn chạy, AWT và Tổng RT.',
+          prompt: 'Dùng SRTF với 4 tiến trình dưới đây. Tìm thứ tự các đoạn chạy, AWT và Tổng RT.',
           table: {
             headers: ['Tiến trình', 'AT', 'BT'],
             rows: [['P1', 0, 12], ['P2', 4, 5], ['P3', 6, 8], ['P4', 7, 3]],
@@ -213,12 +213,12 @@ export const GUIDES = {
         tab: 'Priority (NP & P)',
         title: 'Dạng 4 · Lập lịch theo độ ưu tiên (có ngắt & không ngắt)',
         method: [
-          'Đọc kỹ quy ước chiều ưu tiên (đề môn học luôn quy ước số nhỏ hơn = ưu tiên cao hơn).',
+          'Đọc kỹ quy ước chiều ưu tiên (trang này dùng số nhỏ hơn = ưu tiên cao hơn; có đề quy ước ngược lại).',
           'Với bản không ngắt (NP): chỉ chọn tiến trình ưu tiên cao nhất khi CPU rảnh. Với bản có ngắt (P): mỗi khi có tiến trình mới đến, so độ ưu tiên — chỉ ngắt khi tiến trình mới ưu tiên CAO HƠN HẲN.',
           'Nếu hai tiến trình cùng độ ưu tiên, chọn tiến trình đến trước (AT nhỏ hơn).',
         ],
         example: {
-          prompt: 'Đề mẫu giữa kỳ Câu 18: Lập lịch Priority CÓ NGẮT (số nhỏ = ưu tiên cao) cho 4 tiến trình. Tính Tổng WT, AWT và Tổng RT.',
+          prompt: 'Lập lịch Priority CÓ NGẮT (số nhỏ = ưu tiên cao) cho 4 tiến trình. Tính Tổng WT, AWT và Tổng RT.',
           table: {
             headers: ['Tiến trình', 'AT', 'BT', 'Priority'],
             rows: [['P1', 0, 18, 3], ['P2', 2, 5, 1], ['P3', 4, 7, 2], ['P4', 6, 3, 1]],
@@ -242,10 +242,10 @@ export const GUIDES = {
         method: [
           'Kẻ nháp 2 dòng: Biểu đồ Gantt và Hàng đợi Ready Queue theo từng mốc thời gian.',
           'Mỗi lượt chạy tối đa q đơn vị. Tiến trình đến GIỮA quantum luôn được xếp vào cuối hàng đợi trước.',
-          'Quy ước requeue-first (theo đáp án Quiz 8): nếu tiến trình đang chạy hết quantum (còn remaining > 0) đúng lúc có tiến trình mới đến cùng thời điểm t, đẩy tiến trình đang chạy về cuối hàng đợi TRƯỚC rồi mới thêm tiến trình đến đúng mốc t.',
+          'Quy ước requeue-first: nếu tiến trình đang chạy hết quantum (còn remaining > 0) đúng lúc có tiến trình mới đến cùng thời điểm t, đẩy tiến trình đang chạy về cuối hàng đợi TRƯỚC rồi mới thêm tiến trình đến đúng mốc t.',
         ],
         example: {
-          prompt: 'Ví dụ chuẩn biên quantum (q = 3, requeue-first): Cho 4 tiến trình dưới đây (chú ý P3 đến đúng t = 3 khi P1 vừa hết quantum đầu và P4 đến đúng t = 6). Tính AWT, Tổng RT và ATAT.',
+          prompt: 'Ví dụ biên quantum (q = 3, requeue-first): Cho 4 tiến trình dưới đây (chú ý P3 đến đúng t = 3 khi P1 vừa hết quantum đầu và P4 đến đúng t = 6). Tính AWT, Tổng RT và ATAT.',
           table: {
             headers: ['Tiến trình', 'AT', 'BT'],
             rows: [['P1', 0, 7], ['P2', 1, 4], ['P3', 3, 5], ['P4', 6, 2]],
@@ -264,17 +264,17 @@ export const GUIDES = {
       },
       {
         id: 'matrix',
-        tab: 'Bảng thuộc tính (Quiz 7)',
-        title: 'Dạng 6 · Bảng đối chiếu 7 thuật toán (CPU_Scheduling.pdf trang 1)',
+        tab: 'Bảng thuộc tính',
+        title: 'Dạng 6 · Bảng đối chiếu 7 thuật toán',
         method: [
           'Thuộc nhanh quy luật 4 cột để ăn trọn câu trắc nghiệm nhiều đáp án:',
           'NP (không ngắt): FCFS, SJF, Priority, MLQ. Preemptive (có ngắt): SRTF, Priority, RR, MLQ, MLFQ.',
           'Convoy effect: chỉ FCFS và Priority. Starvation: SJF, SRTF, Priority, MLQ (RR và MLFQ không bị đói CPU).',
         ],
         example: {
-          prompt: 'Bảng đáp án chuẩn đã xác minh từ Quiz 7 và CPU_Scheduling.pdf trang 1:',
+          prompt: 'Thuật toán nào có thể không ngắt (NP), có ngắt (P), gây Convoy effect, gây Starvation?',
           table: {
-            headers: ['Thuật toán', 'Câu 1 · NP', 'Câu 2 · P', 'Câu 3 · Convoy', 'Câu 4 · Starvation'],
+            headers: ['Thuật toán', 'NP', 'P', 'Convoy', 'Starvation'],
             rows: [
               ['a. FCFS', 'Có', '—', 'Có', '—'],
               ['b. SJF', 'Có', '—', '—', 'Có'],
@@ -294,15 +294,15 @@ export const GUIDES = {
       },
     ],
     pitfalls: [
-      'Bẫy số 1 của đề thi giấy: trong cụm 3 câu liên tiếp, câu giữa hỏi TỔNG thời gian phản hồi (Total response time) trong khi câu đầu và câu cuối hỏi TRUNG BÌNH (Average WT, Average TAT). Đọc kỹ chữ "Tổng" hay "Trung bình" trước khi chia cho n.',
-      'Quy ước Round Robin của môn học: dùng requeue-first — tiến trình hết quantum được xếp về cuối hàng đợi TRƯỚC tiến trình đến đúng tại mốc biên quantum. Căn cứ là đáp án Quiz 8 (ART = 10,25; làm ngược lại ra 9,375). Có đề UET khác ghi rõ quy ước ngược lại, nên đọc kỹ đề trước khi kẻ Gantt.',
+      'Bẫy hay gặp nhất: trong cụm 3 câu liên tiếp, câu giữa có thể hỏi TỔNG thời gian phản hồi (Total response time) trong khi câu đầu và câu cuối hỏi TRUNG BÌNH (Average WT, Average TAT). Đọc kỹ chữ "Tổng" hay "Trung bình" trước khi chia cho n.',
+      'Round Robin có 2 quy ước tại mốc biên quantum: tiến trình hết quantum xếp hàng trước tiến trình vừa đến (requeue-first, dùng trên trang này) hoặc ngược lại. Hai cách cho kết quả khác nhau, nên đọc kỹ đề trước khi kẻ Gantt.',
       'Nhầm WT với RT ở thuật toán có ngắt (SRTF, Priority P, RR): RT chỉ tính lần đầu được chạy, không cộng các khoảng chờ sau khi bị ngắt.',
-      'Nhầm chiều độ ưu tiên: đề môn học luôn quy ước số nhỏ hơn = ưu tiên cao hơn (1 cao nhất).',
+      'Nhầm chiều độ ưu tiên: trang này quy ước số nhỏ hơn = ưu tiên cao hơn (1 cao nhất), đề khác có thể ngược lại.',
     ],
   },
 
   threads: {
-    overview: 'Luồng (thread) là đơn vị cơ bản sử dụng CPU trong một tiến trình. Trọng tâm cuối kỳ của chương này là các mô hình đa luồng, phân biệt concurrency/parallelism và tính toán theo định luật Amdahl (Multi_Threading.pdf, Quiz 6 & đề giấy mẫu).',
+    overview: 'Luồng (thread) là đơn vị cơ bản sử dụng CPU trong một tiến trình. Trọng tâm của chương này là các mô hình đa luồng, phân biệt concurrency/parallelism và tính toán theo định luật Amdahl.',
     glossary: [
       { term: 'Thread (Luồng)', desc: 'Đơn vị thực thi nhỏ nhất sử dụng CPU nằm bên trong một tiến trình; nhiều luồng cùng tiến trình chia sẻ mã và dữ liệu.' },
       { term: 'PC & Stack', desc: 'Program Counter (chỉ lệnh kế tiếp) và Ngăn xếp (biến cục bộ, lời gọi hàm) — đây là phần RIÊNG của từng luồng.' },
@@ -348,14 +348,14 @@ export const GUIDES = {
           'Kiểm tra nhanh hợp lý: kết quả luôn phải nằm giữa 1 và min(N, 1/S).',
         ],
         example: {
-          prompt: 'Đề mẫu giữa kỳ Câu 23: Một chương trình có 80% có thể song song hóa. Nếu chạy trên 100 lõi, tốc độ tăng tối đa là bao nhiêu? (So thêm với Quiz 6 Câu 7: 25% tuần tự, 2 lõi).',
+          prompt: '(a) Một chương trình có 80% có thể song song hóa. Nếu chạy trên 100 lõi, tốc độ tăng tối đa là bao nhiêu? (b) Một chương trình khác có 25% tuần tự, chạy trên 2 lõi thì tăng tối đa bao nhiêu?',
           steps: [
-            'Đề giấy Câu 23: phần song song (1 − S) = 80% = 0,80 ⇒ phần tuần tự S = 1 − 0,80 = 0,20; N = 100.',
+            '(a) Phần song song (1 − S) = 80% = 0,80 ⇒ phần tuần tự S = 1 − 0,80 = 0,20; N = 100.',
             'Mẫu số = S + (1 − S)/N = 0,20 + 0,80/100 = 0,20 + 0,008 = 0,208.',
             'Speedup = 1 / 0,208 ≈ 4,8077 ⇒ làm tròn 2 chữ số là 4,81 lần.',
-            'Tương tự với Quiz 6 Câu 7 (S = 0,25, 1 − S = 0,75, N = 2): 1 / (0,25 + 0,75/2) = 1 / 0,625 = 1,6 lần.',
+            '(b) Tương tự (S = 0,25, 1 − S = 0,75, N = 2): 1 / (0,25 + 0,75/2) = 1 / 0,625 = 1,6 lần.',
           ],
-          answer: 'Đề giấy Câu 23: 4,81 lần · Quiz 6 Câu 7: 1,6 lần',
+          answer: '(a) 4,81 lần · (b) 1,6 lần',
         },
       },
       {
@@ -367,13 +367,13 @@ export const GUIDES = {
           'Công thức rút gọn còn đúng 1 phép chia: Speedup_max = 1 / S (nhớ đổi từ % song song sang S trước!).',
         ],
         example: {
-          prompt: 'Đề mẫu giữa kỳ Câu 24: Chương trình có 86% song song hóa được. Nếu thực hiện song song trên rất nhiều lõi thì hiệu quả tối đa bằng bao nhiêu lần?',
+          prompt: '(a) Chương trình có 86% song song hóa được. Nếu chạy trên rất nhiều lõi thì tăng tốc tối đa bao nhiêu lần? (b) Nếu chương trình có 20% tuần tự thì sao?',
           steps: [
-            'Đề cho phần song song = 86% = 0,86 ⇒ phần tuần tự S = 1 − 0,86 = 0,14.',
+            '(a) Đề cho phần song song = 86% = 0,86 ⇒ phần tuần tự S = 1 − 0,86 = 0,14.',
             'Khi N → ∞: Speedup_max = 1 / S = 1 / 0,14 ≈ 7,1429 ⇒ 7,14 lần.',
-            'Đối chiếu nhanh Quiz 6 Câu 8 (20% tuần tự ⇒ S = 0,20): 1 / 0,20 = 5 lần.',
+            '(b) 20% tuần tự ⇒ S = 0,20 ⇒ 1 / 0,20 = 5 lần.',
           ],
-          answer: 'Đề giấy Câu 24: 7,14 lần · Quiz 6 Câu 8: 5 lần',
+          answer: '(a) 7,14 lần · (b) 5 lần',
         },
       },
       {
@@ -385,24 +385,24 @@ export const GUIDES = {
           'Với CPU có Hyper-Threading / SMT (nhiều luồng logic trên ít lõi vật lý), các luồng logic dùng chung bộ thực thi của lõi vật lý nên số lõi hiệu dụng N chỉ cao hơn số lõi vật lý khoảng 20–50%, không bằng tổng số luồng logic.',
         ],
         example: {
-          prompt: 'Hai câu bẫy kinh điển: (1) Quiz 6 Câu 9: 95% song song trên 20 lõi, chọn con số thực tế hợp lý trong (12,48 / 8 / 10,26 / 20). (2) Đề giấy Câu 1: CPU 5 lõi / 15 luồng chạy 15 thread độc lập, nên chọn N bằng mấy trong (5 / 6–8 / 11–13 / 15)? Câu (2) chưa có đáp án chính thức.',
+          prompt: '(a) Chương trình 95% song song chạy trên 20 lõi, chọn con số thực tế hợp lý trong (12,48 / 8 / 10,26 / 20). (b) CPU 5 lõi vật lý / 15 luồng phần cứng chạy 15 thread độc lập, nên ước lượng N khoảng bao nhiêu trong (5 / 6–8 / 11–13 / 15)?',
           steps: [
-            'Bài 1 (Quiz 6 Câu 9): S = 0,05, N = 20 ⇒ cận trên Amdahl = 1 / (0,05 + 0,95/20) = 1 / 0,0975 ≈ 10,26. Các số 12,48 và 20 vượt cận trên (vô lý); 10,26 là lý tưởng chưa có overhead ⇒ thực tế hợp lý duy nhất là 8.',
-            'Bài 2 (Đề giấy Câu 1): 5 lõi vật lý với SMT 15 luồng không thể đạt năng lực như 15 lõi thật; mức tăng thêm nhờ SMT chỉ khoảng 1,2–1,6× lõi vật lý ⇒ N thực tế hợp lý nhất theo suy luận này là 6–8 (chưa đối chiếu được với đáp án của cô).',
+            '(a) S = 0,05, N = 20 ⇒ cận trên Amdahl = 1 / (0,05 + 0,95/20) = 1 / 0,0975 ≈ 10,26. Các số 12,48 và 20 vượt cận trên (vô lý); 10,26 là lý tưởng chưa có overhead ⇒ thực tế hợp lý duy nhất là 8.',
+            '(b) 5 lõi vật lý với SMT 15 luồng không thể đạt năng lực như 15 lõi thật; mức tăng thêm nhờ SMT chỉ khoảng 1,2–1,6× lõi vật lý ⇒ N hợp lý nhất là 6–8. Đây là ước lượng, con số thật tùy CPU và chương trình.',
           ],
-          answer: 'Quiz 6 Câu 9: 8 · Đề giấy Câu 1: suy luận 6–8, chưa có đáp án chính thức',
+          answer: '(a) 8 · (b) khoảng 6–8 (ước lượng)',
         },
       },
     ],
     pitfalls: [
-      'Thay nhầm phần song song (1 − S) vào vị trí của S trong mẫu số — đề thi giấy thường ghi "80% song song hóa" hoặc "86% song song hóa", phải tự lấy S = 1 − 0,80 = 0,20 hoặc S = 0,14 trước khi tính.',
-      'Chọn đúng giá trị cận trên Amdahl khi đề hỏi giá trị thực tế hợp lý ở hệ đa lõi hiện đại (bẫy Quiz 6 Câu 9).',
-      'Với CPU có SMT/Hyper-threading (ví dụ đề giấy Câu 1: 5 lõi vật lý / 15 luồng logic), các luồng chia sẻ cùng lõi vật lý nên khi ước lượng N thực tế cho Amdahl không dùng thẳng 15 mà dùng mức hiệu dụng gần số lõi vật lý (khoảng 6–8). Đây là suy luận, câu này chưa có đáp án chính thức.',
+      'Thay nhầm phần song song (1 − S) vào vị trí của S trong mẫu số — đề thường ghi "80% song song hóa" hoặc "86% song song hóa", phải tự lấy S = 1 − 0,80 = 0,20 hoặc S = 0,14 trước khi tính.',
+      'Chọn đúng giá trị cận trên Amdahl khi đề hỏi giá trị thực tế hợp lý ở hệ đa lõi hiện đại.',
+      'Với CPU có SMT/Hyper-threading (ví dụ 5 lõi vật lý / 15 luồng logic), các luồng chia sẻ cùng lõi vật lý nên khi ước lượng N thực tế cho Amdahl không dùng thẳng 15 mà dùng mức hiệu dụng gần số lõi vật lý (khoảng 6–8). Đây là ước lượng, không phải công thức.',
     ],
   },
 
   deadlocks: {
-    overview: 'Deadlocks gồm 4 dạng bài tập rõ rệt trong Deadlocks.pdf và Quiz 12: quy tắc đồ thị RAG, Banker 1 loại tài nguyên, Banker đa tài nguyên và phát hiện chu trình bằng Wait-for Graph.',
+    overview: 'Deadlocks gồm 4 dạng bài tập: quy tắc đồ thị RAG, Banker 1 loại tài nguyên, Banker đa tài nguyên và phát hiện chu trình bằng Wait-for Graph.',
     glossary: [
       { term: 'Deadlock (Bế tắc)', desc: 'Tình trạng một nhóm tiến trình chờ tài nguyên do nhau giữ vĩnh viễn, không tiến trình nào chạy tiếp được.' },
       { term: 'Instance (Thể hiện)', desc: 'Số lượng đơn vị giống hệt nhau của một loại tài nguyên (vd R2(2) nghĩa là tài nguyên R2 có 2 đơn vị).' },
@@ -442,33 +442,33 @@ export const GUIDES = {
       {
         id: 'rag',
         tab: 'Đồ thị RAG',
-        title: 'Dạng 1 · Phân tích chu trình RAG (Deadlocks.pdf Bài 1, 2, 3)',
+        title: 'Dạng 1 · Phân tích chu trình RAG',
         method: [
           'Đọc kỹ câu hỏi yêu cầu "Chỉ áp dụng quy tắc chu trình trong RAG" hay "Phân tích đầy đủ trạng thái cấp phát".',
           'Quy tắc chu trình RAG: Không chu trình ⇒ Không thể deadlock. Có chu trình + mọi tài nguyên đều 1 thể hiện ⇒ Chắc chắn deadlock. Có chu trình + có tài nguyên nhiều thể hiện ⇒ Có thể deadlock.',
           'Phân tích đầy đủ trạng thái: đếm số thể hiện RỖI của từng loại tài nguyên! Nếu còn thể hiện rỗi thỏa mãn 1 tiến trình trong chu trình, tiến trình đó xong sẽ giải phóng tài nguyên và phá vỡ vòng chờ ⇒ Không thể deadlock.',
         ],
         example: {
-          prompt: 'So sánh trực tiếp cả 3 bài trên Deadlocks.pdf trang 2:',
+          prompt: 'Ba tình huống dưới đây có deadlock không? Số trong ngoặc sau tên tài nguyên là số thể hiện. (a) và (b) chỉ dùng quy tắc chu trình RAG, (c) xét đầy đủ trạng thái cấp phát.',
           table: {
             headers: ['Bài', 'Tài nguyên & cấp phát', 'Phân tích', 'Đáp án'],
             rows: [
-              ['Bài 1 (chỉ RAG)', 'R1(1), R2(2): P1 giữ R1 xin R2; P2 giữ R2 xin R1; P3 giữ R2', 'Có chu trình P1→R2→P2→R1→P1, R2 có 2 thể hiện', 'Có thể'],
-              ['Bài 2 (chỉ RAG)', 'R1(1), R2(1), R3(1): P1→R2→P2→R3→P3→R1→P1', 'Có chu trình và mọi tài nguyên đều chỉ 1 thể hiện', 'Chắc chắn'],
-              ['Bài 3 (đầy đủ)', 'R1(1), R2(2), R3(1): P1 giữ R2(1) xin R3; P2 giữ R3 xin R1; P3 giữ R1 xin R2(1)', 'R2 mới cấp 1/2 ⇒ còn 1 R2 rỗi cấp ngay cho P3 ⇒ P3→P2→P1 đều xong', 'Không thể'],
+              ['(a) chỉ RAG', 'R1(1), R2(2): P1 giữ R1 xin R2; P2 giữ R2 xin R1; P3 giữ R2', 'Có chu trình P1→R2→P2→R1→P1, R2 có 2 thể hiện', 'Có thể'],
+              ['(b) chỉ RAG', 'R1(1), R2(1), R3(1): P1→R2→P2→R3→P3→R1→P1', 'Có chu trình và mọi tài nguyên đều chỉ 1 thể hiện', 'Chắc chắn'],
+              ['(c) đầy đủ', 'R1(1), R2(2), R3(1): P1 giữ R2(1) xin R3; P2 giữ R3 xin R1; P3 giữ R1 xin R2(1)', 'R2 mới cấp 1/2 ⇒ còn 1 R2 rỗi cấp ngay cho P3 ⇒ P3→P2→P1 đều xong', 'Không thể'],
             ],
           },
           steps: [
-            'Ở Bài 1: chỉ nhìn quy tắc chu trình RAG thì đa thể hiện chỉ kết luận "Có thể" (dù nếu xét thêm P3 không xin gì thì P3 sẽ trả R2).',
-            'Ở Bài 3: tổng R2 bị giữ chỉ có 1 (ở P1) trong khi R2 có 2 thể hiện ⇒ còn 1 R2 rỗi ⇒ cấp cho P3 hoàn thành và phá sạch chu trình ⇒ Không thể deadlock.',
+            'Ở (a): chỉ nhìn quy tắc chu trình RAG thì đa thể hiện chỉ kết luận "Có thể" (dù nếu xét thêm P3 không xin gì thì P3 sẽ trả R2).',
+            'Ở (c): tổng R2 bị giữ chỉ có 1 (ở P1) trong khi R2 có 2 thể hiện ⇒ còn 1 R2 rỗi ⇒ cấp cho P3 hoàn thành và phá sạch chu trình ⇒ Không thể deadlock.',
           ],
-          answer: 'Bài 1: Có thể · Bài 2: Chắc chắn · Bài 3: Không thể',
+          answer: '(a) Có thể · (b) Chắc chắn · (c) Không thể',
         },
       },
       {
         id: 'banker-1',
         tab: 'Banker 1 tài nguyên',
-        title: 'Dạng 2 · Trạng thái an toàn & cấp phát 1 loại tài nguyên (Bài 4–8)',
+        title: 'Dạng 2 · Trạng thái an toàn & cấp phát 1 loại tài nguyên',
         method: [
           'Bước 1: Tính Available = Tổng tài nguyên − Σ Allocation.',
           'Bước 2: Tính Need[i] = Max[i] − Allocation[i] cho từng tiến trình.',
@@ -476,7 +476,7 @@ export const GUIDES = {
           'Bước 4 (khi có yêu cầu thêm +k): trừ Available đi k, cộng Allocation thêm k, trừ Need đi k rồi chạy lại Bước 3.',
         ],
         example: {
-          prompt: 'Deadlocks.pdf Bài 4 & 5: Hệ thống có 20 băng từ, P0..P2 có Max = (12, 6, 9), Allocation = (7, 3, 6). Kiểm tra t0 an toàn không, và tại t1 P2 yêu cầu thêm 2 băng từ có cấp được không?',
+          prompt: 'Hệ thống có 20 băng từ, P0..P2 có Max = (12, 6, 9), Allocation = (7, 3, 6). Kiểm tra t0 an toàn không, và tại t1 P2 yêu cầu thêm 2 băng từ có cấp được không?',
           table: {
             headers: ['Tiến trình', 'Max', 'Alloc (t0)', 'Need (t0)', 'Alloc (sau +2 cho P2)', 'Need mới'],
             rows: [
@@ -497,13 +497,23 @@ export const GUIDES = {
       {
         id: 'banker-multi',
         tab: 'Banker đa tài nguyên',
-        title: 'Dạng 3 · Banker ma trận nhiều loại tài nguyên (Slide 49–52)',
+        title: 'Dạng 3 · Banker ma trận nhiều loại tài nguyên',
         method: [
           'So sánh vector theo TỪNG THÀNH PHẦN: (a1, b1, c1) ≤ (a2, b2, c2) ⇔ a1 ≤ a2 và b1 ≤ b2 và c1 ≤ c2.',
           'Kiểm tra yêu cầu Request[i] theo đúng 3 bước: (1) Request[i] ≤ Need[i]; (2) Request[i] ≤ Available; (3) giả định trừ Available, cộng Allocation, trừ Need rồi tìm chuỗi an toàn.',
         ],
         example: {
-          prompt: 'Lecture-07 Slide 49–51: Cho 5 tiến trình P0..P4 và 3 loại tài nguyên (A, B, C) với Available = (3, 3, 2). Khi P1 yêu cầu Request[1] = (1, 0, 2), hệ thống có cấp ngay được không?',
+          prompt: 'Cho 5 tiến trình P0..P4 và 3 loại tài nguyên (A, B, C) với Available = (3, 3, 2) và bảng dưới đây. Khi P1 yêu cầu Request[1] = (1, 0, 2), hệ thống có cấp ngay được không?',
+          table: {
+            headers: ['Tiến trình', 'Allocation (A,B,C)', 'Max (A,B,C)', 'Need = Max − Allocation'],
+            rows: [
+              ['P0', '0, 1, 0', '7, 5, 3', '7, 4, 3'],
+              ['P1', '2, 0, 0', '3, 2, 2', '1, 2, 2'],
+              ['P2', '3, 0, 2', '9, 0, 2', '6, 0, 0'],
+              ['P3', '2, 1, 1', '2, 2, 2', '0, 1, 1'],
+              ['P4', '0, 0, 2', '4, 3, 3', '4, 3, 1'],
+            ],
+          },
           steps: [
             'Bước 1: Need[P1] = Max − Alloc = (3,2,2) − (2,0,0) = (1,2,2). Request[1] = (1,0,2) ≤ (1,2,2) ⇒ thỏa.',
             'Bước 2: Request[1] = (1,0,2) ≤ Available = (3,3,2) ⇒ đủ tài nguyên rỗi.',
@@ -517,13 +527,13 @@ export const GUIDES = {
       {
         id: 'wait-for',
         tab: 'Wait-for Graph',
-        title: 'Dạng 4 · Phát hiện chu trình bằng đồ thị chờ (Bài 9 & 10)',
+        title: 'Dạng 4 · Phát hiện chu trình bằng đồ thị chờ',
         method: [
           'Chỉ dùng khi mỗi tài nguyên có 1 thể hiện. Bỏ các đỉnh tài nguyên: nếu Pi yêu cầu R mà Pj đang giữ R thì vẽ mũi tên Pi → Pj.',
           'Xác định vòng tròn khép kín (chu trình có hướng). Chỉ các đỉnh nằm TRÊN vòng khép kín mới thuộc "chu trình deadlock".',
         ],
         example: {
-          prompt: 'Deadlocks.pdf Bài 9 & 10: P1 giữ R1 xin R2; P2 giữ R2 xin R3; P3 giữ R3 xin R1; P4 giữ R4 xin R2. Có deadlock không và tiến trình nào tham gia chu trình?',
+          prompt: 'P1 giữ R1 xin R2; P2 giữ R2 xin R3; P3 giữ R3 xin R1; P4 giữ R4 xin R2. Có deadlock không và tiến trình nào tham gia chu trình?',
           table: {
             headers: ['Tiến trình', 'Đang giữ', 'Đang yêu cầu', 'Cạnh Wait-for'],
             rows: [
@@ -543,14 +553,14 @@ export const GUIDES = {
       },
     ],
     pitfalls: [
-      'Đếm nhầm tiến trình P4 (chờ một tiến trình bị deadlock nhưng không nằm trên chu trình) vào tập "tiến trình tham gia chu trình deadlock" (bẫy Bài 10).',
+      'Đếm nhầm tiến trình P4 (chờ một tiến trình bị deadlock nhưng không nằm trên chu trình) vào tập "tiến trình tham gia chu trình deadlock".',
       'Quên cập nhật cả 3 giá trị (Available giảm, Allocation tăng, Need giảm) khi giả lập cấp phát trong Banker.',
       'Nhầm giữa "không an toàn" (unsafe) với "đã xảy ra deadlock": unsafe chỉ nghĩa là hệ thống không còn đảm bảo tránh được deadlock.',
     ],
   },
 
   'main-memory': {
-    overview: 'Chương Quản lý bộ nhớ chính có 5 dạng bài tính rất ngắn gọn (17 bài trong Main_Memory.pdf và 20 câu trong Quiz 14). Nắm chắc từng tab ví dụ dưới đây là ăn trọn điểm phần Main Memory.',
+    overview: 'Chương Quản lý bộ nhớ chính có 5 dạng bài tính ngắn. Mỗi tab ví dụ dưới đây là một dạng.',
     glossary: [
       { term: 'Logical / Physical address', desc: 'Địa chỉ logic (ảo) do CPU và chương trình sinh ra; địa chỉ vật lý là vị trí ô nhớ thật trên RAM.' },
       { term: 'MMU', desc: 'Memory Management Unit — bộ phận phần cứng tự động chuyển địa chỉ logic thành địa chỉ vật lý lúc chạy.' },
@@ -593,33 +603,33 @@ export const GUIDES = {
       {
         id: 'base-limit',
         tab: 'Base / Limit',
-        title: 'Dạng 1 · Kiểm tra giới hạn & đổi địa chỉ Base/Limit (Bài 1–3)',
+        title: 'Dạng 1 · Kiểm tra giới hạn & đổi địa chỉ Base/Limit',
         method: [
           'Kiểm tra điều kiện chặt: 0 ≤ địa chỉ logic < Limit. Chú ý: bằng đúng Limit là KHÔNG hợp lệ (ví dụ Limit = 2000 thì chỉ hợp lệ từ 0 đến 1999).',
           'Nếu hợp lệ: Địa chỉ vật lý = Base + Địa chỉ logic. Nếu không hợp lệ: sinh ngắt trap (quy ước điền -1).',
         ],
         example: {
-          prompt: 'Main_Memory.pdf Bài 1, 2 & 3: Kiểm tra hợp lệ và tính địa chỉ vật lý cho 3 trường hợp dưới đây.',
+          prompt: 'Kiểm tra hợp lệ và tính địa chỉ vật lý cho 3 trường hợp dưới đây.',
           table: {
             headers: ['Bài', 'Base', 'Limit', 'Địa chỉ logic', 'Kiểm tra 0 ≤ logic < Limit', 'Kết quả'],
             rows: [
-              ['Bài 1', '—', '2000', '-1, 0, 1500, 1999, 2000, 3000', 'Chỉ 0, 1500, 1999 < 2000', 'Hợp lệ: 0, 1500, 1999'],
-              ['Bài 2', '4000', '1000', '650', '0 ≤ 650 < 1000 (Đúng)', '4000 + 650 = 4650'],
-              ['Bài 3', '12000', '5000', '6000', '6000 ≥ 5000 (Sai)', 'Lỗi trap (-1)'],
+              ['(a)', '—', '2000', '-1, 0, 1500, 1999, 2000, 3000', 'Chỉ 0, 1500, 1999 < 2000', 'Hợp lệ: 0, 1500, 1999'],
+              ['(b)', '4000', '1000', '650', '0 ≤ 650 < 1000 (Đúng)', '4000 + 650 = 4650'],
+              ['(c)', '12000', '5000', '6000', '6000 ≥ 5000 (Sai)', 'Lỗi trap (-1)'],
             ],
           },
           steps: [
-            'Bài 1: loại ngay -1 (âm), 2000 (bằng Limit) và 3000 (lớn hơn Limit).',
-            'Bài 2: 650 < 1000 ⇒ hợp lệ ⇒ 4000 + 650 = 4650.',
-            'Bài 3: 6000 ≥ 5000 ⇒ vượt Limit ⇒ không hợp lệ (-1).',
+            '(a) Loại ngay -1 (âm), 2000 (bằng Limit) và 3000 (lớn hơn Limit).',
+            '(b) 650 < 1000 ⇒ hợp lệ ⇒ 4000 + 650 = 4650.',
+            '(c) 6000 ≥ 5000 ⇒ vượt Limit ⇒ không hợp lệ (-1).',
           ],
-          answer: 'Bài 1: 0, 1500, 1999 · Bài 2: 4650 · Bài 3: -1',
+          answer: '(a) 0, 1500, 1999 · (b) 4650 · (c) -1',
         },
       },
       {
         id: 'fit-frag',
         tab: 'Fit & MFT / MVT',
-        title: 'Dạng 2 · First/Best/Worst-fit và Phân mảnh trong / ngoài (Bài 4–7)',
+        title: 'Dạng 2 · First/Best/Worst-fit và Phân mảnh trong / ngoài',
         method: [
           'First-fit: lấy hole đầu tiên từ trái sang phải có kích thước ≥ yêu cầu.',
           'Best-fit: lấy hole nhỏ nhất trong các hole ≥ yêu cầu (dư ít nhất). Worst-fit: lấy hole lớn nhất.',
@@ -627,49 +637,49 @@ export const GUIDES = {
           'MVT external fragmentation: cộng tất cả các hole trống để ra tổng trống; chỉ cấp được tiến trình mới (không compaction) nếu tồn tại ít nhất 1 hole đơn lẻ ≥ kích thước tiến trình.',
         ],
         example: {
-          prompt: 'Tổng hợp Main_Memory.pdf Bài 4 & Bài 5: (a) Holes = [10, 18, 4, 20, 12] KB, cần cấp 12 KB. (b) MFT mỗi partition = 16 KB, có P1 = 11 KB, P2 = 15 KB, P3 = 18 KB — tính tổng phân mảnh trong.',
+          prompt: '(a) Holes = [10, 18, 4, 20, 12] KB, cần cấp 12 KB. (b) MFT mỗi partition = 16 KB, có P1 = 11 KB, P2 = 15 KB, P3 = 18 KB — tính tổng phân mảnh trong.',
           steps: [
-            'Bài 4: Các hole ≥ 12 KB là {18, 20, 12}. First-fit gặp 18 KB đầu tiên ⇒ 18 KB; Best-fit dư ít nhất ⇒ 12 KB; Worst-fit lớn nhất ⇒ 20 KB.',
-            'Bài 5 (MFT 16 KB): P1(11 KB) cấp được, dư 16 − 11 = 5 KB; P2(15 KB) cấp được, dư 16 − 15 = 1 KB; P3(18 KB > 16 KB) không nạp được ⇒ bỏ qua.',
+            '(a) Các hole ≥ 12 KB là {18, 20, 12}. First-fit gặp 18 KB đầu tiên ⇒ 18 KB; Best-fit dư ít nhất ⇒ 12 KB; Worst-fit lớn nhất ⇒ 20 KB.',
+            '(b) MFT 16 KB: P1(11 KB) cấp được, dư 16 − 11 = 5 KB; P2(15 KB) cấp được, dư 16 − 15 = 1 KB; P3(18 KB > 16 KB) không nạp được ⇒ bỏ qua.',
             'Tổng phân mảnh trong = 5 + 1 = 6 KB.',
           ],
-          answer: 'Bài 4: First 18 KB · Best 12 KB · Worst 20 KB | Bài 5: 6 KB',
+          answer: '(a) First 18 KB · Best 12 KB · Worst 20 KB | (b) 6 KB',
         },
       },
       {
         id: 'paging',
         tab: 'Phân trang (Paging)',
-        title: 'Dạng 3 · Đếm số bit và chuyển đổi địa chỉ Phân trang (Bài 8–11)',
+        title: 'Dạng 3 · Đếm số bit và chuyển đổi địa chỉ Phân trang',
         method: [
           'Đổi mọi dung lượng sang lũy thừa của 2: 1 KB = 2¹⁰, 4 KB = 2¹², 1 MB = 2²⁰, 512 MB = 2²⁹, 1 GB = 2³⁰.',
           'Offset bits d = log₂(Page size) · Frame bits f = log₂(RAM) − d · Page bits p = Logical bits − d.',
           'Đổi địa chỉ thập phân: p = ⌊logical / page_size⌋, d = logical mod page_size. Tra frame = PageTable[p] ⇒ Physical = frame × page_size + d.',
         ],
         example: {
-          prompt: 'Main_Memory.pdf Bài 8, 9–10 & 11: (a) RAM = 512 MB, Page = 4 KB, Logic = 32 bit → tìm số bit d, f, p. (b) Page = 1 KB, Logic = 4099 → tìm p, d. (c) Page = 512 B, PageTable = [5, 2, 7, 10], Logic (page=2, offset=100) → tìm địa chỉ vật lý.',
+          prompt: '(a) RAM = 512 MB, Page = 4 KB, Logic = 32 bit → tìm số bit d, f, p. (b) Page = 1 KB, Logic = 4099 → tìm p, d. (c) Page = 512 B, PageTable = [5, 2, 7, 10], Logic (page=2, offset=100) → tìm địa chỉ vật lý.',
           steps: [
-            'Bài 8: Page = 4 KB = 2¹² ⇒ Offset = 12 bit. RAM = 512 MB = 2²⁹ ⇒ Số frame = 2²⁹ / 2¹² = 2¹⁷ ⇒ Frame = 17 bit. Logic 32 bit ⇒ Page = 32 − 12 = 20 bit.',
-            'Bài 9–10: 1 KB = 1024 B ⇒ p = ⌊4099 / 1024⌋ = 4; d = 4099 − 4×1024 = 3.',
-            'Bài 11: Tra Page 2 → Frame 7 ⇒ Physical = 7 × 512 + 100 = 3584 + 100 = 3684.',
+            '(a) Page = 4 KB = 2¹² ⇒ Offset = 12 bit. RAM = 512 MB = 2²⁹ ⇒ Số frame = 2²⁹ / 2¹² = 2¹⁷ ⇒ Frame = 17 bit. Logic 32 bit ⇒ Page = 32 − 12 = 20 bit.',
+            '(b) 1 KB = 1024 B ⇒ p = ⌊4099 / 1024⌋ = 4; d = 4099 − 4×1024 = 3.',
+            '(c) Tra Page 2 → Frame 7 ⇒ Physical = 7 × 512 + 100 = 3584 + 100 = 3684.',
           ],
-          answer: 'Bài 8: d=12, f=17, p=20 · Bài 9–10: p=4, d=3 · Bài 11: 3684',
+          answer: '(a) d=12, f=17, p=20 · (b) p=4, d=3 · (c) 3684',
         },
       },
       {
         id: 'tlb-eat',
         tab: 'TLB & EAT',
-        title: 'Dạng 4 · Tính EAT có TLB và giải ngược Hit Ratio (Bài 12–14)',
+        title: 'Dạng 4 · Tính EAT có TLB và giải ngược Hit Ratio',
         method: [
           'Dùng công thức rút gọn để bấm máy cực nhanh: EAT = 2n + ε − αn (với n là thời gian truy cập RAM, ε là thời gian tra TLB, α ∈ [0, 1] là hit ratio).',
           'Khi đề hỏi tìm α để EAT < T: thay trực tiếp vào 2n + ε − αn < T ⇒ α > (2n + ε − T) / n.',
         ],
         example: {
-          prompt: 'Main_Memory.pdf Bài 12, 13 & 14: Cho n = 100 ns, ε = 10 ns. Tính EAT khi α = 90%, α = 70%, và tìm α để EAT < 130 ns.',
+          prompt: 'Cho n = 100 ns, ε = 10 ns, bảng trang nằm trong RAM. Tính EAT khi α = 90%, α = 70%, và tìm α để EAT < 130 ns.',
           steps: [
             'Viết công thức rút gọn: EAT = 2(100) + 10 − 100α = 210 − 100α.',
-            'Bài 12 (α = 0,9): EAT = 210 − 90 = 120 ns.',
-            'Bài 13 (α = 0,7): EAT = 210 − 70 = 140 ns.',
-            'Bài 14 (EAT < 130): 210 − 100α < 130 ⇔ 100α > 80 ⇔ α > 0,8 (80%).',
+            'Khi α = 0,9: EAT = 210 − 90 = 120 ns.',
+            'Khi α = 0,7: EAT = 210 − 70 = 140 ns.',
+            'Để EAT < 130: 210 − 100α < 130 ⇔ 100α > 80 ⇔ α > 0,8 (80%).',
           ],
           answer: 'α=90% → 120 ns · α=70% → 140 ns · EAT < 130 ns ⇔ α > 0,8',
         },
@@ -677,13 +687,13 @@ export const GUIDES = {
       {
         id: 'segmentation',
         tab: 'Phân đoạn',
-        title: 'Dạng 5 · Chuyển địa chỉ Phân đoạn (Segmentation — Bài 15–17)',
+        title: 'Dạng 5 · Chuyển địa chỉ Phân đoạn (Segmentation)',
         method: [
           'Địa chỉ logic gồm cặp (segment s, offset d). Tra dòng s trong bảng phân đoạn để lấy Base[s] và Limit[s].',
           'Kiểm tra chặt 0 ≤ d < Limit[s]. Nếu sai ⇒ trap lỗi địa chỉ (-1). Nếu đúng ⇒ Physical = Base[s] + d.',
         ],
         example: {
-          prompt: 'Main_Memory.pdf Bài 15 & 17: Cho bảng phân đoạn dưới đây. Đổi địa chỉ (seg=0, offset=700) và (seg=2, offset=100).',
+          prompt: 'Cho bảng phân đoạn dưới đây. Đổi địa chỉ (seg=0, offset=700) và (seg=2, offset=100).',
           table: {
             headers: ['Segment', 'Base', 'Limit'],
             rows: [[0, 400, 500], [1, 1500, 200], [2, 2200, 300]],
@@ -698,13 +708,13 @@ export const GUIDES = {
     ],
     pitfalls: [
       'Lấy nhầm dấu ≤ thay vì < ở kiểm tra Limit: địa chỉ logic 2000 với Limit = 2000 là sai (hợp lệ chỉ tới 1999).',
-      'Quên loại tiến trình vượt kích thước partition khi tính internal fragmentation MFT (bẫy Bài 5).',
+      'Quên loại tiến trình vượt kích thước partition khi tính internal fragmentation MFT.',
       'Nhập nhầm phần trăm 80 thay vì tỉ lệ 0.8 (hoặc ngược lại) trong câu hỏi Hit ratio.',
     ],
   },
 
   'virtual-memory': {
-    overview: 'Bộ nhớ ảo gồm 6 dạng bài trọng tâm xuất hiện trực tiếp trong Vitural_Memory.pdf, Quiz 16 và Quiz 17: Demand Paging EAT, FIFO/Belady, LRU, Optimal, Second-Chance (Clock) và Working-Set.',
+    overview: 'Bộ nhớ ảo gồm 6 dạng bài trọng tâm: Demand Paging EAT, FIFO/Belady, LRU, Optimal, Second-Chance (Clock) và Working-Set.',
     glossary: [
       { term: 'Demand Paging', desc: 'Phân trang theo yêu cầu — chỉ nạp một trang từ đĩa vào RAM khi CPU thực sự tham chiếu tới nó.' },
       { term: 'Page Fault / Page Hit', desc: 'Page Fault (lỗi trang) = trang cần dùng chưa có trong RAM nên phải nạp từ đĩa; Page Hit = trang đã có sẵn trong RAM.' },
@@ -746,7 +756,7 @@ export const GUIDES = {
       {
         id: 'vm-eat',
         tab: 'Demand Paging EAT',
-        title: 'Dạng 1 · Tính EAT có Modify bit (Vitural_Memory.pdf Q1 & Q2)',
+        title: 'Dạng 1 · Tính EAT có Modify bit',
         method: [
           'Bước 1: Đổi TẤT CẢ các đơn vị thời gian sang nano giây (ns): 1 µs = 1.000 ns; 1 ms = 1.000.000 ns.',
           'Bước 2: T_sạch = overhead + swap_in + restart. T_bẩn = T_sạch + swap_out.',
@@ -754,7 +764,7 @@ export const GUIDES = {
           'Bước 4: EAT = (1 − p)·T_mem + p·T_fault.',
         ],
         example: {
-          prompt: 'Quiz 16 Q1 & Q2: T_mem = 100 ns, page fault overhead = 2 µs, swap in = 4 ms, swap out = 6 ms, restart = 3 µs, xác suất ghi ra đĩa q = 25%, tỉ lệ page fault p = 0,0002. Tính T_fault và EAT (ns).',
+          prompt: 'T_mem = 100 ns, page fault overhead = 2 µs, swap in = 4 ms, swap out = 6 ms, restart = 3 µs, xác suất ghi ra đĩa q = 25%, tỉ lệ page fault p = 0,0002. Tính T_fault và EAT (ns).',
           steps: [
             'Đổi đơn vị: overhead = 2.000 ns; swap_in = 4.000.000 ns; swap_out = 6.000.000 ns; restart = 3.000 ns.',
             'T_sạch = 2.000 + 4.000.000 + 3.000 = 4.005.000 ns.',
@@ -768,14 +778,14 @@ export const GUIDES = {
       {
         id: 'fifo',
         tab: 'FIFO & Belady',
-        title: 'Dạng 2 · Thay thế trang FIFO và Nghịch lý Belady (Q3 & Q4)',
+        title: 'Dạng 2 · Thay thế trang FIFO và Nghịch lý Belady',
         method: [
           'Kẻ bảng số dòng = số frame, số cột = chiều dài chuỗi tham chiếu. Ban đầu các frame đều rỗng.',
           'Nếu trang đã có trong frame ⇒ ghi H (Hit), giữ nguyên mọi frame. Nếu chưa có ⇒ ghi F (Fault).',
           'Khi hết frame rỗng, thay trang đã được NẠP VÀO RAM SỚM NHẤT (vòng tròn Frame 1 → 2 → 3 → 1...).',
         ],
         example: {
-          prompt: 'Quiz 16 Q3 & Q4: Chuỗi 12 trang `2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6`. So sánh số page fault FIFO với 3 frame và 4 frame.',
+          prompt: 'Chuỗi 12 trang `2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6`. So sánh số page fault FIFO với 3 frame và 4 frame.',
           steps: [
             'Với 3 frame: bước 1–4 nạp [2,3,4] rồi thay 2 bằng 5 → [5,3,4]; bước 5(2) thay 3 → [5,2,4]; bước 6(3) thay 4 → [5,2,3]; bước 7(6) thay 5 → [6,2,3]; bước 8(2) HIT; bước 9(3) HIT; bước 10(4) thay 2 → [6,4,3]; bước 11(5) thay 3 → [6,4,5]; bước 12(6) HIT ⇒ 9 fault, 3 hit.',
             'Với 4 frame (bảng dưới): chỉ có 2 hit tại bước 5(2) và bước 6(3) ⇒ tới 10 fault! Tăng frame từ 3 lên 4 lại làm tăng lỗi trang từ 9 lên 10 (Nghịch lý Belady).',
@@ -787,14 +797,14 @@ export const GUIDES = {
       {
         id: 'lru',
         tab: 'LRU',
-        title: 'Dạng 3 · Thay thế trang LRU (Least Recently Used — Q5)',
+        title: 'Dạng 3 · Thay thế trang LRU (Least Recently Used)',
         method: [
           'Khi xảy ra page fault mà mọi frame đã đầy, nhìn NGƯỢC VỀ QUÁ KHỨ (bên trái cột hiện tại).',
           'Chọn thay trang mà lần tham chiếu gần nhất của nó nằm XA NHẤT về bên trái.',
           'Mẹo kiểm nhanh: với 3 frame, 2 trang xuất hiện gần nhất bên trái luôn được giữ lại, trang còn lại chính là nạn nhân.',
         ],
         example: {
-          prompt: 'Quiz 16 Q5: Tiến trình có 3 frame và chuỗi tham chiếu `3, 1, 2, 3, 4, 1, 3, 5, 1, 2, 4, 3`. Tính số page fault theo LRU.',
+          prompt: 'Tiến trình có 3 frame và chuỗi tham chiếu `3, 1, 2, 3, 4, 1, 3, 5, 1, 2, 4, 3`. Tính số page fault theo LRU.',
           steps: [
             'Bước 1–3: nạp 3, 1, 2 (3 fault). Bước 4 (trang 3): HIT (3 thành mới dùng nhất).',
             'Bước 5 (trang 4): nhìn ngược từ bước 4 thấy thứ tự gần nhất là 3 (b4), 2 (b3), 1 (b2) ⇒ trang 1 ít dùng gần đây nhất ⇒ thay 1 bằng 4 → [3, 4, 2].',
@@ -807,14 +817,14 @@ export const GUIDES = {
       {
         id: 'optimal',
         tab: 'Optimal',
-        title: 'Dạng 4 · Thay thế trang tối ưu Optimal (Q6)',
+        title: 'Dạng 4 · Thay thế trang tối ưu Optimal',
         method: [
           'Khi xảy ra page fault và đầy frame, nhìn VỀ TƯƠNG LAI (bên phải cột hiện tại).',
           'Chọn thay trang LÂU ĐƯỢC DÙNG LẠI NHẤT (hoặc không xuất hiện nữa).',
-          'Quy ước tie-break môn học: nếu nhiều trang cùng không còn xuất hiện trong tương lai, chọn trang nằm ở frame có chỉ số nhỏ nhất.',
+          'Quy ước khi hòa (dùng trên trang này): nếu nhiều trang cùng không còn xuất hiện trong tương lai, chọn trang nằm ở frame có chỉ số nhỏ nhất.',
         ],
         example: {
-          prompt: 'Quiz 16 Q6: Chuỗi 12 trang `2, 1, 3, 2, 4, 1, 5, 2, 3, 4, 1, 5` với 3 frame. Tính số page fault và tỉ lệ % page fault theo Optimal.',
+          prompt: 'Chuỗi 12 trang `2, 1, 3, 2, 4, 1, 5, 2, 3, 4, 1, 5` với 3 frame. Tính số page fault và tỉ lệ % page fault theo Optimal.',
           steps: [
             'Bước 1–3: nạp 2, 1, 3 (3 fault). Bước 4 (2): HIT.',
             'Bước 5 (4): nhìn tương lai của {2, 1, 3} thấy 1 ở b6, 2 ở b8, 3 ở b9 ⇒ thay 3 ⇒ [2, 1, 4].',
@@ -828,14 +838,14 @@ export const GUIDES = {
       {
         id: 'clock',
         tab: 'Second-Chance (Clock)',
-        title: 'Dạng 5 · Thuật toán Second-Chance / Clock (Quiz 17)',
+        title: 'Dạng 5 · Thuật toán Second-Chance / Clock',
         method: [
           'Ghi cạnh mỗi trang giá trị bit R (0 hoặc 1) và đánh dấu vị trí con trỏ (▸). Khởi đầu con trỏ ở Frame 1.',
           'Cả khi mới nạp vào frame rỗng lẫn khi HIT đều đặt R = 1. Riêng khi HIT, con trỏ ĐỨNG YÊN.',
           'Khi FAULT trên frame rỗng: nạp vào, đặt R = 1, tiến con trỏ 1 bước. Khi FAULT mà đầy: quét vòng tròn từ con trỏ — gặp R = 1 thì hạ xuống R = 0 rồi đi tiếp; gặp R = 0 thì thay trang mới (đặt R = 1) và tiến con trỏ sang frame kế tiếp.',
         ],
         example: {
-          prompt: 'Quiz 17: 3 frame, chuỗi `1, 2, 3, 4, 2, 5, 3, 2, 6, 5, 4, 2`. Tính số page fault, hit, số lần thay thế thực sự và tỉ lệ %.',
+          prompt: '3 frame, chuỗi `1, 2, 3, 4, 2, 5, 3, 2, 6, 5, 4, 2`. Tính số page fault, hit, số lần thay thế thực sự và tỉ lệ %.',
           steps: [
             'Bước 1–3: nạp 1, 2, 3 vào Frame 1, 2, 3 (R đều = 1, con trỏ quay về Frame 1). Đây là 3 fault, 0 replacement.',
             'Bước 4 (4): quét Frame 1 (1→0), Frame 2 (1→0), Frame 3 (1→0), quay lại Frame 1 gặp R=0 ⇒ thay 1 bằng 4(1), con trỏ → Frame 2 (replacement #1).',
@@ -850,13 +860,13 @@ export const GUIDES = {
       {
         id: 'working-set',
         tab: 'Working-Set (Δ)',
-        title: 'Dạng 6 · Mô hình Working-Set đơn & đa tiến trình (Q7–Q10)',
+        title: 'Dạng 6 · Mô hình Working-Set đơn & đa tiến trình',
         method: [
           'Tại thời điểm t (đếm từ 1), khoanh cửa sổ tối đa Δ phần tử kết thúc tại t, đếm số trang KHÁC NHAU ⇒ WSS(t).',
           'Đa tiến trình: lấy Δ tham chiếu cuối cùng của từng tiến trình → tính từng WSS_i → cộng D = Σ WSS_i. Nếu D > m (frame khả dụng), tính phần thiếu (D − m) và chọn tạm dừng ít tiến trình nhất có tổng WSS ≥ (D − m).',
         ],
         example: {
-          prompt: 'Quiz 16 Q7 & Q8: Chuỗi `1, 2, 1, 3, 2, 4, 4, 2, 5, 4, 5, 6` với Δ = 4. Tìm WSS lớn nhất và thời điểm t không đáp ứng đủ nếu chỉ cấp 3 frame.',
+          prompt: 'Chuỗi `1, 2, 1, 3, 2, 4, 4, 2, 5, 4, 5, 6` với Δ = 4. Tìm WSS lớn nhất và thời điểm t không đáp ứng đủ nếu chỉ cấp 3 frame.',
           steps: [
             'Lập bảng cửa sổ 4 phần tử liên tiếp (bảng bên dưới).',
             'Từ t = 1..5, mỗi cửa sổ chỉ có tối đa 3 trang khác nhau (đủ 3 frame).',
@@ -868,14 +878,14 @@ export const GUIDES = {
       },
     ],
     pitfalls: [
-      'Đổi sai đơn vị µs (10³ ns) và ms (10⁶ ns) khi tính EAT. Lưu ý slide 6 ghi nhầm "= 5,55ms" nhưng giá trị đúng theo ns là 5.505.000 ns (= 5,505 ms).',
+      'Đổi sai đơn vị µs (10³ ns) và ms (10⁶ ns) khi tính EAT. Ví dụ 5.505.000 ns = 5,505 ms.',
       'Nhầm "số lần page fault" với "số lần thay thế trang thực sự" (replacement = faults − số frame ban đầu được lấp đầy).',
       'Di chuyển nhầm con trỏ Second-Chance khi xảy ra page hit (quy ước: hit chỉ đặt R = 1, KHÔNG di chuyển con trỏ).',
     ],
   },
 
   'file-system': {
-    overview: 'Hệ thống tệp gồm 2 bài giảng (Lecture-10 Giao diện và Lecture-11 Cài đặt). Các dạng bài tính trọng tâm gồm quy đổi quyền Unix RWX (File_System.pdf), tra chuỗi FAT và tính kích thước tệp tối đa UNIX Inode.',
+    overview: 'Hệ thống tệp gồm 2 phần: giao diện và cài đặt. Các dạng bài tính trọng tâm gồm quy đổi quyền Unix RWX, tra chuỗi FAT và tính kích thước tệp tối đa UNIX Inode.',
     glossary: [
       { term: 'FCB / Inode', desc: 'File Control Block (trên Unix gọi là Inode) — cấu trúc lưu siêu dữ liệu của tệp (kích thước, quyền, thời gian, vị trí các khối đĩa).' },
       { term: 'VFS (Virtual File System)', desc: 'Lớp giao diện hướng đối tượng trong nhân giúp cùng 1 bộ API thao tác thống nhất trên nhiều hệ tệp khác nhau (ext4, NTFS, NFS...).' },
@@ -917,14 +927,14 @@ export const GUIDES = {
       {
         id: 'unix-rwx',
         tab: 'Quyền Unix (chmod)',
-        title: 'Dạng 1 · Quy đổi quyền truy cập tệp Unix/Linux (File_System.pdf trang 2)',
+        title: 'Dạng 1 · Quy đổi quyền truy cập tệp Unix/Linux',
         method: [
           'Luôn xếp 3 nhóm từ trái sang phải: Owner (Chủ tệp) → Group (Nhóm) → Public / Others (Người khác).',
           'Mỗi chữ số bát phân (0–7) đổi sang 3 bit [r w x] theo trọng số [4 2 1]: bit 1 bật ký tự, bit 0 ghi dấu gạch ngang `-`.',
           'Chiều ngược lại: cắt chuỗi 9 ký tự thành 3 bộ 3 ký tự rồi cộng tổng trọng số (r=4, w=2, x=1).',
         ],
         example: {
-          prompt: 'File_System.pdf trang 2: Đổi mã quyền 761 sang nhị phân và ký tự rwx; sau đó đổi ngược `-rwxr-xr-x` sang mã chmod.',
+          prompt: 'Đổi mã quyền 761 sang nhị phân và ký tự rwx; sau đó đổi ngược `-rwxr-xr-x` sang mã chmod.',
           steps: [
             'Owner = 7 = 4 + 2 + 1 ⇒ 111₂ ⇒ rwx.',
             'Group = 6 = 4 + 2 + 0 ⇒ 110₂ ⇒ rw-.',
@@ -939,14 +949,14 @@ export const GUIDES = {
       {
         id: 'fat',
         tab: 'Bảng FAT',
-        title: 'Dạng 2 · Lần chuỗi khối dữ liệu qua bảng FAT (Lecture-11 trang 18)',
+        title: 'Dạng 2 · Lần chuỗi khối dữ liệu qua bảng FAT',
         method: [
           'Đọc mục thư mục (directory entry) để lấy số hiệu khối đầu tiên (start block).',
           'Tra FAT[block] liên tiếp để tìm khối tiếp theo cho tới khi gặp ký hiệu kết thúc tệp (EOF / -1).',
           'Dung lượng cấp phát = (tổng số khối đi qua) × (kích thước 1 khối).',
         ],
         example: {
-          prompt: 'Lecture-11 trang 18: Tệp `test` có start block = 217, kích thước mỗi khối 4 KB và bảng FAT như sau. Xác định chuỗi khối và dung lượng tệp được cấp phát.',
+          prompt: 'Tệp `test` có start block = 217, kích thước mỗi khối 4 KB và bảng FAT như sau. Xác định chuỗi khối và dung lượng tệp được cấp phát.',
           table: {
             headers: ['Chỉ số khối FAT', 'Giá trị trỏ tới'],
             rows: [['217', '618'], ['339', 'EOF'], ['618', '339']],
@@ -963,14 +973,14 @@ export const GUIDES = {
       {
         id: 'inode',
         tab: 'UNIX Inode',
-        title: 'Dạng 3 · Tính kích thước tệp tối đa của UNIX Inode (Lecture-11 trang 23)',
+        title: 'Dạng 3 · Tính kích thước tệp tối đa của UNIX Inode',
         method: [
           'Tính số con trỏ chứa được trong 1 khối chỉ số: k = Block_size / Pointer_size.',
           'Cộng số khối dữ liệu từng tầng: Direct + Single·k + Double·k² + Triple·k³.',
           'Nhân tổng số khối với Block_size (đổi ra KB / MB / GB theo 1024).',
         ],
         example: {
-          prompt: 'Lecture-11 trang 23: Block = 4 KB (4096 B), con trỏ = 4 B, Inode có 12 direct + 1 single indirect + 1 double indirect (chưa tính triple). Tính tổng số khối dữ liệu tối đa và dung lượng gần đúng.',
+          prompt: 'Block = 4 KB (4096 B), con trỏ = 4 B, Inode có 12 direct + 1 single indirect + 1 double indirect (chưa tính triple). Tính tổng số khối dữ liệu tối đa và dung lượng gần đúng.',
           steps: [
             'Số con trỏ trên 1 khối chỉ số: k = 4096 / 4 = 1024 con trỏ.',
             'Tầng Direct: 12 khối.',
@@ -990,7 +1000,7 @@ export const GUIDES = {
   },
 
   'storage-system': {
-    overview: 'Trọng tâm của Hệ thống lưu trữ là 6 thuật toán lập lịch đĩa nhằm giảm tổng quãng đường di chuyển đầu đọc (cylinder) trong Storage_System.pdf và Quiz 18. Chọn từng tab dưới đây để xem ví dụ và biểu đồ đường đi đầu đọc cụ thể.',
+    overview: 'Trọng tâm của Hệ thống lưu trữ là 6 thuật toán lập lịch đĩa nhằm giảm tổng quãng đường di chuyển đầu đọc (cylinder). Chọn từng tab dưới đây để xem ví dụ và biểu đồ đường đi đầu đọc cụ thể.',
     glossary: [
       { term: 'Cylinder / Track / Sector', desc: 'Đĩa gồm các vòng đồng tâm (track) chia thành cung nhỏ (sector); các track cùng bán kính trên các mặt đĩa tạo thành một cylinder (trụ).' },
       { term: 'Head (Đầu đọc)', desc: 'Vị trí cylinder hiện tại mà đầu đọc/ghi đang đứng trước khi bắt đầu phục vụ hàng đợi yêu cầu.' },
@@ -1025,7 +1035,7 @@ export const GUIDES = {
     formulas: [
       { expr: 'Tổng quãng đường = Σ |c_i − c_{i−1}|', note: 'Cộng trị tuyệt đối khoảng cách giữa mọi bước liên tiếp trong thứ tự di chuyển của đầu đọc' },
       { expr: 'SCAN (giảm, 0..199): (head − 0) + (max_req − 0) nếu có yêu cầu > head', note: 'Đi tới biên 0 rồi quét lên tới yêu cầu lớn nhất' },
-      { expr: 'C-LOOK (tăng, gồm vòng về): (c_max − head) + (c_max − c_min) + (last_below − c_min)', note: 'Quiz 18 tính CẢ đoạn di chuyển vòng từ c_max về c_min' },
+      { expr: 'C-LOOK (tăng, gồm vòng về): (c_max − head) + (c_max − c_min) + (last_below − c_min)', note: 'Trang này tính CẢ đoạn di chuyển vòng từ c_max về c_min; có đề không tính' },
     ],
     walkthroughs: [
       {
@@ -1037,7 +1047,7 @@ export const GUIDES = {
           'Tính hiệu trị tuyệt đối giữa từng cặp số liên tiếp rồi cộng tổng.',
         ],
         example: {
-          prompt: 'Quiz 18 Câu 2: Đĩa 0–199, đầu đọc tại 50, hàng đợi: `90, 10, 70, 130, 35, 160`. Tính tổng quãng đường theo FCFS.',
+          prompt: 'Đĩa 0–199, đầu đọc tại 50, hàng đợi: `90, 10, 70, 130, 35, 160`. Tính tổng quãng đường theo FCFS.',
           steps: [
             'Thứ tự đi: 50 → 90 → 10 → 70 → 130 → 35 → 160.',
             'Từng đoạn: |90−50|=40, |10−90|=80, |70−10|=60, |130−70|=60, |35−130|=95, |160−35|=125.',
@@ -1056,7 +1066,7 @@ export const GUIDES = {
           'Tại mỗi bước, chọn yêu cầu chưa phục vụ có khoảng cách |c − cur| nhỏ nhất (xóa nó khỏi danh sách rồi lặp lại).',
         ],
         example: {
-          prompt: 'Storage_System.pdf trang 4–5: Đĩa 0–199, đầu đọc tại 53, hàng đợi: `98, 183, 37, 122, 14, 124, 65, 67`. Tính tổng quãng đường theo SSTF.',
+          prompt: 'Đĩa 0–199, đầu đọc tại 53, hàng đợi: `98, 183, 37, 122, 14, 124, 65, 67`. Tính tổng quãng đường theo SSTF.',
           steps: [
             'Sắp xếp tạm: 14, 37, [53], 65, 67, 98, 122, 124, 183.',
             'Từ 53: 65 (cách 12) gần hơn 37 (cách 16) ⇒ 53 → 65 → 67.',
@@ -1078,7 +1088,7 @@ export const GUIDES = {
           'LOOK: giống hệt SCAN nhưng quay đầu ngay tại yêu cầu cuối cùng của nhóm đầu (không chạm biên 0/199).',
         ],
         example: {
-          prompt: 'Quiz 18 Câu 3: Đĩa 0–199, đầu đọc tại 50 di chuyển theo chiều GIẢM, hàng đợi: `90, 10, 70, 130, 35, 160`. Tính tổng quãng đường theo SCAN (và so với LOOK).',
+          prompt: 'Đĩa 0–199, đầu đọc tại 50 di chuyển theo chiều GIẢM, hàng đợi: `90, 10, 70, 130, 35, 160`. Tính tổng quãng đường theo SCAN (và so với LOOK).',
           steps: [
             'Tách 2 nhóm: nhỏ hơn 50 là {10, 35}; lớn hơn 50 là {70, 90, 130, 160}.',
             'SCAN (giảm): 50 → 35 → 10 → 0 (chạm biên 0) → 70 → 90 → 130 → 160.',
@@ -1098,7 +1108,7 @@ export const GUIDES = {
           'Chú ý đọc kỹ đề có cộng đoạn nhảy vòng (199 → 0 = 199) vào tổng quãng đường không.',
         ],
         example: {
-          prompt: 'Storage_System.pdf trang 8–9: Đĩa 0–199, đầu đọc tại 53 chiều TĂNG, hàng đợi: `98, 183, 37, 122, 14, 124, 65, 67`. Tính tổng quãng đường C-SCAN.',
+          prompt: 'Đĩa 0–199, đầu đọc tại 53 chiều TĂNG, hàng đợi: `98, 183, 37, 122, 14, 124, 65, 67`. Tính tổng quãng đường C-SCAN.',
           steps: [
             'Nhóm > 53: 65, 67, 98, 122, 124, 183; nhóm < 53: 14, 37.',
             'Thứ tự đi: 53 → 65 → 67 → 98 → 122 → 124 → 183 → 199 → 0 → 14 → 37.',
@@ -1115,10 +1125,10 @@ export const GUIDES = {
         title: 'Dạng 5 · C-LOOK (phục vụ 1 chiều, vòng c_max → c_min)',
         method: [
           'Giống C-SCAN nhưng dừng ở yêu cầu lớn nhất c_max rồi nhảy vòng thẳng về yêu cầu nhỏ nhất c_min (không chạm 199 và 0).',
-          'Theo Quiz 18 Câu 5, tổng quãng đường BAO GỒM CẢ đoạn di chuyển vòng |c_max − c_min|.',
+          'Trên trang này, tổng quãng đường BAO GỒM CẢ đoạn di chuyển vòng |c_max − c_min|. Đề không ghi rõ thì đọc kỹ trước khi cộng.',
         ],
         example: {
-          prompt: 'Quiz 18 Câu 5: Đĩa 0–199, đầu đọc tại 50 chiều TĂNG, hàng đợi: `90, 10, 70, 130, 35, 160`. Tính tổng quãng đường C-LOOK (bao gồm cả đoạn di chuyển vòng).',
+          prompt: 'Đĩa 0–199, đầu đọc tại 50 chiều TĂNG, hàng đợi: `90, 10, 70, 130, 35, 160`. Tính tổng quãng đường C-LOOK (bao gồm cả đoạn di chuyển vòng).',
           steps: [
             'Nhóm > 50: 70, 90, 130, 160 (c_max = 160). Nhóm < 50: 10, 35 (c_min = 10).',
             'Thứ tự đi: 50 → 70 → 90 → 130 → 160 → (vòng về) 10 → 35.',
@@ -1130,14 +1140,14 @@ export const GUIDES = {
       },
     ],
     pitfalls: [
-      'Nhầm SCAN với LOOK: ở slide 6 Storage_System.pdf có con số 208 (thực chất là LOOK: 53→37→14→65..183 = 39 + 169 = 208), trong khi hình vẽ trang 7 và Quiz 18 Q3 đều cho SCAN chạm biên 0 (= 236 với ví dụ slide và = 210 với Quiz 18).',
+      'Nhầm SCAN với LOOK: SCAN đi tới tận biên đĩa, LOOK quay lại ở yêu cầu xa nhất. Với đầu đọc tại 53, chiều giảm, hàng đợi 98, 183, 37, 122, 14, 124, 65, 67: SCAN = 53 + 183 = 236, còn LOOK = 39 + 169 = 208.',
       'Quên cộng đoạn nhảy vòng trong C-LOOK / C-SCAN khi đề yêu cầu "bao gồm cả đoạn di chuyển vòng".',
       'Bỏ sót 1 yêu cầu trong hàng đợi khi sắp xếp tay: luôn đếm lại xem đủ N yêu cầu chưa.',
     ],
   },
 
   sync: {
-    overview: 'Bài mở rộng (chỉ lý thuyết — không nằm trong 7 PDF bài tập trọng tâm, nhưng có Quiz 10 và Quiz 11 rất dễ xuất hiện ở phần trắc nghiệm lý thuyết cuối kỳ).',
+    overview: 'Bài mở rộng, chỉ có lý thuyết: miền găng, semaphore, monitor và các bài toán đồng bộ kinh điển.',
     glossary: [
       { term: 'Race Condition', desc: 'Điều kiện tương tranh — kết quả dữ liệu bị sai lệch phụ thuộc vào thứ tự xen kẽ khi nhiều tiến trình cùng đọc/ghi biến chia sẻ.' },
       { term: 'Critical Section (Miền găng)', desc: 'Đoạn mã truy cập tài nguyên/biến chia sẻ, yêu cầu tối đa 1 tiến trình thực thi tại một thời điểm.' },
@@ -1171,13 +1181,13 @@ export const GUIDES = {
       {
         id: 'sync-race',
         tab: 'Race Condition',
-        title: 'Ví dụ 1 · Xen kẽ lệnh gây Race Condition (Quiz 11 Câu 1)',
+        title: 'Ví dụ 1 · Xen kẽ lệnh gây Race Condition',
         method: [
           'Tách mỗi lệnh cấp cao (`counter++`, `counter--`) thành 3 bước máy: đọc vào thanh ghi → tăng/giảm → ghi lại bộ nhớ.',
           'Lần theo đúng thứ tự xen kẽ; giá trị cuối cùng là giá trị của lệnh GHI sau cùng.',
         ],
         example: {
-          prompt: 'Quiz 11 Câu 1: `counter = 5`. P chạy `counter++`, Q chạy `counter--`. Cả hai cùng đọc `5` trước khi ghi; P ghi `6` rồi Q ghi `4`.',
+          prompt: '`counter = 5`. P chạy `counter++`, Q chạy `counter--`. Cả hai cùng đọc `5` trước khi ghi; P ghi `6` rồi Q ghi `4`.',
           steps: [
             'P đọc `R1 = counter = 5`, tính `R1 = 6`.',
             'Q đọc `R2 = counter = 5` (trước khi P kịp ghi), tính `R2 = 4`.',
@@ -1189,12 +1199,12 @@ export const GUIDES = {
       {
         id: 'sync-cs',
         tab: '3 điều kiện miền găng',
-        title: 'Ví dụ 2 · Nhận diện điều kiện bị vi phạm (Quiz 10)',
+        title: 'Ví dụ 2 · Nhận diện điều kiện bị vi phạm',
         method: [
           'Kiểm tra lần lượt: (1) Hai tiến trình có vào cùng lúc được không? (Mutual exclusion). (2) Miền găng trống nhưng tiến trình muốn vào vẫn bị chặn? (Progress). (3) Một tiến trình có thể chờ mãi vì tiến trình kia cứ vào liên tục? (Bounded waiting).',
         ],
         example: {
-          prompt: 'Quiz 10: Giải pháp chỉ dùng 1 biến `turn` — Pi chờ `while (turn != i);`, ra khỏi miền găng gán `turn = j`. Điều kiện nào bị vi phạm?',
+          prompt: 'Giải pháp chỉ dùng 1 biến `turn` — Pi chờ `while (turn != i);`, ra khỏi miền găng gán `turn = j`. Điều kiện nào bị vi phạm?',
           steps: [
             'Mutual exclusion: Thỏa (vì `turn` tại 1 thời điểm chỉ bằng i hoặc j, không thể bằng cả hai).',
             'Progress: VI PHẠM — nếu `turn = j` nhưng Pj đang ở remainder section và không muốn vào miền găng, Pi vẫn phải chờ vô hạn dù miền găng đang trống.',
@@ -1206,7 +1216,7 @@ export const GUIDES = {
       {
         id: 'sync-bb',
         tab: 'Bounded-Buffer & Semaphore',
-        title: 'Ví dụ 3 · Khởi tạo và thứ tự wait/signal trong Bounded-Buffer (Quiz 11 Câu 5)',
+        title: 'Ví dụ 3 · Khởi tạo và thứ tự wait/signal trong Bounded-Buffer',
         method: [
           'Nhớ ý nghĩa từng semaphore: `mutex = 1` (khóa bảo vệ buffer), `empty = n` (đếm ô trống), `full = 0` (đếm ô có dữ liệu).',
           'Luôn gọi `wait(empty/full)` TRƯỚC `wait(mutex)` — nếu đảo ngược sẽ xảy ra deadlock khi buffer đầy/rỗng.',
@@ -1231,12 +1241,12 @@ export const GUIDES = {
     pitfalls: [
       'Đảo ngược thứ tự `wait(mutex)` và `wait(empty)` trong Bounded-Buffer sẽ gây deadlock.',
       'Nhầm `signal(S)` của Semaphore (luôn tăng S) với `x.signal()` của Monitor (chỉ đánh thức 1 tiến trình đang chờ trên x, nếu không ai chờ thì bỏ qua).',
-      'Quiz 10: giải pháp chỉ dùng 1 biến `turn` vi phạm điều kiện Progress.',
+      'Giải pháp chỉ dùng 1 biến `turn` vi phạm điều kiện Progress.',
     ],
   },
 
   'io-systems': {
-    overview: 'Bài mở rộng (chỉ lý thuyết, Lecture-13). Chọn từng tab bên dưới để so sánh nhanh 3 nhóm kiến thức trọng yếu nhất của hệ vào/ra.',
+    overview: 'Bài mở rộng, chỉ có lý thuyết. Chọn từng tab bên dưới để so sánh nhanh 3 nhóm kiến thức trọng yếu nhất của hệ vào/ra.',
     glossary: [
       { term: 'Polling', desc: 'CPU liên tục hỏi vòng bit trạng thái của thiết bị I/O xem đã xong chưa (chờ bận, lãng phí CPU).' },
       { term: 'Interrupt & ISR', desc: 'Ngắt phần cứng — thiết bị báo tín hiệu khi xong để CPU tạm dừng việc hiện tại và chạy trình phục vụ ngắt (ISR).' },
@@ -1284,7 +1294,7 @@ export const GUIDES = {
             ],
           },
           steps: [
-            'DMA thực hiện theo 6 bước (Lecture-13 trang 10): Driver nạp địa chỉ đệm + số byte vào bộ điều khiển DMA → DMA truyền trực tiếp từ đĩa vào RAM qua bus → xong cả khối mới phát 1 ngắt báo CPU.',
+            'DMA thực hiện theo trình tự: Driver nạp địa chỉ đệm + số byte vào bộ điều khiển DMA → DMA truyền trực tiếp từ đĩa vào RAM qua bus → xong cả khối mới phát 1 ngắt báo CPU.',
           ],
           answer: 'Truyền khối lớn dùng DMA (1 ngắt/khối); dữ liệu nhỏ rời rạc dùng Interrupt',
         },
@@ -1297,7 +1307,7 @@ export const GUIDES = {
           'Gắn mỗi thuật ngữ với đúng 1 hình ảnh thực tế để không bao giờ nhầm trong câu nhiều đáp án.',
         ],
         example: {
-          prompt: 'Đối chiếu 2 bảng hay ra trong câu trắc nghiệm lý thuyết Lecture-13:',
+          prompt: 'Phân biệt các cặp khái niệm hay bị nhầm trong bảng sau:',
           table: {
             headers: ['Cơ chế', 'Đặc điểm phân biệt cốt lõi', 'Ví dụ điển hình'],
             rows: [
@@ -1321,7 +1331,7 @@ export const GUIDES = {
   },
 
   intro: {
-    overview: 'Bài mở rộng (chỉ lý thuyết, Lecture-01 & Quiz 1). Chọn từng tab để đối chiếu nhanh kiến trúc nhân và cơ chế Dual-mode / System Call.',
+    overview: 'Bài mở rộng, chỉ có lý thuyết. Chọn từng tab để đối chiếu nhanh kiến trúc nhân và cơ chế Dual-mode / System Call.',
     glossary: [
       { term: 'Kernel (Nhân HĐH)', desc: 'Phần cốt lõi của HĐH luôn thường trú trong bộ nhớ, trực tiếp quản lý phần cứng và đặc quyền hệ thống.' },
       { term: 'Shell / CLI / GUI', desc: 'Giao diện tương tác với người dùng (dòng lệnh hoặc đồ họa) — là chương trình chạy ngoài nhân, không phải kernel.' },
@@ -1352,14 +1362,14 @@ export const GUIDES = {
       {
         id: 'intro-kernel',
         tab: 'So sánh kiến trúc nhân',
-        title: 'Ví dụ 1 · Phân biệt 4 kiến trúc nhân HĐH (Lecture-01 trang 75–85)',
+        title: 'Ví dụ 1 · Phân biệt 4 kiến trúc nhân HĐH',
         method: [
           'So sánh theo 2 trục: tốc độ giao tiếp nội bộ và khả năng mở rộng / cô lập lỗi.',
         ],
         example: {
           prompt: 'Bảng đối chiếu nhanh các kiến trúc nhân thường hỏi trong trắc nghiệm:',
           table: {
-            headers: ['Kiến trúc', 'Ưu điểm chính', 'Nhược điểm chính', 'Ví dụ trong slide'],
+            headers: ['Kiến trúc', 'Ưu điểm chính', 'Nhược điểm chính', 'Ví dụ'],
             rows: [
               ['Monolithic', 'Giao tiếp trực tiếp trong nhân rất nhanh', 'Phụ thuộc chặt, sửa một chỗ ảnh hưởng rộng', 'UNIX gốc, Linux (kèm module)'],
               ['Layered', 'Tổ chức rõ ràng, dễ gỡ lỗi theo từng lớp', 'Khó phân định lớp, tốn chi phí đi qua nhiều lớp', '—'],
@@ -1399,7 +1409,7 @@ export const GUIDES = {
   },
 
   process: {
-    overview: 'Bài mở rộng (chỉ lý thuyết, Lecture-02 & Quiz 4). Chọn từng tab để xem sơ đồ 5 trạng thái tiến trình và vai trò PCB / fork / exec / wait.',
+    overview: 'Bài mở rộng, chỉ có lý thuyết. Chọn từng tab để xem sơ đồ 5 trạng thái tiến trình và vai trò PCB / fork / exec / wait.',
     glossary: [
       { term: 'Program vs Process', desc: 'Program là tệp mã thụ động trên đĩa; Process là chương trình đang được nạp và thực thi chủ động trong bộ nhớ.' },
       { term: 'PCB', desc: 'Process Control Block — cấu trúc dữ liệu trong nhân lưu mọi thông tin quản lý của 1 tiến trình (trạng thái, PC, thanh ghi, bộ nhớ, I/O).' },
@@ -1447,7 +1457,7 @@ export const GUIDES = {
             ],
           },
           steps: [
-            'Bẫy Quiz 4 Câu 4: Khi xảy ra context switch, tiến trình cũ có thể về Ready (nếu bị thu hồi CPU) hoặc Waiting (nếu chờ I/O) — KHÔNG phải lúc nào cũng vào Waiting.',
+            'Bẫy: khi xảy ra context switch, tiến trình cũ có thể về Ready (nếu bị thu hồi CPU) hoặc Waiting (nếu chờ I/O) — KHÔNG phải lúc nào cũng vào Waiting.',
           ],
           answer: 'I/O xong luôn chuyển Waiting → Ready (không bao giờ Waiting → Running)',
         },
@@ -1464,7 +1474,7 @@ export const GUIDES = {
           steps: [
             'Zombie: Tiến trình CON đã kết thúc (`exit`) nhưng tiến trình CHA vẫn chưa gọi `wait()` để thu dọn trạng thái kết thúc trong bảng tiến trình.',
             'Orphan: Tiến trình CHA đã kết thúc trước khi tiến trình CON kết thúc (tiến trình con được `init`/`systemd` nhận nuôi).',
-            'Lưu ý PCB (Đề giấy Câu 5): Cấu trúc PCB khác nhau giữa các hệ điều hành (Windows, Linux, macOS không dùng chung một cấu trúc PCB giống hệt nhau).',
+            'Lưu ý PCB: cấu trúc PCB khác nhau giữa các hệ điều hành (Windows, Linux, macOS không dùng chung một cấu trúc PCB giống hệt nhau).',
           ],
           answer: 'Zombie = con xong, cha chưa wait() · Orphan = cha xong trước con',
         },
@@ -1477,7 +1487,7 @@ export const GUIDES = {
   },
 
   ipc: {
-    overview: 'Bài mở rộng (chỉ lý thuyết, Lecture-03 & Quiz 5). Đối chiếu nhanh hai mô hình Shared Memory và Message Passing cùng các kênh giao tiếp phổ biến.',
+    overview: 'Bài mở rộng, chỉ có lý thuyết. Đối chiếu nhanh hai mô hình Shared Memory và Message Passing cùng các kênh giao tiếp phổ biến.',
     glossary: [
       { term: 'IPC', desc: 'Inter-Process Communication — các cơ chế giúp tiến trình trao đổi dữ liệu và đồng bộ hoạt động với nhau.' },
       { term: 'Shared Memory', desc: 'Hai tiến trình ánh xạ chung một vùng RAM; tốc độ truyền rất nhanh nhưng lập trình viên phải tự lo đồng bộ.' },
@@ -1508,12 +1518,12 @@ export const GUIDES = {
       {
         id: 'ipc-compare',
         tab: 'Shared Memory vs Message Passing',
-        title: 'Ví dụ 1 · So sánh 2 mô hình IPC cốt lõi (Quiz 5 & Đề giấy Câu 22)',
+        title: 'Ví dụ 1 · So sánh 2 mô hình IPC cốt lõi',
         method: [
           'Dùng bảng đối chiếu 4 tiêu chí để trả lời nhanh mọi câu "Phát biểu nào ĐÚNG/SAI về IPC".',
         ],
         example: {
-          prompt: 'Đề mẫu giữa kỳ Câu 22: "Điều nào SAI về Message-passing IPC?" — đối chiếu từng ý:',
+          prompt: 'Shared Memory và Message Passing khác nhau thế nào ở từng tiêu chí?',
           table: {
             headers: ['Tiêu chí', 'Shared Memory', 'Message Passing'],
             rows: [
@@ -1525,7 +1535,7 @@ export const GUIDES = {
           },
           steps: [
             'Phát biểu "Message passing luôn nhanh hơn Shared memory" là SAI vì Message passing chịu chi phí system call qua nhân cho mỗi thông điệp.',
-            'Nhớ thêm Quiz 5 Câu 2: IPC dùng để truyền dữ liệu, đồng bộ hóa và xử lý miền găng — KHÔNG dùng để quản lý bộ nhớ toàn hệ thống.',
+            'Nhớ thêm: IPC dùng để truyền dữ liệu, đồng bộ hóa và xử lý miền găng — KHÔNG dùng để quản lý bộ nhớ toàn hệ thống.',
           ],
           answer: 'Shared memory nhanh hơn với dữ liệu lớn · Message passing chạy được qua mạng',
         },

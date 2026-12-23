@@ -27,15 +27,15 @@ import {
   generatePracticeExercise,
 } from '../solvers.js';
 
-test('Quiz 6: Amdahl calculations', () => {
+test('Amdahl calculations', () => {
   assert.ok(numericCorrect(solveAmdahl({ serial: 0.25, cores: 2 }).speedup, 1.6, 0.001));
   assert.ok(numericCorrect(solveAmdahl({ serial: 0.2, cores: Infinity }).speedup, 5, 0.001));
   const q9 = solveAmdahl({ serial: 0.05, cores: 20 });
   assert.ok(Math.abs(q9.speedup - 10.2564) < 0.001);
 });
 
-test('Quiz 8: All 18 CPU Scheduling averages match exact course answers', () => {
-  const quiz8 = [
+test('Scheduling table A: all 18 averages match the answer key', () => {
+  const tableA = [
     { id: 'P1', arrival: 0, burst: 7, priority: 3 },
     { id: 'P2', arrival: 1, burst: 4, priority: 2 },
     { id: 'P3', arrival: 2, burst: 8, priority: 4 },
@@ -54,14 +54,14 @@ test('Quiz 8: All 18 CPU Scheduling averages match exact course answers', () => 
     [{ algorithm: 'rr', quantum: 4, rrBoundary: 'requeue-first' }, [16.25, 10.25, 21.125]],
   ];
   for (const [opts, [awt, art, atat]] of expected) {
-    const res = scheduleCPU(quiz8, opts);
+    const res = scheduleCPU(tableA, opts);
     assert.ok(Math.abs(res.averages.waiting - awt) < 1e-6, `${opts.algorithm} AWT`);
     assert.ok(Math.abs(res.averages.response - art) < 1e-6, `${opts.algorithm} ART`);
     assert.ok(Math.abs(res.averages.turnaround - atat) < 1e-6, `${opts.algorithm} ATAT`);
   }
 });
 
-test('Quiz 12 & Deadlocks.pdf: Banker and Wait-for Graph match exact answers', () => {
+test('Banker and Wait-for Graph match exact answers', () => {
   const b4 = solveBanker({ allocation: [[7], [3], [6]], max: [[12], [6], [9]], available: [4] });
   assert.equal(b4.safe, true);
 
@@ -84,17 +84,17 @@ test('Quiz 12 & Deadlocks.pdf: Banker and Wait-for Graph match exact answers', (
   assert.equal(b9.hasDeadlock, true);
   assert.deepEqual(b9.cycleProcesses, ['P1', 'P2', 'P3']);
 
-  const slideBanker = solveBankerRequest({
+  const threeResources = solveBankerRequest({
     allocation: [[0, 1, 0], [2, 0, 0], [3, 0, 2], [2, 1, 1], [0, 0, 2]],
     max: [[7, 5, 3], [3, 2, 2], [9, 0, 2], [2, 2, 2], [4, 3, 3]],
     available: [3, 3, 2],
     processIndex: 1,
     request: [1, 0, 2],
   });
-  assert.equal(slideBanker.granted, true);
+  assert.equal(threeResources.granted, true);
 });
 
-test('Quiz 14 & Main_Memory.pdf: all 17 exercises verified', () => {
+test('Main memory: all 17 exercises verified', () => {
   assert.equal(solveBaseLimit(4000, 1000, 650).physical, 4650);
   assert.equal(solveBaseLimit(12000, 5000, 6000).physical, -1);
   const fit = solveAllocationFit([10, 18, 4, 20, 12], 12);
@@ -122,7 +122,7 @@ test('Quiz 14 & Main_Memory.pdf: all 17 exercises verified', () => {
   assert.equal(solveSegmentation([{ base: 400, limit: 500 }, { base: 1500, limit: 200 }, { base: 2200, limit: 300 }], 2, 100).physical, 2300);
 });
 
-test('Quiz 16 & 17 & Vitural_Memory.pdf: all 14 exercises verified', () => {
+test('Virtual memory: all 14 exercises verified', () => {
   const eat = solveVmEat({
     memAccessNs: 100,
     faultOverheadNs: 2000,
@@ -161,7 +161,7 @@ test('Quiz 16 & 17 & Vitural_Memory.pdf: all 14 exercises verified', () => {
   assert.ok(Math.abs(clock.faultRatePct - 91.6667) < 0.01);
 });
 
-test('File_System.pdf & Lecture 11: Unix permissions, FAT, inode', () => {
+test('File system: Unix permissions, FAT, inode', () => {
   const perm = solveUnixPerm('761');
   assert.equal(perm.symbolic, 'rwxrw---x');
   assert.equal(perm.binary, '111 110 001');
@@ -175,19 +175,19 @@ test('File_System.pdf & Lecture 11: Unix permissions, FAT, inode', () => {
   assert.equal(inode.totalBlocks, 12 + 1024 + 1024 * 1024);
 });
 
-test('Quiz 18 & Storage_System.pdf: Disk scheduling exact answers', () => {
+test('Disk scheduling exact answers', () => {
   const q18 = [90, 10, 70, 130, 35, 160];
   assert.equal(solveDiskScheduling({ requests: q18, head: 50, algorithm: 'fcfs' }).totalMovement, 460);
   assert.equal(solveDiskScheduling({ requests: q18, head: 50, algorithm: 'scan', direction: 'down' }).totalMovement, 210);
   assert.equal(solveDiskScheduling({ requests: q18, head: 50, algorithm: 'c-look', direction: 'up', countWrap: true }).totalMovement, 285);
 
-  const slide = [98, 183, 37, 122, 14, 124, 65, 67];
-  assert.equal(solveDiskScheduling({ requests: slide, head: 53, algorithm: 'fcfs' }).totalMovement, 640);
-  assert.equal(solveDiskScheduling({ requests: slide, head: 53, algorithm: 'sstf' }).totalMovement, 236);
-  assert.equal(solveDiskScheduling({ requests: slide, head: 53, algorithm: 'look', direction: 'down' }).totalMovement, 208);
+  const queueB = [98, 183, 37, 122, 14, 124, 65, 67];
+  assert.equal(solveDiskScheduling({ requests: queueB, head: 53, algorithm: 'fcfs' }).totalMovement, 640);
+  assert.equal(solveDiskScheduling({ requests: queueB, head: 53, algorithm: 'sstf' }).totalMovement, 236);
+  assert.equal(solveDiskScheduling({ requests: queueB, head: 53, algorithm: 'look', direction: 'down' }).totalMovement, 208);
 });
 
-test('Uploaded paper midterm exam: Throughput, Total RT, and requeue-first RR verified', () => {
+test('Three-question clusters: Throughput, Total RT, and requeue-first RR verified', () => {
   const q13 = scheduleCPU([
     { id: 'P1', arrival: 0, burst: 7 },
     { id: 'P2', arrival: 2, burst: 4 },

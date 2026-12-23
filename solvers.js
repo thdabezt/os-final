@@ -72,6 +72,19 @@ export function shuffleOptions(q) {
   return { ...q, options: order.map(i => q.options[i]), answer };
 }
 
+const SCHEDULING_RULES = {
+  fcfs: 'Cùng thời điểm đến thì theo thứ tự trong bảng.',
+  sjf: 'Bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.',
+  srtf: 'Chỉ ngắt khi thời gian còn lại của tiến trình mới nhỏ hơn hẳn; bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.',
+  priority: 'Bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.',
+  'priority-preemptive': 'Chỉ ngắt khi tiến trình mới ưu tiên cao hơn hẳn; bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.',
+  rr: 'Tiến trình vừa hết quantum xếp lại cuối hàng đợi trước tiến trình đến đúng lúc đó (requeue-first); cùng thời điểm đến thì theo thứ tự trong bảng.',
+};
+
+export function schedulingRule(algorithm) {
+  return SCHEDULING_RULES[algorithm];
+}
+
 export function seededRng(seed) {
   let state = 2166136261;
   for (const ch of String(seed)) state = Math.imul(state ^ ch.codePointAt(0), 16777619) >>> 0;
@@ -741,7 +754,6 @@ export function generatePracticeExercise(topicId, seed) {
         `Speedup(${cores}) = 1 / (${serial} + ${sol.parallel}/${cores}) = ${formatNumber(sol.speedup, 3)} ≈ ${sol.speedup.toFixed(2)}.`,
         `Giới hạn N → ∞: 1 / S = 1 / ${serial} = ${formatNumber(sol.limit, 2)}.`,
       ],
-      source: { label: 'Bài sinh theo Multi_Threading.pdf', page: 2 },
     };
   }
 
@@ -764,8 +776,8 @@ export function generatePracticeExercise(topicId, seed) {
       id: `gen-sched-${seed}`,
       topic: 'scheduling',
       origin: 'generated',
-      title: `${labels[algo]}${algo === 'rr' ? ` (q = ${quantum})` : ''} · ${count} tiến trình (form cụm 3 câu)`,
-      prompt: `Cho bảng ${count} tiến trình dưới đây (số ưu tiên nhỏ hơn là ưu tiên cao hơn; bỏ qua context switch${algo === 'rr' ? `; RR quy ước requeue-first như đáp án Quiz 8` : ''}). Lưu ý câu thứ hai hỏi TỔNG thời gian phản hồi (không chia cho ${count}).`,
+      title: `${labels[algo]}${algo === 'rr' ? ` (q = ${quantum})` : ''} · ${count} tiến trình (cụm 3 câu)`,
+      prompt: `Cho bảng ${count} tiến trình dưới đây (số ưu tiên nhỏ hơn là ưu tiên cao hơn; bỏ qua context switch). Lập lịch bằng ${labels[algo]}${algo === 'rr' ? ` với quantum = ${quantum}` : ''}. ${schedulingRule(algo)} Lưu ý câu thứ hai hỏi TỔNG thời gian phản hồi (không chia cho ${count}).`,
       table: {
         headers: ['Tiến trình', 'Arrival (AT)', 'Burst (BT)', 'Priority'],
         rows: processes.map(p => [p.id, p.arrival, p.burst, p.priority]),
@@ -781,7 +793,6 @@ export function generatePracticeExercise(topicId, seed) {
         ...res.metrics.map(m => `${m.id}: CT=${m.completion}, TAT=${m.turnaround}, WT=${m.waiting}, RT=${m.response}.`),
         `AWT = ${formatNumber(res.averages.waiting, 3)} | Tổng RT = ${res.totals.response} (ART = ${formatNumber(res.averages.response, 3)}) | ATAT = ${formatNumber(res.averages.turnaround, 3)} | Throughput = ${formatNumber(res.throughput, 4)}.`,
       ],
-      source: { label: 'Bài sinh theo đề giấy & CPU_Scheduling.pdf', page: 2 },
     };
   }
 
@@ -820,7 +831,6 @@ export function generatePracticeExercise(topicId, seed) {
         ...sol.trace.map(t => t.text),
         sol.safe ? `Kết luận: An toàn, ví dụ thứ tự <${sol.sequence.join(', ')}>.` : `Kết luận: Không an toàn vì không còn tiến trình nào có Need ≤ Work (${sol.unfinished.join(', ')} bị kẹt).`,
       ],
-      source: { label: 'Bài sinh theo Deadlocks.pdf', page: 3 },
     };
   }
 
@@ -855,7 +865,6 @@ export function generatePracticeExercise(topicId, seed) {
           `Tra bảng trang: page ${sol.page} → frame ${sol.frame}.`,
           `Địa chỉ vật lý = frame × page_size + d = ${sol.frame} × ${pageSize} + ${sol.offset} = ${sol.physical}.`,
         ],
-        source: { label: 'Bài sinh theo Main_Memory.pdf', page: 14 },
       };
     }
     if (mode === 1) {
@@ -868,13 +877,12 @@ export function generatePracticeExercise(topicId, seed) {
         topic: 'main-memory',
         origin: 'generated',
         title: `TLB EAT · α = ${Math.round(alpha * 100)}%`,
-        prompt: `Hệ thống phân trang dùng TLB có thời gian truy cập RAM n = ${mem} ns, thời gian tra TLB ε = ${tlb} ns, tỷ lệ hit ratio α = ${Math.round(alpha * 100)}%. Tính thời gian truy cập bộ nhớ hiệu dụng EAT (ns).`,
+        prompt: `Hệ thống phân trang dùng TLB có thời gian truy cập RAM n = ${mem} ns, thời gian tra TLB ε = ${tlb} ns, bảng trang nằm trong RAM, tỷ lệ hit ratio α = ${Math.round(alpha * 100)}%. Tính thời gian truy cập bộ nhớ hiệu dụng EAT (ns).`,
         fields: [{ key: 'eat', label: 'EAT (ns)', answer: Number(sol.eat.toFixed(2)), type: 'number', tol: 0.02 }],
         steps: [
           `EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn.`,
           `EAT = ${alpha}×(${mem}+${tlb}) + ${(1 - alpha).toFixed(2)}×(${2 * mem}+${tlb}) = ${formatNumber(sol.eat, 2)} ns.`,
         ],
-        source: { label: 'Bài sinh theo Main_Memory.pdf', page: 16 },
       };
     }
     const holes = [8 + rand(12), 16 + rand(16), 6 + rand(8), 24 + rand(16), 12 + rand(10)];
@@ -897,7 +905,6 @@ export function generatePracticeExercise(topicId, seed) {
         `Best-fit (nhỏ nhất nhưng ≥ ${req}): ${sol.bestFit.size} KB.`,
         `Worst-fit (lớn nhất): ${sol.worstFit.size} KB.`,
       ],
-      source: { label: 'Bài sinh theo Main_Memory.pdf', page: 9 },
     };
   }
 
@@ -905,6 +912,10 @@ export function generatePracticeExercise(topicId, seed) {
     const algos = ['fifo', 'lru', 'optimal', 'second-chance'];
     const labels = { fifo: 'FIFO', lru: 'LRU', optimal: 'Optimal', 'second-chance': 'Second-Chance (Clock)' };
     const algo = algos[rand(algos.length)];
+    const pageRules = {
+      optimal: ' (nhiều trang không dùng lại nữa thì thay trang ở frame số nhỏ nhất)',
+      'second-chance': ' (trang vừa nạp hoặc hit đặt R = 1; hit thì con trỏ đứng yên, nạp xong con trỏ sang frame kế tiếp)',
+    };
     const frames = 3 + rand(2);
     const refs = Array.from({ length: 12 }, () => 1 + rand(6));
     const sol = solvePageReplacement(refs, frames, algo);
@@ -913,7 +924,7 @@ export function generatePracticeExercise(topicId, seed) {
       topic: 'virtual-memory',
       origin: 'generated',
       title: `Thay thế trang ${labels[algo]} · ${frames} frame`,
-      prompt: `Tiến trình được cấp ${frames} frame (ban đầu rỗng) với chuỗi tham chiếu 12 trang: ${refs.join(', ')}. Sử dụng thuật toán ${labels[algo]} theo quy ước bài giảng, tính số page fault và số page hit.`,
+      prompt: `Tiến trình được cấp ${frames} frame (ban đầu rỗng) với chuỗi tham chiếu 12 trang: ${refs.join(', ')}. Sử dụng thuật toán ${labels[algo]}${pageRules[algo] ?? ''}, tính số page fault và số page hit.`,
       fields: [
         { key: 'faults', label: 'Số page fault', answer: sol.faults, type: 'number', tol: 0.001 },
         { key: 'hits', label: 'Số page hit', answer: sol.hits, type: 'number', tol: 0.001 },
@@ -923,7 +934,6 @@ export function generatePracticeExercise(topicId, seed) {
         `Tổng số tham chiếu = ${refs.length}. Khung trang rỗng nạp ban đầu đều tính là page fault.`,
         `Kết quả: ${sol.faults} page fault, ${sol.hits} page hit, ${sol.replacements} lần thay thế thực sự (${sol.faultRatePct.toFixed(2)}% fault).`,
       ],
-      source: { label: 'Bài sinh theo Vitural_Memory.pdf', page: 9 },
     };
   }
 
@@ -945,7 +955,6 @@ export function generatePracticeExercise(topicId, seed) {
       ],
       visual: { kind: 'unix-perm', data: sol },
       steps: sol.roles.map(r => `${r.role}: ${r.octal} = ${r.binary}₂ ⇒ ${r.symbolic} (r=${r.read ? 4 : 0}, w=${r.write ? 2 : 0}, x=${r.exec ? 1 : 0}).`),
-      source: { label: 'Bài sinh theo File_System.pdf', page: 2 },
     };
   }
 
@@ -966,13 +975,12 @@ export function generatePracticeExercise(topicId, seed) {
     topic: 'storage-system',
     origin: 'generated',
     title: `Lập lịch đĩa ${labels[algo]} · head = ${head}`,
-    prompt: `Đĩa cứng có 200 cylinder (0–199). Đầu đọc đang ở cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` và di chuyển theo chiều ${dir === 'up' ? 'tăng' : 'giảm'}` : ''}. Hàng đợi yêu cầu: ${requests.join(', ')}. Dùng thuật toán ${labels[algo]}, tính tổng quãng đường di chuyển của đầu đọc${['c-scan', 'c-look'].includes(algo) ? ' (bao gồm đoạn di chuyển vòng như Quiz 18)' : ''}.`,
+    prompt: `Đĩa cứng có 200 cylinder (0–199). Đầu đọc đang ở cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` và di chuyển theo chiều ${dir === 'up' ? 'tăng' : 'giảm'}` : ''}. Hàng đợi yêu cầu: ${requests.join(', ')}. Dùng thuật toán ${labels[algo]}, tính tổng quãng đường di chuyển của đầu đọc${['c-scan', 'c-look'].includes(algo) ? ' (tính cả đoạn di chuyển vòng)' : ''}${['scan', 'c-scan'].includes(algo) ? '. Đầu đọc đi hết tới biên đĩa' : ''}.`,
     fields: [{ key: 'move', label: 'Tổng quãng đường (cylinder)', answer: sol.totalMovement, type: 'number', tol: 0.001 }],
     visual: { kind: 'disk', data: { ...sol, algorithm: labels[algo], direction: dir } },
     steps: [
       `Thứ tự phục vụ: ${sol.order.join(' → ')}.`,
       `Các đoạn di chuyển: ${sol.segments.map(s => `|${s.to}−${s.from}|=${s.distance}`).join(' + ')} = ${sol.totalMovement} cylinder.`,
     ],
-    source: { label: 'Bài sinh theo Storage_System.pdf & Quiz 18', page: 2 },
   };
 }
