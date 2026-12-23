@@ -9,6 +9,7 @@ import {
   solveBanker,
   solveBankerRequest,
   solveWaitForGraph,
+  findRagCycle,
   solveBaseLimit,
   solveAllocationFit,
   solveMFT,
@@ -26,6 +27,7 @@ import {
   solveDiskScheduling,
   generatePracticeExercise,
 } from '../solvers.js';
+import { QUESTIONS, RAG_GRAPHS } from '../data/questions.js';
 
 test('Amdahl calculations', () => {
   assert.ok(numericCorrect(solveAmdahl({ serial: 0.25, cores: 2 }).speedup, 1.6, 0.001));
@@ -92,6 +94,26 @@ test('Banker and Wait-for Graph match exact answers', () => {
     request: [1, 0, 2],
   });
   assert.equal(threeResources.granted, true);
+});
+
+test('Drawn RAGs match the questions: cycle, held instances, verdict', () => {
+  const cycles = {
+    a: ['P1', 'R2', 'P2', 'R1'],
+    b: ['P1', 'R2', 'P2', 'R3', 'P3', 'R1'],
+    c: ['P1', 'R3', 'P2', 'R1', 'P3', 'R2'],
+  };
+  const questionIds = { a: 'dl-q12-1', b: 'dl-q12-2', c: 'dl-q12-3' };
+  for (const [id, graph] of Object.entries(RAG_GRAPHS)) {
+    assert.deepEqual(findRagCycle(graph), cycles[id], id);
+    const question = QUESTIONS.find(q => q.id === questionIds[id]);
+    assert.equal(question.visual.data[0], graph, id);
+    assert.ok(question.options[question.answer].startsWith(graph.result), id);
+    for (const [r, n] of Object.entries(graph.instances)) {
+      assert.ok(graph.holds.filter(([, held]) => held === r).length <= n, `${id} ${r}`);
+    }
+    for (const node of [...graph.holds, ...graph.requests].flat()) assert.ok(graph.at[node], `${id} ${node}`);
+  }
+  assert.deepEqual(findRagCycle({ holds: [['P1', 'R1']], requests: [['P2', 'R1']] }), []);
 });
 
 test('Main memory: all 17 exercises verified', () => {

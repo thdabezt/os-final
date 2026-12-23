@@ -367,6 +367,24 @@ export function solveWaitForGraph({ holds, requests }) {
   };
 }
 
+export function findRagCycle({ holds, requests }) {
+  const edges = [...requests, ...holds.map(([p, r]) => [r, p])];
+  const walk = path => {
+    for (const [from, to] of edges) {
+      if (from !== path.at(-1)) continue;
+      if (to === path[0]) return path;
+      const found = path.includes(to) ? null : walk([...path, to]);
+      if (found) return found;
+    }
+    return null;
+  };
+  for (const [p] of requests) {
+    const found = walk([p]);
+    if (found) return found;
+  }
+  return [];
+}
+
 export function solveBaseLimit(base, limit, logical) {
   const valid = logical >= 0 && logical < limit;
   const physical = valid ? base + logical : -1;

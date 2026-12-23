@@ -1,3 +1,5 @@
+import { solveWaitForGraph } from '../solvers.js';
+
 const single = (id, topic, prompt, options, answer, explanation, extra = {}) => ({
   id, topic, kind: 'single', prompt, options, answer, explanation, ...extra,
 });
@@ -15,6 +17,30 @@ const SCHED_ALGOS = [
   'f. Multi-level queue scheduling',
   'g. Multi-level feedback queue scheduling',
 ];
+
+export const RAG_GRAPHS = {
+  a: {
+    result: 'Có thể',
+    instances: { R1: 1, R2: 2 },
+    holds: [['P1', 'R1'], ['P2', 'R2'], ['P3', 'R2']],
+    requests: [['P1', 'R2'], ['P2', 'R1']],
+    at: { P1: [40, 100], R2: [130, 40], P2: [220, 110], R1: [130, 160], P3: [230, 36] },
+  },
+  b: {
+    result: 'Chắc chắn',
+    instances: { R1: 1, R2: 1, R3: 1 },
+    holds: [['P1', 'R1'], ['P2', 'R2'], ['P3', 'R3']],
+    requests: [['P1', 'R2'], ['P2', 'R3'], ['P3', 'R1']],
+    at: { P1: [80, 40], R2: [180, 40], P2: [225, 100], R3: [180, 160], P3: [80, 160], R1: [35, 100] },
+  },
+  c: {
+    result: 'Không thể',
+    instances: { R1: 1, R2: 2, R3: 1 },
+    holds: [['P1', 'R2'], ['P2', 'R3'], ['P3', 'R1']],
+    requests: [['P1', 'R3'], ['P2', 'R1'], ['P3', 'R2']],
+    at: { P1: [80, 40], R3: [180, 40], P2: [225, 100], R1: [180, 160], P3: [80, 160], R2: [35, 100] },
+  },
+};
 
 export const QUESTIONS = [
   // ================= 01. CPU SCHEDULING (CORE) =================
@@ -135,19 +161,28 @@ export const QUESTIONS = [
   single('dl-q12-1', 'deadlocks',
     'Chỉ áp dụng quy tắc chu trình trong đồ thị cấp phát tài nguyên (RAG), tài nguyên không bị trưng dụng. R1 có 1 thể hiện, R2 có 2 thể hiện. P1 giữ R1, yêu cầu 1 R2; P2 giữ 1 R2, yêu cầu R1; P3 giữ 1 R2, không yêu cầu thêm gì. Có thể xảy ra deadlock không?',
     ['Có thể', 'Chắc chắn có deadlock', 'Không thể xảy ra deadlock'], 0,
-    'Đồ thị có chu trình P1 → R2 → P2 → R1 → P1, nhưng R2 có 2 thể hiện (đa thể hiện). Chỉ xét quy tắc chu trình RAG thì kết luận là "Có thể" (cần kiểm tra thêm tiến trình P3 có trả R2 hay không).'),
+    'Đồ thị có chu trình P1 → R2 → P2 → R1 → P1, nhưng R2 có 2 thể hiện (đa thể hiện). Chỉ xét quy tắc chu trình RAG thì kết luận là "Có thể" (cần kiểm tra thêm tiến trình P3 có trả R2 hay không).', { visual: { kind: 'rag', data: [RAG_GRAPHS.a] } }),
   single('dl-q12-2', 'deadlocks',
     'Chỉ áp dụng quy tắc chu trình trong đồ thị cấp phát tài nguyên (RAG), tài nguyên không bị trưng dụng. R1, R2, R3 mỗi loại có 1 thể hiện. P1 giữ R1 yêu cầu R2; P2 giữ R2 yêu cầu R3; P3 giữ R3 yêu cầu R1. Có thể xảy ra deadlock không?',
     ['Có thể', 'Chắc chắn xảy ra deadlock', 'Không thể xảy ra deadlock'], 1,
-    'Có chu trình P1→R2→P2→R3→P3→R1→P1 và MỌI loại tài nguyên chỉ có đúng 1 thể hiện ⇒ chu trình là điều kiện cần và đủ ⇒ Chắc chắn xảy ra deadlock.'),
+    'Có chu trình P1→R2→P2→R3→P3→R1→P1 và MỌI loại tài nguyên chỉ có đúng 1 thể hiện ⇒ chu trình là điều kiện cần và đủ ⇒ Chắc chắn xảy ra deadlock.', { visual: { kind: 'rag', data: [RAG_GRAPHS.b] } }),
   single('dl-q12-3', 'deadlocks',
     'Phân tích đầy đủ trạng thái cấp phát, tài nguyên không bị trưng dụng. R1 có 1 thể hiện, R2 có 2 thể hiện, R3 có 1 thể hiện. P1 giữ 1 R2, yêu cầu R3; P2 giữ R3, yêu cầu R1; P3 giữ R1, yêu cầu 1 R2. Có thể xảy ra deadlock không?',
     ['Có thể', 'Chắc chắn xảy ra deadlock', 'Không thể xảy ra deadlock'], 2,
-    'R2 có 2 thể hiện nhưng mới chỉ P1 giữ 1 thể hiện ⇒ vẫn còn 1 thể hiện R2 rỗi! Hệ thống cấp ngay R2 rỗi cho P3 → P3 hoàn thành và trả R1 → P2 nhận R1 hoàn thành trả R3 → P1 hoàn thành ⇒ Không thể xảy ra deadlock.'),
+    'R2 có 2 thể hiện nhưng mới chỉ P1 giữ 1 thể hiện ⇒ vẫn còn 1 thể hiện R2 rỗi! Hệ thống cấp ngay R2 rỗi cho P3 → P3 hoàn thành và trả R1 → P2 nhận R1 hoàn thành trả R3 → P1 hoàn thành ⇒ Không thể xảy ra deadlock.', { visual: { kind: 'rag', data: [RAG_GRAPHS.c] } }),
   multi('dl-q12-10', 'deadlocks',
     'Với 4 tài nguyên đơn thể hiện R1..R4 — P1 giữ R1 yêu cầu R2; P2 giữ R2 yêu cầu R3; P3 giữ R3 yêu cầu R1; P4 giữ R4 yêu cầu R2. Những tiến trình nào tham gia chu trình deadlock?',
     ['P1', 'P2', 'P3', 'P4', 'Không tiến trình nào'], [0, 1, 2],
-    'Wait-for Graph có các cạnh P1→P2→P3→P1 và P4→P2. P4 bị chặn do chờ P2 nhưng KHÔNG nằm trên chu trình khép kín; các tiến trình tham gia chu trình là P1, P2, P3.', { fixedOrder: true }),
+    'Wait-for Graph có các cạnh P1→P2→P3→P1 và P4→P2. P4 bị chặn do chờ P2 nhưng KHÔNG nằm trên chu trình khép kín; các tiến trình tham gia chu trình là P1, P2, P3.', {
+      fixedOrder: true,
+      visual: {
+        kind: 'wait-for',
+        data: solveWaitForGraph({
+          holds: { P1: ['R1'], P2: ['R2'], P3: ['R3'], P4: ['R4'] },
+          requests: { P1: ['R2'], P2: ['R3'], P3: ['R1'], P4: ['R2'] },
+        }),
+      },
+    }),
   multi('dl-05', 'deadlocks',
     'Chọn TẤT CẢ 4 điều kiện Coffman phải đồng thời xảy ra để bế tắc (deadlock) xuất hiện.',
     ['Loại trừ lẫn nhau (Mutual exclusion)', 'Giữ và chờ (Hold and wait)', 'Không trưng dụng (No preemption)', 'Chờ vòng (Circular wait)', 'Lập lịch có ngắt (Preemption)'], [0, 1, 2, 3],

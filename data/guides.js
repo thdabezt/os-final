@@ -9,6 +9,7 @@ import {
   solveDiskScheduling,
   formatNumber,
 } from '../solvers.js';
+import { RAG_GRAPHS } from './questions.js';
 
 const exFcfs = scheduleCPU([
   { id: 'P1', arrival: 0, burst: 21 },
@@ -444,6 +445,7 @@ export const GUIDES = {
         tab: 'Đồ thị RAG',
         title: 'Dạng 1 · Phân tích chu trình RAG',
         method: [
+          'Cách vẽ: mỗi tiến trình là 1 hình tròn, mỗi tài nguyên là 1 ô vuông có số chấm bằng số thể hiện. "P giữ R" vẽ mũi tên từ 1 chấm trong ô R tới P. "P yêu cầu R" vẽ mũi tên từ P tới cạnh ô R. Đi theo chiều mũi tên mà quay về được điểm xuất phát thì có chu trình.',
           'Đọc kỹ câu hỏi yêu cầu "Chỉ áp dụng quy tắc chu trình trong RAG" hay "Phân tích đầy đủ trạng thái cấp phát".',
           'Quy tắc chu trình RAG: Không chu trình ⇒ Không thể deadlock. Có chu trình + mọi tài nguyên đều 1 thể hiện ⇒ Chắc chắn deadlock. Có chu trình + có tài nguyên nhiều thể hiện ⇒ Có thể deadlock.',
           'Phân tích đầy đủ trạng thái: đếm số thể hiện RỖI của từng loại tài nguyên! Nếu còn thể hiện rỗi thỏa mãn 1 tiến trình trong chu trình, tiến trình đó xong sẽ giải phóng tài nguyên và phá vỡ vòng chờ ⇒ Không thể deadlock.',
@@ -459,10 +461,12 @@ export const GUIDES = {
             ],
           },
           steps: [
+            'Vẽ (a), mỗi cụm trong đề là 1 mũi tên: P1 giữ R1 là R1 → P1; P1 xin R2 là P1 → R2; P2 giữ R2 là R2 → P2; P2 xin R1 là P2 → R1; P3 giữ R2 là R2 → P3. Đi từ P1: P1 → R2 → P2 → R1 → P1, có chu trình. P3 không có mũi tên đi ra nên nằm ngoài chu trình.',
             'Ở (a): chỉ nhìn quy tắc chu trình RAG thì đa thể hiện chỉ kết luận "Có thể" (dù nếu xét thêm P3 không xin gì thì P3 sẽ trả R2).',
             'Ở (c): tổng R2 bị giữ chỉ có 1 (ở P1) trong khi R2 có 2 thể hiện ⇒ còn 1 R2 rỗi ⇒ cấp cho P3 hoàn thành và phá sạch chu trình ⇒ Không thể deadlock.',
           ],
           answer: '(a) Có thể · (b) Chắc chắn · (c) Không thể',
+          visual: { kind: 'rag', data: Object.entries(RAG_GRAPHS).map(([id, graph]) => ({ label: `(${id})`, ...graph })) },
         },
       },
       {

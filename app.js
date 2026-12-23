@@ -2,7 +2,7 @@ import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS } from './data/topics.js';
 import { GUIDES } from './data/guides.js';
 import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
 import { EXERCISES } from './data/exercises.js';
-import { bi, numericCorrect, textCorrect, formatNumber, generatePracticeExercise, shuffle, shuffleOptions } from './solvers.js';
+import { bi, findRagCycle, numericCorrect, textCorrect, formatNumber, generatePracticeExercise, shuffle, shuffleOptions } from './solvers.js';
 
 const QUESTIONS = QUESTION_BANK.map(shuffleOptions);
 
@@ -250,6 +250,48 @@ function renderOriginTag(origin) {
   return origin === 'generated' ? `<span class="tag tag-core">${L('Bài sinh mới', 'New problem')}</span>` : '';
 }
 
+const ARROW_DEFS = `<defs>
+  <marker id="arr-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--err)"/></marker>
+  <marker id="arr-mut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)"/></marker>
+</defs>`;
+
+function renderRagGraph({ label, result, instances, holds, requests, at }) {
+  const cycle = findRagCycle({ holds, requests });
+  const used = {};
+  const dotX = (r, i) => at[r][0] + (i - (instances[r] - 1) / 2) * 16;
+  const arrow = (from, to, [x1, y1], [x2, y2], startGap, endGap) => {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const ux = (x2 - x1) / len;
+    const uy = (y2 - y1) / len;
+    const gap = endGap(ux, uy) + 3;
+    const red = cycle.some((node, i) => node === from && cycle[(i + 1) % cycle.length] === to);
+    return `<line x1="${(x1 + ux * startGap).toFixed(1)}" y1="${(y1 + uy * startGap).toFixed(1)}" x2="${(x2 - ux * gap).toFixed(1)}" y2="${(y2 - uy * gap).toFixed(1)}" stroke="var(${red ? '--err' : '--muted'})" stroke-width="${red ? 2 : 1.4}" marker-end="url(#${red ? 'arr-err' : 'arr-mut'})"/>`;
+  };
+  const boxGap = (ux, uy) => Math.min(20 / Math.abs(ux), 15 / Math.abs(uy));
+  const arrows = [
+    ...requests.map(([p, r]) => arrow(p, r, at[p], at[r], 18, boxGap)),
+    ...holds.map(([p, r]) => {
+      used[r] = (used[r] ?? 0) + 1;
+      return arrow(r, p, [dotX(r, used[r] - 1), at[r][1]], at[p], 0, () => 18);
+    }),
+  ].join('');
+  const text = (x, y, name) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="var(--ink)">${name}</text>`;
+  const nodes = Object.entries(at).map(([name, [x, y]]) => {
+    if (!instances[name]) return `<circle cx="${x}" cy="${y}" r="18" fill="var(--card)" stroke="var(--ink-2)" stroke-width="1.6"/>${text(x, y + 4, name)}`;
+    return `<rect x="${x - 20}" y="${y - 15}" width="40" height="30" rx="4" fill="var(--card)" stroke="var(--ink-2)" stroke-width="1.6"/>${text(x, y > 100 ? y + 30 : y - 21, name)}`;
+  }).join('');
+  const dots = Object.entries(instances).flatMap(([r, n]) => Array.from({ length: n }, (_, i) =>
+    `<circle cx="${dotX(r, i)}" cy="${at[r][1]}" r="4" fill="var(${i < (used[r] ?? 0) ? '--ink' : '--card'})" stroke="var(--ink)" stroke-width="1.4"/>`)).join('');
+  const caption = `${label ? `${label} ` : ''}${[...cycle, cycle[0]].join(' → ')} · ${esc(result)}`;
+  return `<figure class="rag-graph">
+    <svg viewBox="0 0 260 200" role="img" aria-label="${caption}">
+      ${ARROW_DEFS}
+      ${nodes}${arrows}${dots}
+    </svg>
+    <figcaption>${caption}</figcaption>
+  </figure>`;
+}
+
 function renderVisual(visual) {
   if (!visual) return '';
   const { kind, data } = visual;
@@ -347,12 +389,17 @@ function renderVisual(visual) {
     return `<div class="diagram-box">
       <div class="diagram-title">${L('Đồ thị chờ (Wait-for Graph) · Chu trình deadlock:', 'Wait-for graph · Deadlock cycle:')} ${data.cycleProcesses.join(', ') || L('Không có', 'None')}</div>
       <svg viewBox="0 0 400 192" width="100%" style="max-width:420px;display:block">
-        <defs>
-          <marker id="arr-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--err)"/></marker>
-          <marker id="arr-mut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)"/></marker>
-        </defs>
+        ${ARROW_DEFS}
         ${edgesSvg}${nodesSvg}
       </svg>
+    </div>`;
+  }
+
+  if (kind === 'rag') {
+    return `<div class="diagram-box">
+      <div class="diagram-title">${L('Đồ thị cấp phát tài nguyên (RAG)', 'Resource allocation graph (RAG)')}</div>
+      <div class="rag-graphs">${data.map(renderRagGraph).join('')}</div>
+      <p class="rag-legend">${L('Ô vuông là tài nguyên, mỗi chấm là 1 thể hiện (chấm rỗng: chưa ai giữ). R → P: P đang giữ R. P → R: P đang yêu cầu R. Mũi tên đỏ: chu trình.', 'A box is a resource and each dot is 1 instance (hollow dot: held by nobody). R → P: P holds R. P → R: P requests R. Red arrows: the cycle.')}</p>
     </div>`;
   }
 
@@ -729,6 +776,7 @@ function renderTopic() {
           ${checked ? `<div class="feedback ${ok ? 'ok' : 'err'}">
             <div class="feedback-title">${ok ? L('Chính xác', 'Correct') : L(`Chưa chính xác · Đáp án đúng: ${answerLabels}`, `Not correct · Right answer: ${answerLabels}`)}</div>
             <div class="feedback-body">${rich(q.explanation)}</div>
+            ${renderVisual(q.visual)}
           </div>` : ''}
         </section>
 
@@ -1063,6 +1111,7 @@ function renderMock() {
       ${m.finished ? `<div class="feedback ${ok ? 'ok' : 'err'}">
         <div class="feedback-title">${ok ? L('Chính xác', 'Correct') : L('Chưa chính xác', 'Not correct')}</div>
         <div class="feedback-body">${rich(q.explanation)}</div>
+        ${renderVisual(q.visual)}
       </div>` : ''}
     `;
   } else {
@@ -1203,6 +1252,7 @@ function renderReview() {
         <div style="font-weight:500">${rich(q.prompt)}</div>
         <div style="font-size:13px;color:var(--ok)">${L('Đáp án đúng', 'Right answer')}: ${html(ans)}</div>
         <div style="font-size:13px;color:var(--ink-2)">${rich(q.explanation)}</div>
+        ${renderVisual(q.visual)}
         <div style="display:flex;gap:12px;margin-top:4px">
           <button type="button" class="btn btn-secondary" data-action="open-q-in-topic" data-topic="${q.topic}" data-qid="${q.id}">${L('Luyện lại trong bài', 'Practise again')}</button>
           <button type="button" class="btn btn-ghost" data-action="toggle-bookmark" data-qid="${q.id}">${state.bookmarks.includes(q.id) ? L('Bỏ đánh dấu', 'Remove bookmark') : L('Đánh dấu', 'Bookmark')}</button>

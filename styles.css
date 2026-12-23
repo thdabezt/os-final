@@ -929,6 +929,12 @@ tbody tr.row-warn { background: var(--warn-bg); }
 }
 .diagram-title { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 12px; }
 
+.rag-graphs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 16px; }
+.rag-graph { margin: 0; max-width: 340px; }
+.rag-graph svg { display: block; width: 100%; }
+.rag-graph figcaption { margin-top: 8px; font-size: 13px; color: var(--ink); }
+.rag-legend { margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+
 .gantt-track { display: flex; overflow-x: auto; padding: 0 18px 22px 4px; }
 .gantt-seg {
   position: relative;
