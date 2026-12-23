@@ -5,6 +5,7 @@ import { TOPICS, TOPIC_MAP } from '../data/topics.js';
 import { GUIDES } from '../data/guides.js';
 import { QUESTIONS } from '../data/questions.js';
 import { EXERCISES } from '../data/exercises.js';
+import { EN } from '../data/en.js';
 import { numericCorrect, textCorrect, shuffleOptions, generatePracticeExercise } from '../solvers.js';
 
 test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)', () => {
@@ -109,20 +110,23 @@ test('Scheduling table B: all 5 algorithms, RR graded requeue-first', () => {
 });
 
 test('Option length does not give the answer away', () => {
-  const singles = QUESTIONS.filter(q => q.kind === 'single' && q.options.length > 2);
   const originalWording = ['th-q6-2', 'st-q18-4', 'sync-q11-2', 'intro-q1-1'];
-  let longest = 0;
-  for (const q of singles) {
-    const right = q.options[q.answer].length;
-    const wrong = Math.max(...q.options.filter((_, i) => i !== q.answer).map(o => o.length));
-    assert.ok(originalWording.includes(q.id) || right <= Math.max(wrong * 1.1, wrong + 3), `right option of ${q.id} stands out: ${right} vs ${wrong}`);
-    if (right > wrong) longest += 1;
-  }
-  assert.ok(longest <= singles.length / 3, `right option is the longest in ${longest} of ${singles.length}`);
-  for (const q of QUESTIONS.filter(x => x.kind === 'multi' && x.answer.length < x.options.length)) {
-    const right = Math.min(...q.answer.map(i => q.options[i].length));
-    const wrong = Math.max(...q.options.filter((_, i) => !q.answer.includes(i)).map(o => o.length));
-    assert.ok(right <= wrong, `every right option of ${q.id} is longer than every wrong one`);
+  const english = QUESTIONS.map(q => ({ ...q, options: q.options.map(o => EN[o] ?? o) }));
+  for (const bank of [QUESTIONS, english]) {
+    const singles = bank.filter(q => q.kind === 'single' && q.options.length > 2);
+    let longest = 0;
+    for (const q of singles) {
+      const right = q.options[q.answer].length;
+      const wrong = Math.max(...q.options.filter((_, i) => i !== q.answer).map(o => o.length));
+      assert.ok(originalWording.includes(q.id) || right <= Math.max(wrong * 1.1, wrong + 3), `right option of ${q.id} stands out: ${right} vs ${wrong}`);
+      if (right > wrong) longest += 1;
+    }
+    assert.ok(longest <= singles.length / 3, `right option is the longest in ${longest} of ${singles.length}`);
+    for (const q of bank.filter(x => x.kind === 'multi' && x.answer.length < x.options.length)) {
+      const right = Math.min(...q.answer.map(i => q.options[i].length));
+      const wrong = Math.max(...q.options.filter((_, i) => !q.answer.includes(i)).map(o => o.length));
+      assert.ok(right <= wrong, `every right option of ${q.id} is longer than every wrong one`);
+    }
   }
 });
 
@@ -134,16 +138,44 @@ test('Site text stands on its own, without pointing at course files', async () =
     guides: JSON.stringify(GUIDES),
     questions: JSON.stringify(noIds(QUESTIONS)),
     exercises: JSON.stringify(noIds(EXERCISES)),
+    english: JSON.stringify(Object.values(EN)),
     generated: JSON.stringify(noIds(generated)),
     app: await readFile(new URL('../app.js', import.meta.url), 'utf8'),
     html: await readFile(new URL('../index.html', import.meta.url), 'utf8'),
   };
-  const courseOnly = /(?<![\p{L}\d])(?:quiz|slides?|lecture|bài giảng|môn học|giữa kỳ|đề mẫu|đề giấy|của cô|giảng viên)(?!\p{L})|\.pdf/iu;
+  const courseOnly = /(?<![\p{L}\d])(?:quiz|slides?|lecture|midterm|bài giảng|môn học|giữa kỳ|đề mẫu|đề giấy|của cô|giảng viên)(?!\p{L})|\.pdf/iu;
   for (const [name, text] of Object.entries(texts)) {
     const hit = text.match(courseOnly);
     assert.equal(hit && text.slice(Math.max(0, hit.index - 40), hit.index + 40), null, name);
   }
   assert.equal(/undefined|NaN/.test(texts.exercises + texts.generated), false, 'no missing values in exercise text');
+});
+
+test('Every text has an English version with the same numbers', () => {
+  const vietnamese = /[àáâãèéêìíòóôõùúýăđĩũơưÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯ\u1ea0-\u1ef9]/;
+  const digits = text => (text.replace(/(?<=\d)[.,](?=\d)/g, '').match(/\d+/g) ?? []).filter(n => n.length > 1).sort();
+  const skip = new Set(['id', 'topic', 'kind', 'key', 'type', 'viName', 'accepted', 'resourceIds']);
+  const check = (value, where) => {
+    if (typeof value === 'string') {
+      if (!vietnamese.test(value) && !(value in EN)) return;
+      assert.ok(EN[value], `no English for ${where}: ${value}`);
+      value = { vi: value, en: EN[value] };
+    }
+    if (Array.isArray(value)) value.forEach(v => check(v, where));
+    else if (value?.vi !== undefined) {
+      assert.equal(vietnamese.test(value.en), false, `Vietnamese left in ${where}: ${value.en}`);
+      assert.deepEqual(digits(value.en), digits(value.vi), `numbers differ in ${where}: ${value.vi}`);
+    } else if (value && typeof value === 'object') {
+      for (const [k, v] of Object.entries(value)) if (!skip.has(k)) check(v, `${where}.${k}`);
+    }
+  };
+  check(TOPICS, 'topics');
+  check(GUIDES, 'guides');
+  check(QUESTIONS, 'questions');
+  check(EXERCISES, 'exercises');
+  for (const t of TOPICS.filter(x => x.core)) {
+    for (let seed = 0; seed < 60; seed++) check(generatePracticeExercise(t.id, seed), `generated ${t.id}`);
+  }
 });
 
 test('Unslop UI hygiene checks on styles.css and index.html', async () => {

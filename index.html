@@ -12,9 +12,9 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Chuyển tới nội dung chính</a>
+  <a class="skip-link" href="#main" data-en="Skip to main content">Chuyển tới nội dung chính</a>
   <div class="shell">
-    <aside class="sidebar" aria-label="Điều hướng chính">
+    <aside class="sidebar" aria-label="Điều hướng chính" data-en-label="Main navigation">
       <a class="brand" href="#home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -26,47 +26,47 @@
         </span>
         <span class="brand-text">
           <span class="brand-name">OS Final</span>
-          <span class="brand-meta">Nguyên lý hệ điều hành</span>
+          <span class="brand-meta" data-en="Operating Systems">Nguyên lý hệ điều hành</span>
         </span>
       </a>
 
       <div class="nav-group">
-        <div class="nav-label">Không gian ôn tập</div>
+        <div class="nav-label" data-en="Study space">Không gian ôn tập</div>
         <nav>
           <a href="#home" data-nav="home">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <span>Tổng quan</span>
+            <span data-en="Overview">Tổng quan</span>
           </a>
           <a href="#topic/scheduling" data-nav="topic">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-            <span>Ôn từng bài</span>
+            <span data-en="Topics">Ôn từng bài</span>
             <span class="nav-count" id="nav-topic-count">7</span>
           </a>
           <a href="#mock" data-nav="mock">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
-            <span>Đề thi thử</span>
+            <span data-en="Mock exam">Đề thi thử</span>
           </a>
           <a href="#review" data-nav="review">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-            <span>Sổ tay sai & lưu</span>
+            <span data-en="Mistakes & bookmarks">Sổ tay sai & lưu</span>
             <span class="nav-count" id="nav-review-count">0</span>
           </a>
         </nav>
       </div>
 
       <div class="nav-group">
-        <div class="nav-label">7 bài trọng tâm</div>
+        <div class="nav-label" data-en="7 core topics">7 bài trọng tâm</div>
         <div class="side-topics" id="side-core-topics"></div>
       </div>
 
       <div class="nav-group" id="side-ext-group" hidden>
-        <div class="nav-label">5 bài mở rộng</div>
+        <div class="nav-label" data-en="5 extended topics">5 bài mở rộng</div>
         <div class="side-topics" id="side-ext-topics"></div>
       </div>
 
       <div class="sidebar-foot">
-        <div class="foot-line">Lớp INT2214 6 · thi 25/12/2026</div>
-        <div class="foot-sub">Tiến độ lưu cục bộ trên trình duyệt</div>
+        <div class="foot-line" data-en="Class INT2214 6 · exam 25/12/2026">Lớp INT2214 6 · thi 25/12/2026</div>
+        <div class="foot-sub" data-en="Progress is saved in this browser only">Tiến độ lưu cục bộ trên trình duyệt</div>
       </div>
     </aside>
 
@@ -80,8 +80,9 @@
             <span class="scope-dot" aria-hidden="true"></span>
             <span id="global-scope-label">Chỉ 7 bài trọng tâm</span>
           </button>
+          <button type="button" class="theme-toggle lang-toggle" id="lang-toggle" lang="en" aria-label="Switch to English" title="Switch to English">EN</button>
           <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Chuyển giao diện sáng/tối" title="Chuyển giao diện sáng/tối"></button>
-          <span class="exam-meta">Thi 25/12/2026</span>
+          <span class="exam-meta" data-en="Exam 25/12/2026">Thi 25/12/2026</span>
         </div>
       </header>
 

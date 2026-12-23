@@ -278,6 +278,7 @@ h1, h2, h3, h4, p { margin: 0; }
   transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
 }
 .theme-toggle:hover { background: var(--raised); color: var(--ink); }
+.lang-toggle { font-size: 12px; font-weight: 600; }
 .theme-toggle .ico { color: var(--ink-2); }
 .theme-toggle:hover .ico { color: var(--ink); }
 
@@ -442,7 +443,7 @@ main {
 .topic-table { display: flex; flex-direction: column; }
 .topic-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1.4fr) 110px 120px 24px;
+  grid-template-columns: 28px minmax(0, 1.4fr) 124px 120px 24px;
   align-items: center;
   gap: 12px;
   padding: 12px 12px;

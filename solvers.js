@@ -56,6 +56,8 @@ export function formatNumber(n, maxDecimals = 3) {
   return String(Number(n.toFixed(maxDecimals)));
 }
 
+export const bi = (vi, en) => ({ vi, en });
+
 export function shuffle(arr) {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -73,12 +75,12 @@ export function shuffleOptions(q) {
 }
 
 const SCHEDULING_RULES = {
-  fcfs: 'Cùng thời điểm đến thì theo thứ tự trong bảng.',
-  sjf: 'Bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.',
-  srtf: 'Chỉ ngắt khi thời gian còn lại của tiến trình mới nhỏ hơn hẳn; bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.',
-  priority: 'Bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.',
-  'priority-preemptive': 'Chỉ ngắt khi tiến trình mới ưu tiên cao hơn hẳn; bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.',
-  rr: 'Tiến trình vừa hết quantum xếp lại cuối hàng đợi trước tiến trình đến đúng lúc đó (requeue-first); cùng thời điểm đến thì theo thứ tự trong bảng.',
+  fcfs: bi('Cùng thời điểm đến thì theo thứ tự trong bảng.', 'Processes that arrive together go in table order.'),
+  sjf: bi('Bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.', 'On a tie, pick the process that arrived first, then table order.'),
+  srtf: bi('Chỉ ngắt khi thời gian còn lại của tiến trình mới nhỏ hơn hẳn; bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.', 'Preempt only when the new process has strictly less time left; on a tie, pick the process that arrived first, then table order.'),
+  priority: bi('Bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.', 'On a tie, pick the process that arrived first, then table order.'),
+  'priority-preemptive': bi('Chỉ ngắt khi tiến trình mới ưu tiên cao hơn hẳn; bằng nhau thì chọn tiến trình đến trước, rồi theo thứ tự trong bảng.', 'Preempt only when the new process has strictly higher priority; on a tie, pick the process that arrived first, then table order.'),
+  rr: bi('Tiến trình vừa hết quantum xếp lại cuối hàng đợi trước tiến trình đến đúng lúc đó (requeue-first); cùng thời điểm đến thì theo thứ tự trong bảng.', 'A process whose quantum just ended goes back to the end of the queue before a process arriving at that same moment (requeue-first); processes that arrive together go in table order.'),
 };
 
 export function schedulingRule(algorithm) {
@@ -105,10 +107,10 @@ export function solveAmdahl({ serial, cores }) {
     speedup,
     limit,
     steps: [
-      `Phần tuần tự S = ${formatNumber(serial, 4)}, phần song song (1 − S) = ${formatNumber(parallel, 4)}.`,
+      bi(`Phần tuần tự S = ${formatNumber(serial, 4)}, phần song song (1 − S) = ${formatNumber(parallel, 4)}.`, `Serial part S = ${formatNumber(serial, 4)}, parallel part (1 − S) = ${formatNumber(parallel, 4)}.`),
       cores === Infinity
-        ? `Khi số lõi N → ∞: (1 − S) / N → 0 ⇒ Speedup tối đa = 1 / S = 1 / ${formatNumber(serial, 4)} = ${formatNumber(limit, 3)} lần.`
-        : `Áp dụng công thức Amdahl: Speedup ≤ 1 / (S + (1 − S) / N) = 1 / (${formatNumber(serial, 4)} + ${formatNumber(parallel, 4)} / ${cores}) = ${formatNumber(speedup, 3)} lần.`,
+        ? bi(`Khi số lõi N → ∞: (1 − S) / N → 0 ⇒ Speedup tối đa = 1 / S = 1 / ${formatNumber(serial, 4)} = ${formatNumber(limit, 3)} lần.`, `As the number of cores N → ∞: (1 − S) / N → 0 ⇒ maximum speedup = 1 / S = 1 / ${formatNumber(serial, 4)} = ${formatNumber(limit, 3)} times.`)
+        : bi(`Áp dụng công thức Amdahl: Speedup ≤ 1 / (S + (1 − S) / N) = 1 / (${formatNumber(serial, 4)} + ${formatNumber(parallel, 4)} / ${cores}) = ${formatNumber(speedup, 3)} lần.`, `Amdahl formula: Speedup ≤ 1 / (S + (1 − S) / N) = 1 / (${formatNumber(serial, 4)} + ${formatNumber(parallel, 4)} / ${cores}) = ${formatNumber(speedup, 3)} times.`),
     ],
   };
 }
@@ -254,7 +256,7 @@ export function solveBanker({ allocation, max, available, processIds, resourceId
           workBefore: before,
           allocation: [...allocation[i]],
           workAfter: [...work],
-          text: `Chọn ${pIds[i]} vì Need ${fmtVec(need[i])} ≤ Work ${fmtVec(before)} ⇒ thu hồi Allocation ${fmtVec(allocation[i])}, Work mới = ${fmtVec(work)}.`,
+          text: bi(`Chọn ${pIds[i]} vì Need ${fmtVec(need[i])} ≤ Work ${fmtVec(before)} ⇒ thu hồi Allocation ${fmtVec(allocation[i])}, Work mới = ${fmtVec(work)}.`, `Pick ${pIds[i]} because Need ${fmtVec(need[i])} ≤ Work ${fmtVec(before)} ⇒ take back Allocation ${fmtVec(allocation[i])}, new Work = ${fmtVec(work)}.`),
         });
         progressed = true;
       }
@@ -283,25 +285,25 @@ export function solveBankerRequest({ allocation, max, available, processIndex, r
   const steps = [];
 
   if (!request.every((r, j) => r <= need[j])) {
-    steps.push(`Kiểm tra Request ${fmtVec(request)} ≤ Need[${pIds[processIndex]}] ${fmtVec(need)}: Sai (vượt quá Max khai báo).`);
+    steps.push(bi(`Kiểm tra Request ${fmtVec(request)} ≤ Need[${pIds[processIndex]}] ${fmtVec(need)}: Sai (vượt quá Max khai báo).`, `Check Request ${fmtVec(request)} ≤ Need[${pIds[processIndex]}] ${fmtVec(need)}: false (exceeds the declared Max).`));
     return { granted: false, reason: 'exceeds-need', steps, safety: null };
   }
-  steps.push(`Bước 1: Request ${fmtVec(request)} ≤ Need[${pIds[processIndex]}] ${fmtVec(need)} — thỏa mãn.`);
+  steps.push(bi(`Bước 1: Request ${fmtVec(request)} ≤ Need[${pIds[processIndex]}] ${fmtVec(need)} — thỏa mãn.`, `Step 1: Request ${fmtVec(request)} ≤ Need[${pIds[processIndex]}] ${fmtVec(need)}: satisfied.`));
 
   if (!request.every((r, j) => r <= available[j])) {
-    steps.push(`Bước 2: Request ${fmtVec(request)} ≤ Available ${fmtVec(available)}: Sai ⇒ không đủ tài nguyên rỗi, ${pIds[processIndex]} phải chờ.`);
+    steps.push(bi(`Bước 2: Request ${fmtVec(request)} ≤ Available ${fmtVec(available)}: Sai ⇒ không đủ tài nguyên rỗi, ${pIds[processIndex]} phải chờ.`, `Step 2: Request ${fmtVec(request)} ≤ Available ${fmtVec(available)}: false ⇒ not enough free resources, ${pIds[processIndex]} must wait.`));
     return { granted: false, reason: 'exceeds-available', steps, safety: null };
   }
-  steps.push(`Bước 2: Request ${fmtVec(request)} ≤ Available ${fmtVec(available)} — đủ tài nguyên rỗi.`);
+  steps.push(bi(`Bước 2: Request ${fmtVec(request)} ≤ Available ${fmtVec(available)} — đủ tài nguyên rỗi.`, `Step 2: Request ${fmtVec(request)} ≤ Available ${fmtVec(available)}: enough free resources.`));
 
   const nextAvail = available.map((a, j) => a - request[j]);
   const nextAlloc = allocation.map((row, i) => (i === processIndex ? row.map((a, j) => a + request[j]) : [...row]));
   const safety = solveBanker({ allocation: nextAlloc, max, available: nextAvail, processIds: pIds, resourceIds });
-  steps.push(`Bước 3: Giả định cấp phát ⇒ Available mới = ${fmtVec(nextAvail)}, Allocation[${pIds[processIndex]}] = ${fmtVec(nextAlloc[processIndex])}.`);
+  steps.push(bi(`Bước 3: Giả định cấp phát ⇒ Available mới = ${fmtVec(nextAvail)}, Allocation[${pIds[processIndex]}] = ${fmtVec(nextAlloc[processIndex])}.`, `Step 3: Pretend to grant it ⇒ new Available = ${fmtVec(nextAvail)}, Allocation[${pIds[processIndex]}] = ${fmtVec(nextAlloc[processIndex])}.`));
   steps.push(
     safety.safe
-      ? `Chạy kiểm tra an toàn: tồn tại chuỗi an toàn <${safety.sequence.join(', ')}> ⇒ CẤP PHÁT ĐƯỢC.`
-      : `Chạy kiểm tra an toàn: bế tắc với tiến trình chưa xong {${safety.unfinished.join(', ')}} ⇒ TRẠNG THÁI KHÔNG AN TOÀN, TỪ CHỐI CẤP.`
+      ? bi(`Chạy kiểm tra an toàn: tồn tại chuỗi an toàn <${safety.sequence.join(', ')}> ⇒ CẤP PHÁT ĐƯỢC.`, `Run the safety check: a safe sequence <${safety.sequence.join(', ')}> exists ⇒ CAN BE GRANTED.`)
+      : bi(`Chạy kiểm tra an toàn: bế tắc với tiến trình chưa xong {${safety.unfinished.join(', ')}} ⇒ TRẠNG THÁI KHÔNG AN TOÀN, TỪ CHỐI CẤP.`, `Run the safety check: stuck with unfinished processes {${safety.unfinished.join(', ')}} ⇒ UNSAFE STATE, REQUEST REFUSED.`)
   );
   return { granted: safety.safe, reason: safety.safe ? 'safe' : 'unsafe', newAvailable: nextAvail, safety, steps };
 }
@@ -372,8 +374,8 @@ export function solveBaseLimit(base, limit, logical) {
     valid,
     physical,
     steps: valid
-      ? [`Kiểm tra 0 ≤ ${logical} < ${limit} (Limit): hợp lệ.`, `Địa chỉ vật lý = Base + Logical = ${base} + ${logical} = ${physical}.`]
-      : [`Kiểm tra 0 ≤ ${logical} < ${limit} (Limit): KHÔNG hợp lệ (lỗi trap địa chỉ).`, `Quy ước bài tập: trả về -1.`],
+      ? [bi(`Kiểm tra 0 ≤ ${logical} < ${limit} (Limit): hợp lệ.`, `Check 0 ≤ ${logical} < ${limit} (Limit): valid.`), bi(`Địa chỉ vật lý = Base + Logical = ${base} + ${logical} = ${physical}.`, `Physical address = Base + Logical = ${base} + ${logical} = ${physical}.`)]
+      : [bi(`Kiểm tra 0 ≤ ${logical} < ${limit} (Limit): KHÔNG hợp lệ (lỗi trap địa chỉ).`, `Check 0 ≤ ${logical} < ${limit} (Limit): NOT valid (addressing-error trap).`), bi(`Quy ước bài tập: trả về -1.`, `Convention here: return -1.`)],
   };
 }
 
@@ -599,7 +601,7 @@ export function solveUnixPerm(input) {
   const digits = octal.split('').map(Number);
   const symbolic = digits.map(d => mapBits[d]).join('');
   const binary = digits.map(d => d.toString(2).padStart(3, '0')).join(' ');
-  const roles = ['Owner (Chủ tệp)', 'Group (Nhóm)', 'Public / Others (Khác)'].map((role, i) => ({
+  const roles = [bi('Owner (Chủ tệp)', 'Owner'), bi('Group (Nhóm)', 'Group'), bi('Public / Others (Khác)', 'Public / Others')].map((role, i) => ({
     role,
     octal: digits[i],
     binary: digits[i].toString(2).padStart(3, '0'),
@@ -742,24 +744,24 @@ export function generatePracticeExercise(topicId, seed) {
       id: `gen-threads-${seed}`,
       topic: 'threads',
       origin: 'generated',
-      title: `Định luật Amdahl · ${Math.round((1 - serial) * 100)}% song song, ${cores} lõi`,
-      prompt: `Một chương trình có ${Math.round(serial * 100)}% thực thi tuần tự và ${Math.round((1 - serial) * 100)}% song song hóa hoàn toàn. Tính hệ số tăng tốc tối đa trên ${cores} lõi và giới hạn tăng tốc khi số lõi tiến tới vô hạn (làm tròn 2 chữ số thập phân).`,
+      title: bi(`Định luật Amdahl · ${Math.round((1 - serial) * 100)}% song song, ${cores} lõi`, `Amdahl's law · ${Math.round((1 - serial) * 100)}% parallel, ${cores} cores`),
+      prompt: bi(`Một chương trình có ${Math.round(serial * 100)}% thực thi tuần tự và ${Math.round((1 - serial) * 100)}% song song hóa hoàn toàn. Tính hệ số tăng tốc tối đa trên ${cores} lõi và giới hạn tăng tốc khi số lõi tiến tới vô hạn (làm tròn 2 chữ số thập phân).`, `A program is ${Math.round(serial * 100)}% serial and ${Math.round((1 - serial) * 100)}% fully parallel. Find the maximum speedup on ${cores} cores and the speedup limit as the number of cores goes to infinity (round to 2 decimals).`),
       fields: [
-        { key: 'speedup', label: `Speedup trên ${cores} lõi (lần)`, answer: Number(sol.speedup.toFixed(2)), type: 'number', tol: 0.02 },
-        { key: 'limit', label: 'Giới hạn tăng tốc khi N → ∞ (lần)', answer: Number(sol.limit.toFixed(2)), type: 'number', tol: 0.02 },
+        { key: 'speedup', label: bi(`Speedup trên ${cores} lõi (lần)`, `Speedup on ${cores} cores (times)`), answer: Number(sol.speedup.toFixed(2)), type: 'number', tol: 0.02 },
+        { key: 'limit', label: bi('Giới hạn tăng tốc khi N → ∞ (lần)', 'Speedup limit as N → ∞ (times)'), answer: Number(sol.limit.toFixed(2)), type: 'number', tol: 0.02 },
       ],
       visual: { kind: 'amdahl', data: sol },
       steps: [
         `S = ${serial}, (1 − S) = ${sol.parallel}, N = ${cores}.`,
         `Speedup(${cores}) = 1 / (${serial} + ${sol.parallel}/${cores}) = ${formatNumber(sol.speedup, 3)} ≈ ${sol.speedup.toFixed(2)}.`,
-        `Giới hạn N → ∞: 1 / S = 1 / ${serial} = ${formatNumber(sol.limit, 2)}.`,
+        bi(`Giới hạn N → ∞: 1 / S = 1 / ${serial} = ${formatNumber(sol.limit, 2)}.`, `Limit as N → ∞: 1 / S = 1 / ${serial} = ${formatNumber(sol.limit, 2)}.`),
       ],
     };
   }
 
   if (topicId === 'scheduling') {
     const algos = ['fcfs', 'sjf', 'srtf', 'priority', 'priority-preemptive', 'rr'];
-    const labels = { fcfs: 'FCFS', sjf: 'SJF (không ngắt)', srtf: 'SRTF (có ngắt)', priority: 'Priority (không ngắt)', 'priority-preemptive': 'Priority (có ngắt)', rr: 'Round Robin' };
+    const labels = { fcfs: bi('FCFS', 'FCFS'), sjf: bi('SJF (không ngắt)', 'SJF (non-preemptive)'), srtf: bi('SRTF (có ngắt)', 'SRTF (preemptive)'), priority: bi('Priority (không ngắt)', 'Priority (non-preemptive)'), 'priority-preemptive': bi('Priority (có ngắt)', 'Priority (preemptive)'), rr: bi('Round Robin', 'Round Robin') };
     const algo = algos[rand(algos.length)];
     const count = 4 + rand(2);
     const quantum = 2 + rand(3);
@@ -776,22 +778,22 @@ export function generatePracticeExercise(topicId, seed) {
       id: `gen-sched-${seed}`,
       topic: 'scheduling',
       origin: 'generated',
-      title: `${labels[algo]}${algo === 'rr' ? ` (q = ${quantum})` : ''} · ${count} tiến trình (cụm 3 câu)`,
-      prompt: `Cho bảng ${count} tiến trình dưới đây (số ưu tiên nhỏ hơn là ưu tiên cao hơn; bỏ qua context switch). Lập lịch bằng ${labels[algo]}${algo === 'rr' ? ` với quantum = ${quantum}` : ''}. ${schedulingRule(algo)} Lưu ý câu thứ hai hỏi TỔNG thời gian phản hồi (không chia cho ${count}).`,
+      title: bi(`${labels[algo].vi}${algo === 'rr' ? ` (q = ${quantum})` : ''} · ${count} tiến trình (cụm 3 câu)`, `${labels[algo].en}${algo === 'rr' ? ` (q = ${quantum})` : ''} · ${count} processes (3-part set)`),
+      prompt: bi(`Cho bảng ${count} tiến trình dưới đây (số ưu tiên nhỏ hơn là ưu tiên cao hơn; bỏ qua context switch). Lập lịch bằng ${labels[algo].vi}${algo === 'rr' ? ` với quantum = ${quantum}` : ''}. ${schedulingRule(algo).vi} Lưu ý câu thứ hai hỏi TỔNG thời gian phản hồi (không chia cho ${count}).`, `Schedule the ${count} processes below (a smaller priority number means higher priority; ignore context switches) with ${labels[algo].en}${algo === 'rr' ? `, quantum = ${quantum}` : ''}. ${schedulingRule(algo).en} Note that the second field asks for the TOTAL response time (do not divide by ${count}).`),
       table: {
-        headers: ['Tiến trình', 'Arrival (AT)', 'Burst (BT)', 'Priority'],
+        headers: [bi('Tiến trình', 'Process'), 'Arrival (AT)', 'Burst (BT)', 'Priority'],
         rows: processes.map(p => [p.id, p.arrival, p.burst, p.priority]),
       },
       fields: [
-        { key: 'awt', label: 'Thời gian chờ trung bình (AWT)', answer: Number(res.averages.waiting.toFixed(2)), type: 'number', tol: 0.02 },
-        { key: 'totRt', label: 'TỔNG thời gian phản hồi (Total RT)', answer: res.totals.response, type: 'number', tol: 0.01 },
-        { key: 'atat', label: 'Thời gian quay vòng trung bình (ATAT)', answer: Number(res.averages.turnaround.toFixed(2)), type: 'number', tol: 0.02 },
+        { key: 'awt', label: bi('Thời gian chờ trung bình (AWT)', 'Average waiting time (AWT)'), answer: Number(res.averages.waiting.toFixed(2)), type: 'number', tol: 0.02 },
+        { key: 'totRt', label: bi('TỔNG thời gian phản hồi (Total RT)', 'TOTAL response time (Total RT)'), answer: res.totals.response, type: 'number', tol: 0.01 },
+        { key: 'atat', label: bi('Thời gian quay vòng trung bình (ATAT)', 'Average turnaround time (ATAT)'), answer: Number(res.averages.turnaround.toFixed(2)), type: 'number', tol: 0.02 },
       ],
       visual: { kind: 'gantt', data: res },
       steps: [
-        `Trình tự Gantt: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`,
+        bi(`Trình tự Gantt: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`, `Gantt order: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`),
         ...res.metrics.map(m => `${m.id}: CT=${m.completion}, TAT=${m.turnaround}, WT=${m.waiting}, RT=${m.response}.`),
-        `AWT = ${formatNumber(res.averages.waiting, 3)} | Tổng RT = ${res.totals.response} (ART = ${formatNumber(res.averages.response, 3)}) | ATAT = ${formatNumber(res.averages.turnaround, 3)} | Throughput = ${formatNumber(res.throughput, 4)}.`,
+        bi(`AWT = ${formatNumber(res.averages.waiting, 3)} | Tổng RT = ${res.totals.response} (ART = ${formatNumber(res.averages.response, 3)}) | ATAT = ${formatNumber(res.averages.turnaround, 3)} | Throughput = ${formatNumber(res.throughput, 4)}.`, `AWT = ${formatNumber(res.averages.waiting, 3)} | Total RT = ${res.totals.response} (ART = ${formatNumber(res.averages.response, 3)}) | ATAT = ${formatNumber(res.averages.turnaround, 3)} | Throughput = ${formatNumber(res.throughput, 4)}.`),
       ],
     };
   }
@@ -813,23 +815,23 @@ export function generatePracticeExercise(topicId, seed) {
       id: `gen-deadlock-${seed}`,
       topic: 'deadlocks',
       origin: 'generated',
-      title: `Kiểm tra trạng thái an toàn · ${total} tài nguyên`,
-      prompt: `Hệ thống có ${total} đơn vị tài nguyên cùng loại và 3 tiến trình P0, P1, P2 với Max và Allocation tại t0 như bảng sau. Tính số tài nguyên rỗi (Available), Need của từng tiến trình và xác định hệ thống có an toàn không (điền "Co" hoặc "Khong").`,
+      title: bi(`Kiểm tra trạng thái an toàn · ${total} tài nguyên`, `Safety check · ${total} resources`),
+      prompt: bi(`Hệ thống có ${total} đơn vị tài nguyên cùng loại và 3 tiến trình P0, P1, P2 với Max và Allocation tại t0 như bảng sau. Tính số tài nguyên rỗi (Available), Need của từng tiến trình và xác định hệ thống có an toàn không (điền "Co" hoặc "Khong").`, `A system has ${total} units of one resource type and 3 processes P0, P1, P2, with Max and Allocation at t0 shown below. Find the free units (Available), the Need of each process, and whether the system is safe (enter "Yes" or "No").`),
       table: {
-        headers: ['Tiến trình', 'Max', 'Allocation'],
+        headers: [bi('Tiến trình', 'Process'), 'Max', 'Allocation'],
         rows: [0, 1, 2].map(i => [`P${i}`, max[i], alloc[i]]),
       },
       fields: [
-        { key: 'avail', label: 'Available hiện tại', answer: avail, type: 'number', tol: 0.001 },
+        { key: 'avail', label: bi('Available hiện tại', 'Current Available'), answer: avail, type: 'number', tol: 0.001 },
         { key: 'need0', label: 'Need(P0)', answer: sol.need[0][0], type: 'number', tol: 0.001 },
-        { key: 'safe', label: 'An toàn? (Co / Khong)', answer: sol.safe ? 'Co' : 'Khong', accepted: sol.safe ? ['co', 'có', 'true', 'an toan', 'an toàn', 'yes'] : ['khong', 'không', 'false', 'khong an toan', 'không an toàn', 'no'], type: 'text' },
+        { key: 'safe', label: bi('An toàn? (Co / Khong)', 'Safe? (Yes / No)'), answer: sol.safe ? 'Co' : 'Khong', accepted: sol.safe ? ['co', 'có', 'true', 'an toan', 'an toàn', 'yes'] : ['khong', 'không', 'false', 'khong an toan', 'không an toàn', 'no'], type: 'text' },
       ],
       visual: { kind: 'banker', data: sol },
       steps: [
         `Available = ${total} − (${alloc.join(' + ')}) = ${avail}.`,
         `Need = Max − Allocation: P0=${sol.need[0][0]}, P1=${sol.need[1][0]}, P2=${sol.need[2][0]}.`,
         ...sol.trace.map(t => t.text),
-        sol.safe ? `Kết luận: An toàn, ví dụ thứ tự <${sol.sequence.join(', ')}>.` : `Kết luận: Không an toàn vì không còn tiến trình nào có Need ≤ Work (${sol.unfinished.join(', ')} bị kẹt).`,
+        sol.safe ? bi(`Kết luận: An toàn, ví dụ thứ tự <${sol.sequence.join(', ')}>.`, `Conclusion: safe, for example in the order <${sol.sequence.join(', ')}>.`) : bi(`Kết luận: Không an toàn vì không còn tiến trình nào có Need ≤ Work (${sol.unfinished.join(', ')} bị kẹt).`, `Conclusion: unsafe, because no remaining process has Need ≤ Work (${sol.unfinished.join(', ')} are stuck).`),
       ],
     };
   }
@@ -848,8 +850,8 @@ export function generatePracticeExercise(topicId, seed) {
         id: `gen-mem-page-${seed}`,
         topic: 'main-memory',
         origin: 'generated',
-        title: `Phân trang · Chuyển địa chỉ logic (${pageSize} B/trang)`,
-        prompt: `Hệ thống phân trang có kích thước trang = ${pageSize} bytes và bảng trang như dưới đây. Với địa chỉ logic thập phân = ${logical}, hãy tìm Page number (p), Offset (d) và Địa chỉ vật lý.`,
+        title: bi(`Phân trang · Chuyển địa chỉ logic (${pageSize} B/trang)`, `Paging · Translate a logical address (${pageSize} B/page)`),
+        prompt: bi(`Hệ thống phân trang có kích thước trang = ${pageSize} bytes và bảng trang như dưới đây. Với địa chỉ logic thập phân = ${logical}, hãy tìm Page number (p), Offset (d) và Địa chỉ vật lý.`, `A paging system has page size = ${pageSize} bytes and the page table below. For the decimal logical address ${logical}, find the page number (p), the offset (d) and the physical address.`),
         table: {
           headers: ['Page', 'Frame'],
           rows: table.map((f, i) => [i, f]),
@@ -857,13 +859,13 @@ export function generatePracticeExercise(topicId, seed) {
         fields: [
           { key: 'page', label: 'Page number (p)', answer: sol.page, type: 'number', tol: 0.001 },
           { key: 'offset', label: 'Offset (d)', answer: sol.offset, type: 'number', tol: 0.001 },
-          { key: 'phys', label: 'Địa chỉ vật lý', answer: sol.physical, type: 'number', tol: 0.001 },
+          { key: 'phys', label: bi('Địa chỉ vật lý', 'Physical address'), answer: sol.physical, type: 'number', tol: 0.001 },
         ],
         steps: [
           `p = ⌊${logical} / ${pageSize}⌋ = ${sol.page}.`,
           `d = ${logical} mod ${pageSize} = ${sol.offset}.`,
-          `Tra bảng trang: page ${sol.page} → frame ${sol.frame}.`,
-          `Địa chỉ vật lý = frame × page_size + d = ${sol.frame} × ${pageSize} + ${sol.offset} = ${sol.physical}.`,
+          bi(`Tra bảng trang: page ${sol.page} → frame ${sol.frame}.`, `Page table: page ${sol.page} → frame ${sol.frame}.`),
+          bi(`Địa chỉ vật lý = frame × page_size + d = ${sol.frame} × ${pageSize} + ${sol.offset} = ${sol.physical}.`, `Physical address = frame × page_size + d = ${sol.frame} × ${pageSize} + ${sol.offset} = ${sol.physical}.`),
         ],
       };
     }
@@ -877,7 +879,7 @@ export function generatePracticeExercise(topicId, seed) {
         topic: 'main-memory',
         origin: 'generated',
         title: `TLB EAT · α = ${Math.round(alpha * 100)}%`,
-        prompt: `Hệ thống phân trang dùng TLB có thời gian truy cập RAM n = ${mem} ns, thời gian tra TLB ε = ${tlb} ns, bảng trang nằm trong RAM, tỷ lệ hit ratio α = ${Math.round(alpha * 100)}%. Tính thời gian truy cập bộ nhớ hiệu dụng EAT (ns).`,
+        prompt: bi(`Hệ thống phân trang dùng TLB có thời gian truy cập RAM n = ${mem} ns, thời gian tra TLB ε = ${tlb} ns, bảng trang nằm trong RAM, tỷ lệ hit ratio α = ${Math.round(alpha * 100)}%. Tính thời gian truy cập bộ nhớ hiệu dụng EAT (ns).`, `A paging system with a TLB has RAM access time n = ${mem} ns, TLB lookup time ε = ${tlb} ns, the page table in RAM, and hit ratio α = ${Math.round(alpha * 100)}%. Find the effective access time EAT (ns).`),
         fields: [{ key: 'eat', label: 'EAT (ns)', answer: Number(sol.eat.toFixed(2)), type: 'number', tol: 0.02 }],
         steps: [
           `EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn.`,
@@ -892,18 +894,18 @@ export function generatePracticeExercise(topicId, seed) {
       id: `gen-mem-fit-${seed}`,
       topic: 'main-memory',
       origin: 'generated',
-      title: `Cấp phát liên tục · First / Best / Worst-fit (${req} KB)`,
-      prompt: `Danh sách vùng nhớ rỗi (holes) theo thứ tự: ${holes.map(h => `${h} KB`).join(', ')}. Cần cấp phát tiến trình ${req} KB. Ghi kích thước vùng rỗi (theo KB) được chọn bởi First-fit, Best-fit và Worst-fit.`,
+      title: bi(`Cấp phát liên tục · First / Best / Worst-fit (${req} KB)`, `Contiguous allocation · First / Best / Worst-fit (${req} KB)`),
+      prompt: bi(`Danh sách vùng nhớ rỗi (holes) theo thứ tự: ${holes.map(h => `${h} KB`).join(', ')}. Cần cấp phát tiến trình ${req} KB. Ghi kích thước vùng rỗi (theo KB) được chọn bởi First-fit, Best-fit và Worst-fit.`, `Free memory holes, in order: ${holes.map(h => `${h} KB`).join(', ')}. A process needs ${req} KB. Enter the size (in KB) of the hole chosen by First-fit, Best-fit and Worst-fit.`),
       fields: [
         { key: 'first', label: 'First-fit (KB)', answer: sol.firstFit.size, type: 'number', tol: 0.001 },
         { key: 'best', label: 'Best-fit (KB)', answer: sol.bestFit.size, type: 'number', tol: 0.001 },
         { key: 'worst', label: 'Worst-fit (KB)', answer: sol.worstFit.size, type: 'number', tol: 0.001 },
       ],
       steps: [
-        `Các hole đủ chứa ${req} KB: ${holes.filter(h => h >= req).join(', ')} KB.`,
-        `First-fit (đầu tiên đủ lớn): ${sol.firstFit.size} KB.`,
-        `Best-fit (nhỏ nhất nhưng ≥ ${req}): ${sol.bestFit.size} KB.`,
-        `Worst-fit (lớn nhất): ${sol.worstFit.size} KB.`,
+        bi(`Các hole đủ chứa ${req} KB: ${holes.filter(h => h >= req).join(', ')} KB.`, `Holes that fit ${req} KB: ${holes.filter(h => h >= req).join(', ')} KB.`),
+        bi(`First-fit (đầu tiên đủ lớn): ${sol.firstFit.size} KB.`, `First-fit (first one large enough): ${sol.firstFit.size} KB.`),
+        bi(`Best-fit (nhỏ nhất nhưng ≥ ${req}): ${sol.bestFit.size} KB.`, `Best-fit (smallest that is ≥ ${req}): ${sol.bestFit.size} KB.`),
+        bi(`Worst-fit (lớn nhất): ${sol.worstFit.size} KB.`, `Worst-fit (largest): ${sol.worstFit.size} KB.`),
       ],
     };
   }
@@ -913,8 +915,8 @@ export function generatePracticeExercise(topicId, seed) {
     const labels = { fifo: 'FIFO', lru: 'LRU', optimal: 'Optimal', 'second-chance': 'Second-Chance (Clock)' };
     const algo = algos[rand(algos.length)];
     const pageRules = {
-      optimal: ' (nhiều trang không dùng lại nữa thì thay trang ở frame số nhỏ nhất)',
-      'second-chance': ' (trang vừa nạp hoặc hit đặt R = 1; hit thì con trỏ đứng yên, nạp xong con trỏ sang frame kế tiếp)',
+      optimal: bi(' (nhiều trang không dùng lại nữa thì thay trang ở frame số nhỏ nhất)', ' (if several pages are never used again, replace the one in the lowest-numbered frame)'),
+      'second-chance': bi(' (trang vừa nạp hoặc hit đặt R = 1; hit thì con trỏ đứng yên, nạp xong con trỏ sang frame kế tiếp)', ' (a page just loaded or hit gets R = 1; on a hit the pointer stays, after a load it moves to the next frame)'),
     };
     const frames = 3 + rand(2);
     const refs = Array.from({ length: 12 }, () => 1 + rand(6));
@@ -923,16 +925,16 @@ export function generatePracticeExercise(topicId, seed) {
       id: `gen-vm-${seed}`,
       topic: 'virtual-memory',
       origin: 'generated',
-      title: `Thay thế trang ${labels[algo]} · ${frames} frame`,
-      prompt: `Tiến trình được cấp ${frames} frame (ban đầu rỗng) với chuỗi tham chiếu 12 trang: ${refs.join(', ')}. Sử dụng thuật toán ${labels[algo]}${pageRules[algo] ?? ''}, tính số page fault và số page hit.`,
+      title: bi(`Thay thế trang ${labels[algo]} · ${frames} frame`, `Page replacement ${labels[algo]} · ${frames} frames`),
+      prompt: bi(`Tiến trình được cấp ${frames} frame (ban đầu rỗng) với chuỗi tham chiếu 12 trang: ${refs.join(', ')}. Sử dụng thuật toán ${labels[algo]}${pageRules[algo]?.vi ?? ''}, tính số page fault và số page hit.`, `A process has ${frames} frames (empty at first) and this 12-page reference string: ${refs.join(', ')}. Using ${labels[algo]}${pageRules[algo]?.en ?? ''}, count the page faults and the page hits.`),
       fields: [
-        { key: 'faults', label: 'Số page fault', answer: sol.faults, type: 'number', tol: 0.001 },
-        { key: 'hits', label: 'Số page hit', answer: sol.hits, type: 'number', tol: 0.001 },
+        { key: 'faults', label: bi('Số page fault', 'Page faults'), answer: sol.faults, type: 'number', tol: 0.001 },
+        { key: 'hits', label: bi('Số page hit', 'Page hits'), answer: sol.hits, type: 'number', tol: 0.001 },
       ],
       visual: { kind: 'page-replacement', data: { algorithm: algo, frameCount: frames, refs, ...sol } },
       steps: [
-        `Tổng số tham chiếu = ${refs.length}. Khung trang rỗng nạp ban đầu đều tính là page fault.`,
-        `Kết quả: ${sol.faults} page fault, ${sol.hits} page hit, ${sol.replacements} lần thay thế thực sự (${sol.faultRatePct.toFixed(2)}% fault).`,
+        bi(`Tổng số tham chiếu = ${refs.length}. Khung trang rỗng nạp ban đầu đều tính là page fault.`, `Total references = ${refs.length}. Filling an empty frame also counts as a page fault.`),
+        bi(`Kết quả: ${sol.faults} page fault, ${sol.hits} page hit, ${sol.replacements} lần thay thế thực sự (${sol.faultRatePct.toFixed(2)}% fault).`, `Result: ${sol.faults} page faults, ${sol.hits} page hits, ${sol.replacements} actual replacements (${sol.faultRatePct.toFixed(2)}% faults).`),
       ],
     };
   }
@@ -947,14 +949,14 @@ export function generatePracticeExercise(topicId, seed) {
       id: `gen-fs-${seed}`,
       topic: 'file-system',
       origin: 'generated',
-      title: `Quyền truy cập Unix/Linux · đổi mã ${octal}`,
-      prompt: `Một tệp trong Unix/Linux có mã quyền bát phân (chmod) là ${octal}. Hãy viết chuỗi ký tự quyền 9 ký tự (dạng rwx...) và chuỗi nhị phân 9 bit (3 nhóm cách nhau bởi khoảng trắng).`,
+      title: bi(`Quyền truy cập Unix/Linux · đổi mã ${octal}`, `Unix/Linux permissions · convert ${octal}`),
+      prompt: bi(`Một tệp trong Unix/Linux có mã quyền bát phân (chmod) là ${octal}. Hãy viết chuỗi ký tự quyền 9 ký tự (dạng rwx...) và chuỗi nhị phân 9 bit (3 nhóm cách nhau bởi khoảng trắng).`, `A Unix/Linux file has octal permission code (chmod) ${octal}. Write the 9-character permission string (like rwx...) and the 9-bit binary string (3 groups separated by spaces).`),
       fields: [
-        { key: 'sym', label: 'Chuỗi quyền 9 ký tự (vd rwxr-x--x)', answer: sol.symbolic, accepted: [sol.symbolic], type: 'text' },
-        { key: 'bin', label: 'Nhị phân 9 bit (vd 111 101 001)', answer: sol.binary, accepted: [sol.binary, sol.binary.replace(/\s+/g, '')], type: 'text' },
+        { key: 'sym', label: bi('Chuỗi quyền 9 ký tự (vd rwxr-x--x)', '9-character permission string (e.g. rwxr-x--x)'), answer: sol.symbolic, accepted: [sol.symbolic], type: 'text' },
+        { key: 'bin', label: bi('Nhị phân 9 bit (vd 111 101 001)', '9-bit binary (e.g. 111 101 001)'), answer: sol.binary, accepted: [sol.binary, sol.binary.replace(/\s+/g, '')], type: 'text' },
       ],
       visual: { kind: 'unix-perm', data: sol },
-      steps: sol.roles.map(r => `${r.role}: ${r.octal} = ${r.binary}₂ ⇒ ${r.symbolic} (r=${r.read ? 4 : 0}, w=${r.write ? 2 : 0}, x=${r.exec ? 1 : 0}).`),
+      steps: sol.roles.map(r => bi(`${r.role.vi}: ${r.octal} = ${r.binary}₂ ⇒ ${r.symbolic} (r=${r.read ? 4 : 0}, w=${r.write ? 2 : 0}, x=${r.exec ? 1 : 0}).`, `${r.role.en}: ${r.octal} = ${r.binary}₂ ⇒ ${r.symbolic} (r=${r.read ? 4 : 0}, w=${r.write ? 2 : 0}, x=${r.exec ? 1 : 0}).`)),
     };
   }
 
@@ -974,13 +976,13 @@ export function generatePracticeExercise(topicId, seed) {
     id: `gen-storage-${seed}`,
     topic: 'storage-system',
     origin: 'generated',
-    title: `Lập lịch đĩa ${labels[algo]} · head = ${head}`,
-    prompt: `Đĩa cứng có 200 cylinder (0–199). Đầu đọc đang ở cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` và di chuyển theo chiều ${dir === 'up' ? 'tăng' : 'giảm'}` : ''}. Hàng đợi yêu cầu: ${requests.join(', ')}. Dùng thuật toán ${labels[algo]}, tính tổng quãng đường di chuyển của đầu đọc${['c-scan', 'c-look'].includes(algo) ? ' (tính cả đoạn di chuyển vòng)' : ''}${['scan', 'c-scan'].includes(algo) ? '. Đầu đọc đi hết tới biên đĩa' : ''}.`,
-    fields: [{ key: 'move', label: 'Tổng quãng đường (cylinder)', answer: sol.totalMovement, type: 'number', tol: 0.001 }],
+    title: bi(`Lập lịch đĩa ${labels[algo]} · head = ${head}`, `Disk scheduling ${labels[algo]} · head = ${head}`),
+    prompt: bi(`Đĩa cứng có 200 cylinder (0–199). Đầu đọc đang ở cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` và di chuyển theo chiều ${dir === 'up' ? 'tăng' : 'giảm'}` : ''}. Hàng đợi yêu cầu: ${requests.join(', ')}. Dùng thuật toán ${labels[algo]}, tính tổng quãng đường di chuyển của đầu đọc${['c-scan', 'c-look'].includes(algo) ? ' (tính cả đoạn di chuyển vòng)' : ''}${['scan', 'c-scan'].includes(algo) ? '. Đầu đọc đi hết tới biên đĩa' : ''}.`, `A disk has 200 cylinders (0–199). The head is at cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` and moving ${dir === 'up' ? 'up' : 'down'}` : ''}. Request queue: ${requests.join(', ')}. Using ${labels[algo]}, find the total head movement${['c-scan', 'c-look'].includes(algo) ? ' (count the wrap-around move too)' : ''}${['scan', 'c-scan'].includes(algo) ? '. The head goes all the way to the edge of the disk' : ''}.`),
+    fields: [{ key: 'move', label: bi('Tổng quãng đường (cylinder)', 'Total movement (cylinders)'), answer: sol.totalMovement, type: 'number', tol: 0.001 }],
     visual: { kind: 'disk', data: { ...sol, algorithm: labels[algo], direction: dir } },
     steps: [
-      `Thứ tự phục vụ: ${sol.order.join(' → ')}.`,
-      `Các đoạn di chuyển: ${sol.segments.map(s => `|${s.to}−${s.from}|=${s.distance}`).join(' + ')} = ${sol.totalMovement} cylinder.`,
+      bi(`Thứ tự phục vụ: ${sol.order.join(' → ')}.`, `Service order: ${sol.order.join(' → ')}.`),
+      bi(`Các đoạn di chuyển: ${sol.segments.map(s => `|${s.to}−${s.from}|=${s.distance}`).join(' + ')} = ${sol.totalMovement} cylinder.`, `Moves: ${sol.segments.map(s => `|${s.to}−${s.from}|=${s.distance}`).join(' + ')} = ${sol.totalMovement} cylinders.`),
     ],
   };
 }

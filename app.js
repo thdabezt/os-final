@@ -2,14 +2,20 @@ import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS } from './data/topics.js';
 import { GUIDES } from './data/guides.js';
 import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
 import { EXERCISES } from './data/exercises.js';
-import { numericCorrect, textCorrect, formatNumber, generatePracticeExercise, shuffle, shuffleOptions } from './solvers.js';
+import { bi, numericCorrect, textCorrect, formatNumber, generatePracticeExercise, shuffle, shuffleOptions } from './solvers.js';
 
 const QUESTIONS = QUESTION_BANK.map(shuffleOptions);
 
 const STORAGE_KEY = 'os-final-studyroom-v1';
 const THEME_KEY = 'os-final-theme';
 const main = document.querySelector('#main');
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const html = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LANG_KEY = 'os-final-lang';
+let lang = 'vi';
+let dictionary = {};
+const L = (vi, en) => (lang === 'en' ? en : vi);
+const translate = v => (v?.vi !== undefined ? L(v.vi, v.en) : lang === 'en' ? dictionary[v] ?? v : v);
+const esc = v => html(translate(v));
 const rich = v => esc(v).replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
 
 const SUN_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
@@ -28,10 +34,38 @@ function applyTheme(theme) {
   const btn = document.querySelector('#theme-toggle');
   if (btn) {
     btn.innerHTML = next === 'dark' ? SUN_ICON : MOON_ICON;
-    const label = next === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
+    const label = next === 'dark' ? L('Chuyển sang giao diện sáng', 'Switch to light theme') : L('Chuyển sang giao diện tối', 'Switch to dark theme');
     btn.setAttribute('aria-label', label);
     btn.setAttribute('title', label);
   }
+}
+
+async function setLang(next) {
+  if (next === 'en') {
+    try {
+      dictionary = (await import('./data/en.js')).EN;
+    } catch {
+      showToast('Không tải được bản tiếng Anh. Kiểm tra mạng rồi thử lại. (Could not load English.)');
+      return;
+    }
+  }
+  lang = next;
+  document.documentElement.lang = lang;
+  document.title = L('OS Final · Ôn thi cuối kỳ Nguyên lý HĐH', 'OS Final · Operating Systems final review');
+  try { localStorage.setItem(LANG_KEY, lang); } catch {}
+  document.querySelectorAll('[data-en]').forEach(el => {
+    el.dataset.vi ??= el.textContent;
+    el.textContent = L(el.dataset.vi, el.dataset.en);
+  });
+  document.querySelectorAll('[data-en-label]').forEach(el => {
+    el.dataset.viLabel ??= el.getAttribute('aria-label');
+    el.setAttribute('aria-label', L(el.dataset.viLabel, el.dataset.enLabel));
+  });
+  const btn = document.querySelector('#lang-toggle');
+  btn.textContent = L('EN', 'VI');
+  btn.setAttribute('aria-label', L('Switch to English', 'Chuyển sang tiếng Việt'));
+  btn.setAttribute('title', L('Switch to English', 'Chuyển sang tiếng Việt'));
+  applyTheme(currentTheme());
 }
 
 function freshState() {
@@ -78,7 +112,7 @@ function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    showToast('Không thể lưu tiến độ vào trình duyệt');
+    showToast(L('Không thể lưu tiến độ vào trình duyệt', 'Could not save progress in this browser'));
   }
   updateChrome();
 }
@@ -145,7 +179,7 @@ function updateChrome() {
   const toggleLabel = document.querySelector('#global-scope-label');
   if (toggleBtn && toggleLabel) {
     toggleBtn.setAttribute('aria-pressed', String(state.showExtended));
-    toggleLabel.textContent = state.showExtended ? 'Toàn khóa · 12 bài' : 'Chỉ 7 bài trọng tâm';
+    toggleLabel.textContent = state.showExtended ? L('Toàn khóa · 12 bài', 'Full course · 12 topics') : L('Chỉ 7 bài trọng tâm', '7 core topics only');
   }
   const topicCount = document.querySelector('#nav-topic-count');
   if (topicCount) topicCount.textContent = String(visibleTopics().length);
@@ -181,12 +215,12 @@ function updateChrome() {
 
   const crumb = document.querySelector('#topbar-crumb');
   if (crumb) {
-    if (route.view === 'home') crumb.textContent = 'Nguyên lý hệ điều hành / Tổng quan cuối kỳ';
+    if (route.view === 'home') crumb.textContent = L('Nguyên lý hệ điều hành / Tổng quan cuối kỳ', 'Operating Systems / Final overview');
     else if (route.view === 'topic') {
       const t = TOPIC_MAP[ui.topicId] || TOPICS[0];
-      crumb.textContent = `Ôn từng bài / ${t.code} · ${t.name}`;
-    } else if (route.view === 'mock') crumb.textContent = 'Nguyên lý hệ điều hành / Đề thi thử';
-    else if (route.view === 'review') crumb.textContent = 'Nguyên lý hệ điều hành / Sổ tay sai & đánh dấu';
+      crumb.textContent = `${L('Ôn từng bài', 'Topics')} / ${t.code} · ${t.name}`;
+    } else if (route.view === 'mock') crumb.textContent = L('Nguyên lý hệ điều hành / Đề thi thử', 'Operating Systems / Mock exam');
+    else if (route.view === 'review') crumb.textContent = L('Nguyên lý hệ điều hành / Sổ tay sai & đánh dấu', 'Operating Systems / Mistakes & bookmarks');
   }
 }
 
@@ -208,12 +242,12 @@ function currentRoute() {
 
 function renderTagScope(topic) {
   return topic.core
-    ? '<span class="tag tag-core">Trọng tâm</span>'
-    : '<span class="tag tag-ext">Mở rộng · Chỉ lý thuyết</span>';
+    ? `<span class="tag tag-core">${L('Trọng tâm', 'Core')}</span>`
+    : `<span class="tag tag-ext">${L('Mở rộng · Chỉ lý thuyết', 'Extended · Theory only')}</span>`;
 }
 
 function renderOriginTag(origin) {
-  return origin === 'generated' ? '<span class="tag tag-core">Bài sinh mới</span>' : '';
+  return origin === 'generated' ? `<span class="tag tag-core">${L('Bài sinh mới', 'New problem')}</span>` : '';
 }
 
 function renderVisual(visual) {
@@ -240,12 +274,12 @@ function renderVisual(visual) {
       <td class="mono">${m.response}</td>
     </tr>`).join('');
     return `<div class="diagram-box">
-      <div class="diagram-title">Biểu đồ Gantt và bảng thời gian chi tiết</div>
+      <div class="diagram-title">${L('Biểu đồ Gantt và bảng thời gian chi tiết', 'Gantt chart and detailed times')}</div>
       <div class="gantt-track">${segs}</div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Tiến trình</th><th>AT</th><th>BT</th><th>CT</th><th>TAT</th><th>WT</th><th>RT</th></tr></thead>
+        <thead><tr><th>${L('Tiến trình', 'Process')}</th><th>AT</th><th>BT</th><th>CT</th><th>TAT</th><th>WT</th><th>RT</th></tr></thead>
         <tbody>${rows}</tbody>
-        <tfoot><tr class="row-hi"><td colspan="4">Trung bình</td><td class="mono">${formatNumber(data.averages.turnaround, 3)}</td><td class="mono">${formatNumber(data.averages.waiting, 3)}</td><td class="mono">${formatNumber(data.averages.response, 3)}</td></tr></tfoot>
+        <tfoot><tr class="row-hi"><td colspan="4">${L('Trung bình', 'Average')}</td><td class="mono">${formatNumber(data.averages.turnaround, 3)}</td><td class="mono">${formatNumber(data.averages.waiting, 3)}</td><td class="mono">${formatNumber(data.averages.response, 3)}</td></tr></tfoot>
       </table></div>
     </div>`;
   }
@@ -265,13 +299,13 @@ function renderVisual(visual) {
       <td class="mono">${t.workAfter.join(', ')}</td>
     </tr>`).join('');
     return `<div class="diagram-box">
-      <div class="diagram-title">Bảng trạng thái Banker · Available ban đầu: (${data.available.join(', ')})</div>
+      <div class="diagram-title">${L('Bảng trạng thái Banker · Available ban đầu:', 'Banker state table · Initial Available:')} (${data.available.join(', ')})</div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Tiến trình</th><th>Allocation</th><th>Max</th><th>Need = Max − Alloc</th></tr></thead>
+        <thead><tr><th>${L('Tiến trình', 'Process')}</th><th>Allocation</th><th>Max</th><th>Need = Max − Alloc</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
       ${data.trace.length ? `<div class="table-wrap"><table>
-        <thead><tr><th>Bước</th><th>Chọn</th><th>Need</th><th>Work trước</th><th>Work sau</th></tr></thead>
+        <thead><tr><th>${L('Bước', 'Step')}</th><th>${L('Chọn', 'Chosen')}</th><th>Need</th><th>${L('Work trước', 'Work before')}</th><th>${L('Work sau', 'Work after')}</th></tr></thead>
         <tbody>${traceRows}</tbody>
       </table></div>` : ''}
     </div>`;
@@ -311,7 +345,7 @@ function renderVisual(visual) {
       </g>`;
     }).join('');
     return `<div class="diagram-box">
-      <div class="diagram-title">Đồ thị chờ (Wait-for Graph) · Chu trình deadlock: ${data.cycleProcesses.join(', ') || 'Không có'}</div>
+      <div class="diagram-title">${L('Đồ thị chờ (Wait-for Graph) · Chu trình deadlock:', 'Wait-for graph · Deadlock cycle:')} ${data.cycleProcesses.join(', ') || L('Không có', 'None')}</div>
       <svg viewBox="0 0 400 192" width="100%" style="max-width:420px;display:block">
         <defs>
           <marker id="arr-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--err)"/></marker>
@@ -335,10 +369,10 @@ function renderVisual(visual) {
     }).join('');
     const statusRow = data.trace.map(t => `<td class="mono ${t.status === 'F' ? 'pr-cell-f' : 'pr-cell-h'}">${t.status}</td>`).join('');
     return `<div class="diagram-box">
-      <div class="diagram-title">Bảng khung trang từng bước · Fault: ${data.faults} · Hit: ${data.hits} · Thay thế: ${data.replacements}</div>
+      <div class="diagram-title">${L('Bảng khung trang từng bước', 'Frames step by step')} · Fault: ${data.faults} · Hit: ${data.hits} · ${L('Thay thế', 'Replacements')}: ${data.replacements}</div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Tham chiếu</th>${cols}</tr></thead>
-        <tbody>${frameRows}<tr><th>Kết quả</th>${statusRow}</tr></tbody>
+        <thead><tr><th>${L('Tham chiếu', 'Reference')}</th>${cols}</tr></thead>
+        <tbody>${frameRows}<tr><th>${L('Kết quả', 'Result')}</th>${statusRow}</tr></tbody>
       </table></div>
     </div>`;
   }
@@ -352,9 +386,9 @@ function renderVisual(visual) {
       <td class="mono">${w.wss}</td>
     </tr>`).join('');
     return `<div class="diagram-box">
-      <div class="diagram-title">Bảng cửa sổ Working-Set (Δ = ${data.delta}${data.allocated ? `, giới hạn ${data.allocated} frame` : ''})</div>
+      <div class="diagram-title">${L('Bảng cửa sổ Working-Set', 'Working-Set windows')} (Δ = ${data.delta}${data.allocated ? L(`, giới hạn ${data.allocated} frame`, `, limit ${data.allocated} frames`) : ''})</div>
       <div class="table-wrap"><table>
-        <thead><tr><th>t</th><th>Trang</th><th>Cửa sổ Δ</th><th>Tập trang phân biệt</th><th>WSS(t)</th></tr></thead>
+        <thead><tr><th>t</th><th>${L('Trang', 'Page')}</th><th>${L('Cửa sổ Δ', 'Window Δ')}</th><th>${L('Tập trang phân biệt', 'Distinct pages')}</th><th>WSS(t)</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </div>`;
@@ -371,7 +405,7 @@ function renderVisual(visual) {
       <div class="mono" style="font-size:12px;color:var(--ink-2)">${r.binary}₂ → ${r.symbolic}</div>
     </div>`).join('');
     return `<div class="diagram-box">
-      <div class="diagram-title">Phân rã 9 bit quyền Unix/Linux · Mã ${data.octal} (${data.symbolic})</div>
+      <div class="diagram-title">${L('Phân rã 9 bit quyền Unix/Linux · Mã', 'The 9 Unix/Linux permission bits · Code')} ${data.octal} (${data.symbolic})</div>
       <div class="perm-grid">${cols}</div>
     </div>`;
   }
@@ -395,7 +429,7 @@ function renderVisual(visual) {
       <text x="${(p.x + (p.x > w - 70 ? -24 : 9)).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--ink)" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round">${p.c}</text>
     </g>`).join('');
     return `<div class="diagram-box">
-      <div class="diagram-title">Đường đi đầu đọc đĩa · ${esc(data.algorithm)} · Tổng: ${data.totalMovement} cylinder</div>
+      <div class="diagram-title">${L('Đường đi đầu đọc đĩa', 'Disk head path')} · ${esc(data.algorithm)} · ${L('Tổng', 'Total')}: ${data.totalMovement} cylinder</div>
       <svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:680px;display:block">
         <line x1="${padX}" y1="22" x2="${w - padX}" y2="22" stroke="var(--line-strong)"/>
         ${ticks}
@@ -419,7 +453,7 @@ function renderHome() {
 
   const renderTopicRows = list => list.map(t => {
     const p = topicProgress(t.id);
-    const metaText = t.hasCalc ? `${p.qs} câu · ${p.exs} bài` : `${p.qs} câu · lý thuyết`;
+    const metaText = t.hasCalc ? L(`${p.qs} câu · ${p.exs} bài`, `${p.qs} MCQ · ${p.exs} calc`) : L(`${p.qs} câu · lý thuyết`, `${p.qs} MCQ · theory`);
     return `<a class="topic-row" href="#topic/${t.id}">
       <span class="topic-num">${t.code}</span>
       <div class="topic-title-wrap">
@@ -441,35 +475,35 @@ function renderHome() {
   main.innerHTML = `
     <div class="page-head">
       <div>
-        <h1>Ôn thi cuối kỳ Nguyên lý hệ điều hành</h1>
-        <p>7 chủ đề có bài tính toán và 5 chủ đề lý thuyết, kèm hướng dẫn giải từng bước, trắc nghiệm và đề thi thử. Mỗi đề đều ghi đủ số liệu và quy ước, không cần tài liệu nào khác.</p>
+        <h1>${L('Ôn thi cuối kỳ Nguyên lý hệ điều hành', 'Operating Systems final exam review')}</h1>
+        <p>${L('7 chủ đề có bài tính toán và 5 chủ đề lý thuyết, kèm hướng dẫn giải từng bước, trắc nghiệm và đề thi thử. Mỗi đề đều ghi đủ số liệu và quy ước, không cần tài liệu nào khác.', '7 topics with calculation problems and 5 theory topics, with step-by-step guides, multiple-choice questions and mock exams. Every problem states all its data and rules, so nothing else is needed.')}</p>
       </div>
       <div class="head-actions">
-        <a class="btn btn-primary btn-lg" href="#topic/scheduling">Ôn 7 bài trọng tâm</a>
-        <a class="btn btn-secondary btn-lg" href="#mock">Làm đề thi thử</a>
+        <a class="btn btn-primary btn-lg" href="#topic/scheduling">${L('Ôn 7 bài trọng tâm', 'Study the 7 core topics')}</a>
+        <a class="btn btn-secondary btn-lg" href="#mock">${L('Làm đề thi thử', 'Take a mock exam')}</a>
       </div>
     </div>
 
     <div class="stat-row">
       <div class="stat-card">
-        <div class="stat-label">Phạm vi đang bật</div>
-        <div class="stat-value">${activeTopics.length}<span style="font-size:15px;color:var(--muted)"> / 12 bài</span></div>
-        <div class="stat-sub">${state.showExtended ? '7 trọng tâm + 5 mở rộng' : 'Đang lọc 7 bài trọng tâm'}</div>
+        <div class="stat-label">${L('Phạm vi đang bật', 'Active scope')}</div>
+        <div class="stat-value">${activeTopics.length}<span style="font-size:15px;color:var(--muted)"> / ${L('12 bài', '12 topics')}</span></div>
+        <div class="stat-sub">${state.showExtended ? L('7 trọng tâm + 5 mở rộng', '7 core + 5 extended') : L('Đang lọc 7 bài trọng tâm', 'Showing the 7 core topics')}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Trắc nghiệm đã đúng</div>
+        <div class="stat-label">${L('Trắc nghiệm đã đúng', 'Questions answered right')}</div>
         <div class="stat-value">${doneQ}<span style="font-size:15px;color:var(--muted)"> / ${activeQ.length}</span></div>
-        <div class="stat-sub">Gồm câu 1 đáp án và nhiều đáp án</div>
+        <div class="stat-sub">${L('Gồm câu 1 đáp án và nhiều đáp án', 'Single- and multiple-answer')}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Bài tập điền đáp án</div>
+        <div class="stat-label">${L('Bài tập điền đáp án', 'Fill-in problems')}</div>
         <div class="stat-value">${doneEx}<span style="font-size:15px;color:var(--muted)"> / ${EXERCISES.length}</span></div>
-        <div class="stat-sub">Có lời giải từng bước</div>
+        <div class="stat-sub">${L('Có lời giải từng bước', 'With step-by-step solutions')}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Đề thi thử gần nhất</div>
+        <div class="stat-label">${L('Đề thi thử gần nhất', 'Latest mock exam')}</div>
         <div class="stat-value">${lastExam ? `${lastExam.score10}` : '—'}<span style="font-size:15px;color:var(--muted)">${lastExam ? ' / 10' : ''}</span></div>
-        <div class="stat-sub">${lastExam ? `${lastExam.dateLabel} · ${lastExam.scopeLabel}` : 'Chưa làm đề thi thử nào'}</div>
+        <div class="stat-sub">${lastExam ? `${esc(lastExam.dateLabel)} · ${esc(lastExam.scopeLabel)}` : L('Chưa làm đề thi thử nào', 'No mock exam yet')}</div>
       </div>
     </div>
 
@@ -477,17 +511,17 @@ function renderHome() {
       <section class="card card-lg">
         <div class="section-head">
           <div>
-            <h2>7 bài trọng tâm cuối kỳ</h2>
-            <div class="section-sub">Có đủ hướng dẫn, trắc nghiệm và bài tập điền đáp án</div>
+            <h2>${L('7 bài trọng tâm cuối kỳ', '7 core final topics')}</h2>
+            <div class="section-sub">${L('Có đủ hướng dẫn, trắc nghiệm và bài tập điền đáp án', 'Each has a guide, multiple-choice questions and fill-in problems')}</div>
           </div>
-          <span class="tag tag-core">Ưu tiên trước</span>
+          <span class="tag tag-core">${L('Ưu tiên trước', 'Start here')}</span>
         </div>
         <div class="topic-table">${renderTopicRows(coreTopics)}</div>
 
         <div class="ext-banner">
-          <p><strong>5 chương ngoài trọng tâm bài tập</strong> (Đồng bộ hóa, Hệ I/O, Tổng quan, Tiến trình, IPC) — chỉ gồm lý thuyết & trắc nghiệm, không thêm bài tập tính toán.</p>
+          <p>${L('<strong>5 chương ngoài trọng tâm bài tập</strong> (Đồng bộ hóa, Hệ I/O, Tổng quan, Tiến trình, IPC) — chỉ gồm lý thuyết & trắc nghiệm, không thêm bài tập tính toán.', '<strong>5 topics outside the calculation core</strong> (Synchronization, I/O Systems, Introduction, Processes, IPC): theory and multiple choice only, no calculation problems.')}</p>
           <button type="button" class="btn btn-secondary" data-action="toggle-extended">
-            ${state.showExtended ? 'Ẩn 5 bài mở rộng' : 'Mở 5 bài mở rộng'}
+            ${state.showExtended ? L('Ẩn 5 bài mở rộng', 'Hide the 5 extended topics') : L('Mở 5 bài mở rộng', 'Show the 5 extended topics')}
           </button>
         </div>
         ${state.showExtended ? `<div class="topic-table" style="margin-top:12px">${renderTopicRows(extTopics)}</div>` : ''}
@@ -496,26 +530,26 @@ function renderHome() {
       <div style="display:flex;flex-direction:column;gap:16px">
         <section class="card">
           <div class="section-head" style="margin-bottom:8px">
-            <h2>Kỳ thi 25/12/2026</h2>
-            <span class="tag">Lớp INT2214 6</span>
+            <h2>${L('Kỳ thi 25/12/2026', 'Exam on 25/12/2026')}</h2>
+            <span class="tag">${L('Lớp INT2214 6', 'Class INT2214 6')}</span>
           </div>
           <ul class="exam-list">
-            <li><strong>Thời gian & địa điểm:</strong> Thứ 6, 25/12/2026 tại Phòng 501B (theo ca thi thông báo trên portal)</li>
-            <li><strong>Hình thức:</strong> Thi trên giấy, không sử dụng bất kỳ tài liệu nào</li>
-            <li><strong>3 dạng câu hỏi:</strong> Trắc nghiệm 1 đáp án, Trắc nghiệm nhiều đáp án, Bài tập chỉ điền đáp án</li>
-            <li><strong>Được mang vào phòng:</strong> Bút, tẩy, thẻ sinh viên, máy tính cầm tay không có chức năng soạn thảo văn bản và không có thẻ nhớ</li>
-            <li><strong>Không được mang:</strong> Điện thoại, máy tính xách tay, giấy nháp, tài liệu giấy</li>
+            <li>${L('<strong>Thời gian & địa điểm:</strong> Thứ 6, 25/12/2026 tại Phòng 501B (theo ca thi thông báo trên portal)', '<strong>When & where:</strong> Friday 25/12/2026, room 501B (your time slot is on the portal)')}</li>
+            <li>${L('<strong>Hình thức:</strong> Thi trên giấy, không sử dụng bất kỳ tài liệu nào', '<strong>Format:</strong> On paper, closed book')}</li>
+            <li>${L('<strong>3 dạng câu hỏi:</strong> Trắc nghiệm 1 đáp án, Trắc nghiệm nhiều đáp án, Bài tập chỉ điền đáp án', '<strong>3 question types:</strong> Single-answer, multiple-answer, and problems where you write only the answer')}</li>
+            <li>${L('<strong>Được mang vào phòng:</strong> Bút, tẩy, thẻ sinh viên, máy tính cầm tay không có chức năng soạn thảo văn bản và không có thẻ nhớ', '<strong>Allowed:</strong> Pen, eraser, student card, a calculator with no text editing and no memory card')}</li>
+            <li>${L('<strong>Không được mang:</strong> Điện thoại, máy tính xách tay, giấy nháp, tài liệu giấy', '<strong>Not allowed:</strong> Phone, laptop, scratch paper, printed material')}</li>
           </ul>
         </section>
 
         <section class="card">
           <div class="section-head" style="margin-bottom:8px">
-            <h2>Cách ôn hiệu quả</h2>
+            <h2>${L('Cách ôn hiệu quả', 'How to study')}</h2>
           </div>
           <ul class="exam-list">
-            <li>Đi lần lượt từng bài từ <strong>01 → 07</strong>: đọc Hướng dẫn & công thức, làm Trắc nghiệm rồi tự bấm máy Bài tập điền đáp án</li>
-            <li>Bấm <strong>Sinh bài mới</strong> ở từng chương trọng tâm để luyện thuần thục thao tác tính tay</li>
-            <li>Sau khi vững 7 trọng tâm, bật <strong>5 bài mở rộng</strong> (đặc biệt Đồng bộ hóa & Hệ I/O) rồi làm 2–3 đề thi thử bấm giờ</li>
+            <li>${L('Đi lần lượt từng bài từ <strong>01 → 07</strong>: đọc Hướng dẫn & công thức, làm Trắc nghiệm rồi tự bấm máy Bài tập điền đáp án', 'Go through topics <strong>01 → 07</strong> in order: read the guide and formulas, do the multiple choice, then work the fill-in problems with a calculator')}</li>
+            <li>${L('Bấm <strong>Sinh bài mới</strong> ở từng chương trọng tâm để luyện thuần thục thao tác tính tay', 'Press <strong>New problem</strong> in each core topic until the hand calculation feels routine')}</li>
+            <li>${L('Sau khi vững 7 trọng tâm, bật <strong>5 bài mở rộng</strong> (đặc biệt Đồng bộ hóa & Hệ I/O) rồi làm 2–3 đề thi thử bấm giờ', 'Once the 7 core topics are solid, turn on the <strong>5 extended topics</strong> (Synchronization and I/O Systems first), then take 2–3 timed mock exams')}</li>
           </ul>
         </section>
       </div>
@@ -540,10 +574,10 @@ function renderTopic() {
     const glossaryHtml = guide.glossary?.length ? `<section class="card card-lg glossary-card">
       <div class="section-head" style="margin-bottom:12px">
         <div>
-          <h2>Thuật ngữ & ký hiệu cần nắm</h2>
-          <div class="section-sub">Giải thích nhanh các từ viết tắt và khái niệm dùng trong công thức và bài tập của bài này</div>
+          <h2>${L('Thuật ngữ & ký hiệu cần nắm', 'Terms & symbols')}</h2>
+          <div class="section-sub">${L('Giải thích nhanh các từ viết tắt và khái niệm dùng trong công thức và bài tập của bài này', 'Short explanations of the abbreviations and ideas used in this topic')}</div>
         </div>
-        <span class="mono" style="font-size:12px;color:var(--muted)">${guide.glossary.length} mục</span>
+        <span class="mono" style="font-size:12px;color:var(--muted)">${guide.glossary.length} ${L('mục', 'terms')}</span>
       </div>
       <dl class="glossary-grid">${guide.glossary.map(g => `<div class="glossary-item">
         <dt class="mono">${esc(g.term)}</dt>
@@ -558,7 +592,7 @@ function renderTopic() {
 
     const formulasHtml = guide.formulas.length ? `<section class="card card-lg">
       <div class="section-head" style="margin-bottom:4px">
-        <h2>Công thức và quy ước cần nhớ</h2>
+        <h2>${L('Công thức và quy ước cần nhớ', 'Formulas and conventions')}</h2>
               </div>
       <div class="formula-list">${guide.formulas.map(f => `<div class="formula-row">
         <div class="formula-expr">${esc(f.expr)}</div>
@@ -577,7 +611,7 @@ function renderTopic() {
         <tbody>${ex.table.rows.map(r => `<tr>${r.map(c => `<td class="mono">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
       </table></div>` : '';
       const tabsHtml = guide.walkthroughs.length > 1
-        ? `<div class="walk-tabs" role="tablist" aria-label="Chọn dạng bài ví dụ">${guide.walkthroughs.map((item, i) => `
+        ? `<div class="walk-tabs" role="tablist" aria-label="${L('Chọn dạng bài ví dụ', 'Choose an example type')}">${guide.walkthroughs.map((item, i) => `
             <button type="button" class="walk-tab ${i === wIdx ? 'active' : ''}" data-action="select-walk" data-idx="${i}">
               <span class="mono" style="font-size:11px;opacity:0.75">${String(i + 1).padStart(2, '0')}</span>
               <span>${esc(item.tab)}</span>
@@ -587,23 +621,23 @@ function renderTopic() {
       walkHtml = `<section class="walkthrough-wrap">
         <div class="section-head" style="margin-bottom:12px">
           <div>
-            <h2>Hướng dẫn & ví dụ cụ thể theo từng dạng</h2>
-            <div class="section-sub">Chọn từng dạng bài bên dưới để xem phương pháp, đề ví dụ, lời giải từng bước và biểu đồ</div>
+            <h2>${L('Hướng dẫn & ví dụ cụ thể theo từng dạng', 'Methods & worked examples by type')}</h2>
+            <div class="section-sub">${L('Chọn từng dạng bài bên dưới để xem phương pháp, đề ví dụ, lời giải từng bước và biểu đồ', 'Pick a type below to see the method, an example, the step-by-step solution and a diagram')}</div>
           </div>
-          <span class="mono" style="font-size:12px;color:var(--muted)">${wIdx + 1} / ${guide.walkthroughs.length} dạng</span>
+          <span class="mono" style="font-size:12px;color:var(--muted)">${wIdx + 1} / ${guide.walkthroughs.length} ${L('dạng', 'types')}</span>
         </div>
         ${tabsHtml}
         <article class="walkthrough">
           <h3>${esc(w.title)}</h3>
-          <div class="walk-subhead">Phương pháp làm bài</div>
+          <div class="walk-subhead">${L('Phương pháp làm bài', 'Method')}</div>
           <ol class="walk-steps">${w.method.map(step => `<li>${rich(step)}</li>`).join('')}</ol>
           ${ex ? `<div class="walk-example-panel">
-            <div class="walk-subhead" style="margin-top:0">Ví dụ cụ thể</div>
+            <div class="walk-subhead" style="margin-top:0">${L('Ví dụ cụ thể', 'Worked example')}</div>
             <p class="walk-ex-prompt">${rich(ex.prompt)}</p>
             ${exTableHtml}
-            <div class="walk-subhead">Giải chi tiết từng bước</div>
+            <div class="walk-subhead">${L('Giải chi tiết từng bước', 'Step-by-step solution')}</div>
             <ol class="walk-steps">${ex.steps.map(step => `<li>${rich(step)}</li>`).join('')}</ol>
-            <div class="walk-answer"><strong>Đáp số:</strong> ${rich(ex.answer)}</div>
+            <div class="walk-answer"><strong>${L('Đáp số:', 'Answer:')}</strong> ${rich(ex.answer)}</div>
             ${renderVisual(ex.visual)}
           </div>` : ''}
         </article>
@@ -611,7 +645,7 @@ function renderTopic() {
     }
 
     const pitfallHtml = guide.pitfalls.length ? `<section class="pitfall-card">
-      <h3>Các bẫy dễ mất điểm</h3>
+      <h3>${L('Các bẫy dễ mất điểm', 'Common mistakes')}</h3>
       <ul>${guide.pitfalls.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
     </section>` : '';
 
@@ -622,8 +656,8 @@ function renderTopic() {
       ${walkHtml}
       ${pitfallHtml}
       <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
-        <button type="button" class="btn btn-primary" data-action="set-tab" data-tab="theory">Luyện ${qs.length} câu trắc nghiệm bài này</button>
-        ${topic.hasCalc ? `<button type="button" class="btn btn-secondary" data-action="set-tab" data-tab="exercises">Làm ${exs.length} bài tập điền đáp án</button>` : ''}
+        <button type="button" class="btn btn-primary" data-action="set-tab" data-tab="theory">${L(`Luyện ${qs.length} câu trắc nghiệm bài này`, `Practise ${qs.length} questions on this topic`)}</button>
+        ${topic.hasCalc ? `<button type="button" class="btn btn-secondary" data-action="set-tab" data-tab="exercises">${L(`Làm ${exs.length} bài tập điền đáp án`, `Do ${exs.length} fill-in problems`)}</button>` : ''}
       </div>
     `;
   } else if (ui.topicTab === 'theory') {
@@ -631,7 +665,7 @@ function renderTopic() {
     ui.qIndexByTopic[topic.id] = idx;
     const q = qs[idx];
     if (!q) {
-      tabBody = '<div class="empty"><h3>Chưa có câu hỏi cho bài này</h3></div>';
+      tabBody = `<div class="empty"><h3>${L('Chưa có câu hỏi cho bài này', 'No questions for this topic yet')}</h3></div>`;
     } else {
       const sel = ui.qSelection[q.id];
       const checked = Boolean(ui.qChecked[q.id]);
@@ -672,37 +706,37 @@ function renderTopic() {
       tabBody = `<div class="drill-layout">
         <section class="card card-lg">
           <div class="q-meta">
-            <span class="mono" style="font-size:12px;color:var(--muted)">Câu ${idx + 1} / ${qs.length}</span>
+            <span class="mono" style="font-size:12px;color:var(--muted)">${L('Câu', 'Question')} ${idx + 1} / ${qs.length}</span>
             ${renderTagScope(topic)}
-            ${q.kind === 'multi' ? '<span class="tag tag-multi">Nhiều đáp án đúng</span>' : '<span class="tag">1 đáp án đúng</span>'}
+            ${q.kind === 'multi' ? `<span class="tag tag-multi">${L('Nhiều đáp án đúng', 'Several right answers')}</span>` : `<span class="tag">${L('1 đáp án đúng', '1 right answer')}</span>`}
             <button type="button" class="bookmark-btn ${isSaved ? 'saved' : ''}" data-action="toggle-bookmark" data-qid="${q.id}">
-              ${isSaved ? 'Đã đánh dấu' : 'Đánh dấu'}
+              ${isSaved ? L('Đã đánh dấu', 'Bookmarked') : L('Đánh dấu', 'Bookmark')}
             </button>
           </div>
           <div class="q-prompt">${rich(q.prompt)}</div>
           <div class="options">${optsHtml}</div>
           <div class="q-actions">
             <div style="display:flex;gap:8px">
-              <button type="button" class="btn btn-secondary" data-action="jump-q" data-idx="${idx - 1}" ${idx === 0 ? 'disabled' : ''}>Câu trước</button>
-              <button type="button" class="btn btn-secondary" data-action="jump-q" data-idx="${idx + 1}" ${idx === qs.length - 1 ? 'disabled' : ''}>Câu sau</button>
+              <button type="button" class="btn btn-secondary" data-action="jump-q" data-idx="${idx - 1}" ${idx === 0 ? 'disabled' : ''}>${L('Câu trước', 'Previous')}</button>
+              <button type="button" class="btn btn-secondary" data-action="jump-q" data-idx="${idx + 1}" ${idx === qs.length - 1 ? 'disabled' : ''}>${L('Câu sau', 'Next')}</button>
             </div>
             <div class="q-actions-right">
               ${checked
-                ? `<button type="button" class="btn btn-secondary" data-action="retry-q" data-qid="${q.id}">Làm lại câu này</button>`
-                : `<button type="button" class="btn btn-primary" data-action="check-q" data-qid="${q.id}">Kiểm tra đáp án</button>`}
+                ? `<button type="button" class="btn btn-secondary" data-action="retry-q" data-qid="${q.id}">${L('Làm lại câu này', 'Try again')}</button>`
+                : `<button type="button" class="btn btn-primary" data-action="check-q" data-qid="${q.id}">${L('Kiểm tra đáp án', 'Check answer')}</button>`}
             </div>
           </div>
           ${checked ? `<div class="feedback ${ok ? 'ok' : 'err'}">
-            <div class="feedback-title">${ok ? 'Chính xác' : `Chưa chính xác · Đáp án đúng: ${answerLabels}`}</div>
+            <div class="feedback-title">${ok ? L('Chính xác', 'Correct') : L(`Chưa chính xác · Đáp án đúng: ${answerLabels}`, `Not correct · Right answer: ${answerLabels}`)}</div>
             <div class="feedback-body">${rich(q.explanation)}</div>
           </div>` : ''}
         </section>
 
         <aside class="card nav-map">
-          <h3>Danh sách câu hỏi</h3>
+          <h3>${L('Danh sách câu hỏi', 'Questions')}</h3>
           <div class="dot-grid">${dotsHtml}</div>
           <div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6">
-            Phím tắt: <span class="kbd">1</span>–<span class="kbd">8</span> chọn phương án, <span class="kbd">Enter</span> kiểm tra hoặc sang câu kế.
+            ${L('Phím tắt', 'Shortcuts')}: <span class="kbd">1</span>–<span class="kbd">8</span> ${L('chọn phương án', 'choose an option')}, <span class="kbd">Enter</span> ${L('kiểm tra hoặc sang câu kế.', 'check or go to the next question.')}
           </div>
         </aside>
       </div>`;
@@ -724,7 +758,7 @@ function renderTopic() {
         </span>
         <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           ${renderOriginTag(item.origin)}
-          ${doneRec?.correct ? '<span class="tag tag-done">Đã đạt</span>' : ''}
+          ${doneRec?.correct ? `<span class="tag tag-done">${L('Đã đạt', 'Passed')}</span>` : ''}
         </span>
       </button>`;
     }).join('');
@@ -740,8 +774,8 @@ function renderTopic() {
       const cls = `field-input ${checked ? (fOk ? 'ok' : 'err') : ''}`;
       return `<div class="field-box">
         <label for="f-${ex.id}-${f.key}">${esc(f.label)}</label>
-        <input id="f-${ex.id}-${f.key}" class="${cls}" type="text" value="${esc(val)}" data-ex-input="${ex.id}" data-field="${f.key}" placeholder="Nhập đáp án" ${checked ? 'readonly' : ''}>
-        ${checked && !fOk ? `<span class="field-ans">Đáp án: ${esc(f.answer)}</span>` : ''}
+        <input id="f-${ex.id}-${f.key}" class="${cls}" type="text" value="${html(val)}" data-ex-input="${ex.id}" data-field="${f.key}" placeholder="${L('Nhập đáp án', 'Your answer')}" ${checked ? 'readonly' : ''}>
+        ${checked && !fOk ? `<span class="field-ans">${L('Đáp án', 'Answer')}: ${esc(f.answer)}</span>` : ''}
       </div>`;
     }).join('');
 
@@ -753,7 +787,7 @@ function renderTopic() {
         <div class="q-meta">
           ${renderTagScope(topic)}
           ${renderOriginTag(ex.origin)}
-          <span class="tag">Điền đáp án</span>
+          <span class="tag">${L('Điền đáp án', 'Fill in')}</span>
         </div>
         <h2 style="font-size:18px;font-weight:600;margin-bottom:10px">${esc(ex.title)}</h2>
         <div class="q-prompt" style="font-size:14px;font-weight:400;color:var(--ink-2)">${esc(ex.prompt)}</div>
@@ -762,21 +796,21 @@ function renderTopic() {
         <div class="q-actions">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             ${checked
-              ? `<button type="button" class="btn btn-secondary" data-action="retry-ex" data-id="${ex.id}">Làm lại bài này</button>`
-              : `<button type="button" class="btn btn-primary" data-action="check-ex" data-id="${ex.id}">Kiểm tra đáp án</button>`}
+              ? `<button type="button" class="btn btn-secondary" data-action="retry-ex" data-id="${ex.id}">${L('Làm lại bài này', 'Try again')}</button>`
+              : `<button type="button" class="btn btn-primary" data-action="check-ex" data-id="${ex.id}">${L('Kiểm tra đáp án', 'Check answer')}</button>`}
             <button type="button" class="btn btn-secondary" data-action="toggle-ex-steps" data-id="${ex.id}">
-              ${showSteps ? 'Ẩn lời giải chi tiết' : 'Xem hướng dẫn từng bước'}
+              ${showSteps ? L('Ẩn lời giải chi tiết', 'Hide the solution') : L('Xem hướng dẫn từng bước', 'Show the steps')}
             </button>
           </div>
-          <button type="button" class="btn btn-secondary" data-action="gen-ex" data-topic="${topic.id}">Sinh bài mới cùng dạng</button>
+          <button type="button" class="btn btn-secondary" data-action="gen-ex" data-topic="${topic.id}">${L('Sinh bài mới cùng dạng', 'New problem of this type')}</button>
         </div>
 
         ${checked ? `<div class="feedback ${allOk ? 'ok' : 'err'}">
-          <div class="feedback-title">${allOk ? `Chính xác hoàn toàn (${rightCount}/${ex.fields.length} ô)` : `Đúng ${rightCount}/${ex.fields.length} ô — xem đối chiếu từng bước bên dưới`}</div>
+          <div class="feedback-title">${allOk ? L(`Chính xác hoàn toàn (${rightCount}/${ex.fields.length} ô)`, `All correct (${rightCount}/${ex.fields.length} fields)`) : L(`Đúng ${rightCount}/${ex.fields.length} ô — xem đối chiếu từng bước bên dưới`, `${rightCount}/${ex.fields.length} fields correct. Compare with the steps below`)}</div>
         </div>` : ''}
 
         ${showSteps ? `<div class="feedback">
-          <div class="feedback-title">Hướng dẫn giải chi tiết</div>
+          <div class="feedback-title">${L('Hướng dẫn giải chi tiết', 'Detailed solution')}</div>
           <ol class="feedback-steps">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
           ${renderVisual(ex.visual)}
         </div>` : ''}
@@ -784,7 +818,7 @@ function renderTopic() {
 
       <aside class="card nav-map" style="padding:16px">
         <div class="ex-picker-head">
-          <h3 style="margin:0">Bộ bài tập (${exs.length})</h3>
+          <h3 style="margin:0">${L('Bộ bài tập', 'Problem set')} (${exs.length})</h3>
         </div>
         <div class="ex-list" style="margin-bottom:0">${pickerHtml}</div>
       </aside>
@@ -796,24 +830,24 @@ function renderTopic() {
     <div class="page-head" style="margin-bottom:16px">
       <div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <span class="mono" style="font-size:13px;color:var(--muted)">Bài ${topic.code}</span>
+          <span class="mono" style="font-size:13px;color:var(--muted)">${L('Bài', 'Topic')} ${topic.code}</span>
           ${renderTagScope(topic)}
-          <span class="mono" style="font-size:12px;color:var(--muted)">Đọc thêm: Silberschatz, Operating System Concepts (bản 10), ${esc(topic.book)}</span>
+          <span class="mono" style="font-size:12px;color:var(--muted)">${L('Đọc thêm: Silberschatz, Operating System Concepts (bản 10),', 'Further reading: Silberschatz, Operating System Concepts (10th edition),')} ${esc(topic.book)}</span>
         </div>
-        <h1>${esc(topic.name)} · ${esc(topic.viName)}</h1>
+        <h1>${esc(topic.name)}${L(` · ${topic.viName}`, '')}</h1>
         <p>${esc(guide.overview)}</p>
       </div>
     </div>
 
     <div class="tab-bar" role="tablist">
       <button type="button" class="tab-btn ${ui.topicTab === 'guide' ? 'active' : ''}" data-action="set-tab" data-tab="guide">
-        Hướng dẫn & ví dụ
+        ${L('Hướng dẫn & ví dụ', 'Guide & examples')}
       </button>
       <button type="button" class="tab-btn ${ui.topicTab === 'theory' ? 'active' : ''}" data-action="set-tab" data-tab="theory">
-        Trắc nghiệm <span class="tab-count">${qs.length}</span>
+        ${L('Trắc nghiệm', 'Multiple choice')} <span class="tab-count">${qs.length}</span>
       </button>
       ${topic.hasCalc ? `<button type="button" class="tab-btn ${ui.topicTab === 'exercises' ? 'active' : ''}" data-action="set-tab" data-tab="exercises">
-        Bài tập điền đáp án <span class="tab-count">${exs.length}</span>
+        ${L('Bài tập điền đáp án', 'Fill-in problems')} <span class="tab-count">${exs.length}</span>
       </button>` : ''}
     </div>
 
@@ -890,9 +924,9 @@ function renderMock() {
   const m = state.mock;
   if (!m) {
     const historyHtml = state.examHistory.length ? `<section class="card" style="margin-top:20px">
-      <div class="section-head"><h2>Lịch sử thi thử</h2></div>
+      <div class="section-head"><h2>${L('Lịch sử thi thử', 'Mock exam history')}</h2></div>
       <div class="table-wrap" style="margin:0"><table>
-        <thead><tr><th>Thời điểm</th><th>Phạm vi</th><th>Cấu trúc</th><th>Kết quả</th><th>Quy đổi 10</th></tr></thead>
+        <thead><tr><th>${L('Thời điểm', 'Date')}</th><th>${L('Phạm vi', 'Scope')}</th><th>${L('Cấu trúc', 'Format')}</th><th>${L('Kết quả', 'Result')}</th><th>${L('Quy đổi 10', 'Out of 10')}</th></tr></thead>
         <tbody>${state.examHistory.slice(-8).reverse().map(h => `<tr>
           <td>${esc(h.dateLabel)}</td>
           <td>${esc(h.scopeLabel)}</td>
@@ -906,56 +940,56 @@ function renderMock() {
     main.innerHTML = `
       <div class="page-head">
         <div>
-          <h1>Đề thi thử cuối kỳ (Mock)</h1>
-          <p>Đề gồm 3 dạng câu hỏi: trắc nghiệm 1 đáp án, trắc nghiệm nhiều đáp án và bài tập điền đáp án. Nộp bài xong mới chấm điểm và mở lời giải chi tiết.</p>
+          <h1>${L('Đề thi thử cuối kỳ (Mock)', 'Final mock exam')}</h1>
+          <p>${L('Đề gồm 3 dạng câu hỏi: trắc nghiệm 1 đáp án, trắc nghiệm nhiều đáp án và bài tập điền đáp án. Nộp bài xong mới chấm điểm và mở lời giải chi tiết.', 'Three question types: single-answer, multiple-answer and fill-in problems. Marks and solutions appear only after you submit.')}</p>
         </div>
       </div>
 
       <div class="mock-setup-grid">
         <section class="card card-lg">
-          <h2 style="font-size:17px;font-weight:600">1. Chọn phạm vi câu hỏi</h2>
+          <h2 style="font-size:17px;font-weight:600">${L('1. Chọn phạm vi câu hỏi', '1. Choose the scope')}</h2>
           <div class="radio-cards">
             <button type="button" class="radio-card ${ui.mockScope === 'core' ? 'active' : ''}" data-action="mock-scope" data-val="core">
-              <strong>Chỉ 7 bài trọng tâm (mặc định)</strong>
+              <strong>${L('Chỉ 7 bài trọng tâm (mặc định)', '7 core topics only (default)')}</strong>
               <span>CPU Scheduling, Multi-Threading, Deadlocks, Main Memory, Virtual Memory, File System, Storage System</span>
             </button>
             <button type="button" class="radio-card ${ui.mockScope === 'all' ? 'active' : ''}" data-action="mock-scope" data-val="all">
-              <strong>Toàn bộ 12 bài (gồm 5 bài mở rộng chỉ lý thuyết)</strong>
-              <span>Bổ sung câu trắc nghiệm lý thuyết từ Đồng bộ hóa, Hệ I/O, Tổng quan, Tiến trình, IPC</span>
+              <strong>${L('Toàn bộ 12 bài (gồm 5 bài mở rộng chỉ lý thuyết)', 'All 12 topics (adds the 5 theory-only topics)')}</strong>
+              <span>${L('Bổ sung câu trắc nghiệm lý thuyết từ Đồng bộ hóa, Hệ I/O, Tổng quan, Tiến trình, IPC', 'Adds theory questions from Synchronization, I/O Systems, Introduction, Processes and IPC')}</span>
             </button>
           </div>
 
-          <h2 style="font-size:17px;font-weight:600;margin-top:24px">2. Chọn cấu trúc đề</h2>
+          <h2 style="font-size:17px;font-weight:600;margin-top:24px">${L('2. Chọn cấu trúc đề', '2. Choose the format')}</h2>
           <div class="radio-cards">
             <button type="button" class="radio-card ${ui.mockPreset === 'paper30' ? 'active' : ''}" data-action="mock-preset" data-val="paper30">
-              <strong>Đề đầy đủ 30 mục · 60 phút</strong>
-              <span>12 lý thuyết 1 đáp án + 4 nhiều đáp án + 8 trắc nghiệm tính nhanh A/B/C/D + 6 cụm bài điền đáp án</span>
+              <strong>${L('Đề đầy đủ 30 mục · 60 phút', 'Full exam, 30 items · 60 minutes')}</strong>
+              <span>${L('12 lý thuyết 1 đáp án + 4 nhiều đáp án + 8 trắc nghiệm tính nhanh A/B/C/D + 6 cụm bài điền đáp án', '12 single-answer theory + 4 multiple-answer + 8 quick-calculation A/B/C/D + 6 fill-in problems')}</span>
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'standard' ? 'active' : ''}" data-action="mock-preset" data-val="standard">
-              <strong>Đề chuẩn cuối kỳ · 60 phút</strong>
-              <span>12 câu 1 đáp án + 4 câu nhiều đáp án + 5 bài tập điền đáp án rải đều 7 trọng tâm</span>
+              <strong>${L('Đề chuẩn cuối kỳ · 60 phút', 'Standard final · 60 minutes')}</strong>
+              <span>${L('12 câu 1 đáp án + 4 câu nhiều đáp án + 5 bài tập điền đáp án rải đều 7 trọng tâm', '12 single-answer + 4 multiple-answer + 5 fill-in problems across the 7 core topics')}</span>
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'quick' ? 'active' : ''}" data-action="mock-preset" data-val="quick">
-              <strong>Đề luyện nhanh · 30 phút</strong>
-              <span>8 câu 1 đáp án + 2 câu nhiều đáp án + 3 bài tập điền đáp án</span>
+              <strong>${L('Đề luyện nhanh · 30 phút', 'Quick practice · 30 minutes')}</strong>
+              <span>${L('8 câu 1 đáp án + 2 câu nhiều đáp án + 3 bài tập điền đáp án', '8 single-answer + 2 multiple-answer + 3 fill-in problems')}</span>
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'calc-only' ? 'active' : ''}" data-action="mock-preset" data-val="calc-only">
-              <strong>Chuyên đề 7 bài tập tính toán · 45 phút</strong>
-              <span>7 bài tập điền đáp án — mỗi bài trọng tâm 1 dạng</span>
+              <strong>${L('Chuyên đề 7 bài tập tính toán · 45 phút', '7 calculation problems · 45 minutes')}</strong>
+              <span>${L('7 bài tập điền đáp án — mỗi bài trọng tâm 1 dạng', '7 fill-in problems, one per core topic')}</span>
             </button>
           </div>
         </section>
 
         <aside class="card card-lg" style="display:flex;flex-direction:column;gap:16px">
-          <h2 style="font-size:17px;font-weight:600">Tùy chọn đề bài tập</h2>
+          <h2 style="font-size:17px;font-weight:600">${L('Tùy chọn đề bài tập', 'Problem options')}</h2>
           <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-2);cursor:pointer">
             <input type="checkbox" id="mock-gen-check" ${ui.mockUseGenerated ? 'checked' : ''} style="margin-top:3px">
-            <span>Dùng số liệu sinh mới ngẫu nhiên cho phần bài tập điền đáp án (thay vì lấy đề có sẵn trên trang)</span>
+            <span>${L('Dùng số liệu sinh mới ngẫu nhiên cho phần bài tập điền đáp án (thay vì lấy đề có sẵn trên trang)', 'Use freshly generated numbers for the fill-in problems (instead of the ones already on this site)')}</span>
           </label>
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
-            Thang điểm: mỗi câu trắc nghiệm và mỗi bài tập tính 1 điểm (bài tập nhiều ô chia đều theo số ô), quy đổi về thang 10. Thời lượng các đề là mức tự luyện, không phải thời gian thi thật.
+            ${L('Thang điểm: mỗi câu trắc nghiệm và mỗi bài tập tính 1 điểm (bài tập nhiều ô chia đều theo số ô), quy đổi về thang 10. Thời lượng các đề là mức tự luyện, không phải thời gian thi thật.', 'Marking: each question and each problem is worth 1 point (a problem with several fields splits it evenly), then scaled to 10. Durations are for practice only, not the real exam time.')}
           </div>
-          <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">Bắt đầu làm đề thi thử</button>
+          <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">${L('Bắt đầu làm đề thi thử', 'Start the mock exam')}</button>
         </aside>
       </div>
       ${historyHtml}
@@ -987,18 +1021,18 @@ function renderMock() {
     }).join('');
     summaryHtml = `<div class="score-summary">
       <div>
-        <div style="font-size:13px;color:var(--ink-2)">Kết quả bài thi thử · ${esc(m.scopeLabel)}</div>
+        <div style="font-size:13px;color:var(--ink-2)">${L('Kết quả bài thi thử', 'Mock exam result')} · ${esc(m.scopeLabel)}</div>
         <div class="score-big">${score10} / 10</div>
-        <div style="font-size:13px;color:var(--ink-2)">Đạt ${raw.toFixed(2)} / ${m.items.length} điểm gốc — bấm từng số ở bảng điều hướng để xem lời giải chi tiết</div>
+        <div style="font-size:13px;color:var(--ink-2)">${L(`Đạt ${raw.toFixed(2)} / ${m.items.length} điểm gốc — bấm từng số ở bảng điều hướng để xem lời giải chi tiết`, `${raw.toFixed(2)} / ${m.items.length} raw points. Press any number in the question map to see its solution`)}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn btn-primary" data-action="end-mock">Tạo đề thi thử mới</button>
+        <button type="button" class="btn btn-primary" data-action="end-mock">${L('Tạo đề thi thử mới', 'New mock exam')}</button>
       </div>
     </div>
     <div class="card" style="margin-bottom:20px">
-      <div class="section-head" style="margin-bottom:8px"><h2>Thống kê theo từng chủ đề</h2></div>
+      <div class="section-head" style="margin-bottom:8px"><h2>${L('Thống kê theo từng chủ đề', 'Result by topic')}</h2></div>
       <div class="table-wrap" style="margin:0"><table>
-        <thead><tr><th>Chủ đề</th><th>Nhãn</th><th>Điểm</th></tr></thead>
+        <thead><tr><th>${L('Chủ đề', 'Topic')}</th><th>${L('Nhãn', 'Type')}</th><th>${L('Điểm', 'Score')}</th></tr></thead>
         <tbody>${breakdown}</tbody>
       </table></div>
     </div>`;
@@ -1027,7 +1061,7 @@ function renderMock() {
       <div class="q-prompt">${rich(q.prompt)}</div>
       <div class="options">${opts}</div>
       ${m.finished ? `<div class="feedback ${ok ? 'ok' : 'err'}">
-        <div class="feedback-title">${ok ? 'Chính xác' : 'Chưa chính xác'}</div>
+        <div class="feedback-title">${ok ? L('Chính xác', 'Correct') : L('Chưa chính xác', 'Not correct')}</div>
         <div class="feedback-body">${rich(q.explanation)}</div>
       </div>` : ''}
     `;
@@ -1043,8 +1077,8 @@ function renderMock() {
       const cls = `field-input ${m.finished ? (fOk ? 'ok' : 'err') : ''}`;
       return `<div class="field-box">
         <label for="mf-${f.key}">${esc(f.label)}</label>
-        <input id="mf-${f.key}" class="${cls}" type="text" value="${esc(val)}" data-mock-field="${f.key}" placeholder="Nhập đáp án" ${m.finished ? 'readonly' : ''}>
-        ${m.finished && !fOk ? `<span class="field-ans">Đáp án: ${esc(f.answer)}</span>` : ''}
+        <input id="mf-${f.key}" class="${cls}" type="text" value="${html(val)}" data-mock-field="${f.key}" placeholder="${L('Nhập đáp án', 'Your answer')}" ${m.finished ? 'readonly' : ''}>
+        ${m.finished && !fOk ? `<span class="field-ans">${L('Đáp án', 'Answer')}: ${esc(f.answer)}</span>` : ''}
       </div>`;
     }).join('');
     bodyHtml = `
@@ -1053,7 +1087,7 @@ function renderMock() {
       ${tbl}
       <div class="field-grid">${fields}</div>
       ${m.finished ? `<div class="feedback">
-        <div class="feedback-title">Lời giải chi tiết (${(mockItemScore(item) * 100).toFixed(0)}%)</div>
+        <div class="feedback-title">${L('Lời giải chi tiết', 'Detailed solution')} (${(mockItemScore(item) * 100).toFixed(0)}%)</div>
         <ol class="feedback-steps">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
         ${renderVisual(ex.visual)}
       </div>` : ''}
@@ -1071,14 +1105,14 @@ function renderMock() {
   main.innerHTML = `
     <div class="page-head" style="margin-bottom:16px">
       <div>
-        <h1>Đề thi thử · ${esc(m.presetLabel)}</h1>
-        <p>${esc(m.scopeLabel)} · Đã trả lời ${answeredCount}/${m.items.length} câu</p>
+        <h1>${L('Đề thi thử', 'Mock exam')} · ${esc(m.presetLabel)}</h1>
+        <p>${esc(m.scopeLabel)} · ${L(`Đã trả lời ${answeredCount}/${m.items.length} câu`, `${answeredCount}/${m.items.length} answered`)}</p>
       </div>
       <div class="head-actions">
         ${!m.finished ? `<span class="timer-pill ${remainingSec < 300 ? 'urgent' : ''}" id="mock-timer">${mm}:${ss}</span>` : ''}
         ${!m.finished
-          ? '<button type="button" class="btn btn-primary" data-action="submit-mock">Nộp bài & chấm điểm</button>'
-          : '<button type="button" class="btn btn-secondary" data-action="end-mock">Thoát về thiết lập</button>'}
+          ? `<button type="button" class="btn btn-primary" data-action="submit-mock">${L('Nộp bài & chấm điểm', 'Submit & mark')}</button>`
+          : `<button type="button" class="btn btn-secondary" data-action="end-mock">${L('Thoát về thiết lập', 'Back to setup')}</button>`}
       </div>
     </div>
 
@@ -1087,28 +1121,28 @@ function renderMock() {
     <div class="drill-layout">
       <section class="card card-lg">
         <div class="q-meta">
-          <span class="mono" style="font-size:12px;color:var(--muted)">Câu ${m.index + 1} / ${m.items.length}</span>
+          <span class="mono" style="font-size:12px;color:var(--muted)">${L('Câu', 'Question')} ${m.index + 1} / ${m.items.length}</span>
           ${renderTagScope(topic)}
           <span class="tag">${esc(topic.name)}</span>
           ${item.type === 'exercise'
-            ? '<span class="tag tag-core">Điền đáp án</span>'
-            : item.data.kind === 'multi' ? '<span class="tag tag-multi">Nhiều đáp án</span>' : item.data.calcMcq ? '<span class="tag tag-core">Trắc nghiệm tính nhanh</span>' : '<span class="tag">1 đáp án</span>'}
-          ${!m.finished ? `<button type="button" class="bookmark-btn ${item.flagged ? 'saved' : ''}" data-action="mock-flag">${item.flagged ? 'Đã gắn cờ' : 'Xem lại sau'}</button>` : ''}
+            ? `<span class="tag tag-core">${L('Điền đáp án', 'Fill in')}</span>`
+            : item.data.kind === 'multi' ? `<span class="tag tag-multi">${L('Nhiều đáp án', 'Several answers')}</span>` : item.data.calcMcq ? `<span class="tag tag-core">${L('Trắc nghiệm tính nhanh', 'Quick calculation')}</span>` : `<span class="tag">${L('1 đáp án', '1 answer')}</span>`}
+          ${!m.finished ? `<button type="button" class="bookmark-btn ${item.flagged ? 'saved' : ''}" data-action="mock-flag">${item.flagged ? L('Đã gắn cờ', 'Flagged') : L('Xem lại sau', 'Review later')}</button>` : ''}
         </div>
         ${bodyHtml}
         <div class="q-actions">
           <div style="display:flex;gap:8px">
-            <button type="button" class="btn btn-secondary" data-action="mock-jump" data-idx="${m.index - 1}" ${m.index === 0 ? 'disabled' : ''}>Câu trước</button>
-            <button type="button" class="btn btn-secondary" data-action="mock-jump" data-idx="${m.index + 1}" ${m.index === m.items.length - 1 ? 'disabled' : ''}>Câu sau</button>
+            <button type="button" class="btn btn-secondary" data-action="mock-jump" data-idx="${m.index - 1}" ${m.index === 0 ? 'disabled' : ''}>${L('Câu trước', 'Previous')}</button>
+            <button type="button" class="btn btn-secondary" data-action="mock-jump" data-idx="${m.index + 1}" ${m.index === m.items.length - 1 ? 'disabled' : ''}>${L('Câu sau', 'Next')}</button>
           </div>
-          ${!m.finished ? '<button type="button" class="btn btn-ghost" data-action="cancel-mock">Hủy đề này</button>' : ''}
+          ${!m.finished ? `<button type="button" class="btn btn-ghost" data-action="cancel-mock">${L('Hủy đề này', 'Discard this exam')}</button>` : ''}
         </div>
       </section>
 
       <aside class="card nav-map">
-        <h3>Phiếu câu hỏi</h3>
+        <h3>${L('Phiếu câu hỏi', 'Question map')}</h3>
         <div class="dot-grid">${dots}</div>
-        <div style="margin-top:12px;font-size:12px;color:var(--muted)">Dấu * là câu gắn cờ xem lại sau.</div>
+        <div style="margin-top:12px;font-size:12px;color:var(--muted)">${L('Dấu * là câu gắn cờ xem lại sau.', '* marks a question flagged for review.')}</div>
       </aside>
     </div>
   `;
@@ -1126,12 +1160,12 @@ function renderReview() {
           ${renderTagScope(t)}
           <span class="tag">${esc(t.name)}</span>
           ${renderOriginTag(e.origin)}
-          <span class="tag">Điền đáp án</span>
+          <span class="tag">${L('Điền đáp án', 'Fill in')}</span>
         </div>
         <div style="font-weight:500">${esc(e.title)}</div>
         <div style="font-size:13px;color:var(--ink-2)">${esc(e.prompt)}</div>
         <div style="margin-top:4px">
-          <button type="button" class="btn btn-secondary" data-action="open-ex-in-topic" data-topic="${e.topic}" data-id="${e.id}">Làm lại bài tập</button>
+          <button type="button" class="btn btn-secondary" data-action="open-ex-in-topic" data-topic="${e.topic}" data-id="${e.id}">${L('Làm lại bài tập', 'Redo this problem')}</button>
         </div>
       </article>`;
   }).join('') : '';
@@ -1139,44 +1173,44 @@ function renderReview() {
   main.innerHTML = `
     <div class="page-head">
       <div>
-        <h1>Sổ tay sai & đánh dấu</h1>
-        <p>Tập trung xem lại những câu từng trả lời sai hoặc đã đánh dấu để tránh lặp lỗi trong phòng thi.</p>
+        <h1>${L('Sổ tay sai & đánh dấu', 'Mistakes & bookmarks')}</h1>
+        <p>${L('Tập trung xem lại những câu từng trả lời sai hoặc đã đánh dấu để tránh lặp lỗi trong phòng thi.', 'Review what you got wrong or bookmarked, so the same mistake does not happen in the exam.')}</p>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn btn-secondary" data-action="reset-progress">Xóa toàn bộ tiến độ</button>
+        <button type="button" class="btn btn-secondary" data-action="reset-progress">${L('Xóa toàn bộ tiến độ', 'Erase all progress')}</button>
       </div>
     </div>
 
     <div class="tab-bar">
       <button type="button" class="tab-btn ${ui.reviewTab === 'wrong' ? 'active' : ''}" data-action="review-tab" data-tab="wrong">
-        Câu làm sai <span class="tab-count">${wrongQs.length + wrongExs.length}</span>
+        ${L('Câu làm sai', 'Wrong answers')} <span class="tab-count">${wrongQs.length + wrongExs.length}</span>
       </button>
       <button type="button" class="tab-btn ${ui.reviewTab === 'saved' ? 'active' : ''}" data-action="review-tab" data-tab="saved">
-        Đã đánh dấu <span class="tab-count">${savedQs.length}</span>
+        ${L('Đã đánh dấu', 'Bookmarked')} <span class="tab-count">${savedQs.length}</span>
       </button>
     </div>
 
     ${list.length || exCards ? `<div class="review-list">${list.map(q => {
       const t = TOPIC_MAP[q.topic];
       const ans = q.kind === 'multi'
-        ? q.answer.map(i => q.options[i]).join(' | ')
-        : q.options[q.answer];
+        ? q.answer.map(i => translate(q.options[i])).join(' | ')
+        : translate(q.options[q.answer]);
       return `<article class="review-card">
         <div class="q-meta" style="margin-bottom:0">
           ${renderTagScope(t)}
           <span class="tag">${esc(t.name)}</span>
         </div>
         <div style="font-weight:500">${rich(q.prompt)}</div>
-        <div style="font-size:13px;color:var(--ok)">Đáp án đúng: ${esc(ans)}</div>
+        <div style="font-size:13px;color:var(--ok)">${L('Đáp án đúng', 'Right answer')}: ${html(ans)}</div>
         <div style="font-size:13px;color:var(--ink-2)">${rich(q.explanation)}</div>
         <div style="display:flex;gap:12px;margin-top:4px">
-          <button type="button" class="btn btn-secondary" data-action="open-q-in-topic" data-topic="${q.topic}" data-qid="${q.id}">Luyện lại trong bài</button>
-          <button type="button" class="btn btn-ghost" data-action="toggle-bookmark" data-qid="${q.id}">${state.bookmarks.includes(q.id) ? 'Bỏ đánh dấu' : 'Đánh dấu'}</button>
+          <button type="button" class="btn btn-secondary" data-action="open-q-in-topic" data-topic="${q.topic}" data-qid="${q.id}">${L('Luyện lại trong bài', 'Practise again')}</button>
+          <button type="button" class="btn btn-ghost" data-action="toggle-bookmark" data-qid="${q.id}">${state.bookmarks.includes(q.id) ? L('Bỏ đánh dấu', 'Remove bookmark') : L('Đánh dấu', 'Bookmark')}</button>
         </div>
       </article>`;
     }).join('')}${exCards}</div>` : `<div class="empty">
-      <h3>${ui.reviewTab === 'wrong' ? 'Chưa có câu làm sai' : 'Chưa có câu được đánh dấu'}</h3>
-      <p>${ui.reviewTab === 'wrong' ? 'Những câu trả lời sai khi luyện từng bài hoặc thi thử sẽ tự động lưu tại đây.' : 'Bấm nút Đánh dấu trên bất kỳ câu hỏi nào để lưu lại xem nhanh trước giờ thi.'}</p>
+      <h3>${ui.reviewTab === 'wrong' ? L('Chưa có câu làm sai', 'No wrong answers yet') : L('Chưa có câu được đánh dấu', 'No bookmarks yet')}</h3>
+      <p>${ui.reviewTab === 'wrong' ? L('Những câu trả lời sai khi luyện từng bài hoặc thi thử sẽ tự động lưu tại đây.', 'Questions you get wrong in practice or in a mock exam are saved here automatically.') : L('Bấm nút Đánh dấu trên bất kỳ câu hỏi nào để lưu lại xem nhanh trước giờ thi.', 'Press Bookmark on any question to keep it here for a last look before the exam.')}</p>
     </div>`}
   `;
 }
@@ -1206,7 +1240,7 @@ function submitMockExam() {
   });
   save();
   render();
-  showToast(`Đã chấm xong bài thi thử: ${score10} / 10`);
+  showToast(L(`Đã chấm xong bài thi thử: ${score10} / 10`, `Mock exam marked: ${score10} / 10`));
 }
 
 function syncMockTimer() {
@@ -1239,8 +1273,12 @@ function render() {
 }
 
 document.addEventListener('click', e => {
-  const btn = e.target.closest('[data-action], #global-scope-toggle, #theme-toggle');
+  const btn = e.target.closest('[data-action], #global-scope-toggle, #theme-toggle, #lang-toggle');
   if (!btn) return;
+  if (btn.id === 'lang-toggle') {
+    setLang(L('en', 'vi')).then(render);
+    return;
+  }
   if (btn.id === 'theme-toggle') {
     applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
     return;
@@ -1253,7 +1291,7 @@ document.addEventListener('click', e => {
     }
     save();
     render();
-    showToast(state.showExtended ? 'Đã mở rộng toàn bộ 12 bài (gồm 5 bài chỉ lý thuyết)' : 'Đã chuyển về tập trung 7 bài trọng tâm');
+    showToast(state.showExtended ? L('Đã mở rộng toàn bộ 12 bài (gồm 5 bài chỉ lý thuyết)', 'Showing all 12 topics (5 are theory only)') : L('Đã chuyển về tập trung 7 bài trọng tâm', 'Back to the 7 core topics'));
     return;
   }
 
@@ -1285,7 +1323,7 @@ document.addEventListener('click', e => {
     const sel = ui.qSelection[qid];
     if (!q) return;
     if (q.kind === 'multi' ? !Array.isArray(sel) || sel.length === 0 : sel === undefined || sel === null) {
-      showToast('Hãy chọn ít nhất một đáp án trước khi kiểm tra');
+      showToast(L('Hãy chọn ít nhất một đáp án trước khi kiểm tra', 'Choose at least one option first'));
       return;
     }
     ui.qChecked[qid] = true;
@@ -1320,7 +1358,7 @@ document.addEventListener('click', e => {
     if (!ex) return;
     const vals = ui.exValues[id] || {};
     if (ex.fields.every(f => String(vals[f.key] ?? '').trim() === '')) {
-      showToast('Hãy điền ít nhất một đáp án trước khi kiểm tra');
+      showToast(L('Hãy điền ít nhất một đáp án trước khi kiểm tra', 'Fill in at least one field first'));
       return;
     }
     ui.exChecked[id] = true;
@@ -1345,7 +1383,7 @@ document.addEventListener('click', e => {
     ui.exGenerated[tid] = ex;
     ui.exIdByTopic[tid] = ex.id;
     render();
-    showToast('Đã sinh một bài tập số liệu mới');
+    showToast(L('Đã sinh một bài tập số liệu mới', 'New problem ready'));
   } else if (action === 'mock-scope') {
     ui.mockScope = btn.dataset.val;
     render();
@@ -1356,9 +1394,9 @@ document.addEventListener('click', e => {
     const useGen = Boolean(document.querySelector('#mock-gen-check')?.checked);
     ui.mockUseGenerated = useGen;
     const { items, minutes } = buildMockItems({ scope: ui.mockScope, preset: ui.mockPreset, useGenerated: useGen });
-    const presetLabels = { paper30: 'Đề đầy đủ 30 mục', standard: 'Đề chuẩn 60 phút', quick: 'Đề nhanh 30 phút', 'calc-only': '7 bài tập trọng tâm' };
+    const presetLabels = { paper30: bi('Đề đầy đủ 30 mục', 'Full exam, 30 items'), standard: bi('Đề chuẩn 60 phút', 'Standard, 60 minutes'), quick: bi('Đề nhanh 30 phút', 'Quick, 30 minutes'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems') };
     state.mock = {
-      scopeLabel: ui.mockScope === 'core' ? 'Chỉ 7 bài trọng tâm' : 'Toàn khóa (12 bài)',
+      scopeLabel: ui.mockScope === 'core' ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)'),
       presetLabel: presetLabels[ui.mockPreset],
       items,
       index: 0,
@@ -1400,9 +1438,9 @@ document.addEventListener('click', e => {
   } else if (action === 'submit-mock') {
     if (!state.mock) return;
     const left = state.mock.items.filter(it => !mockItemAnswered(it)).length;
-    if (confirm(left ? `Còn ${left} câu chưa trả lời. Nộp bài và chấm điểm?` : 'Nộp bài và chấm điểm?')) submitMockExam();
+    if (confirm(left ? L(`Còn ${left} câu chưa trả lời. Nộp bài và chấm điểm?`, `${left} questions are still unanswered. Submit and mark?`) : L('Nộp bài và chấm điểm?', 'Submit and mark?'))) submitMockExam();
   } else if (action === 'end-mock' || action === 'cancel-mock') {
-    if (action === 'cancel-mock' && !confirm('Hủy đề đang làm? Mọi câu trả lời của đề này sẽ mất.')) return;
+    if (action === 'cancel-mock' && !confirm(L('Hủy đề đang làm? Mọi câu trả lời của đề này sẽ mất.', 'Discard this exam? All its answers will be lost.'))) return;
     state.mock = null;
     save();
     render();
@@ -1433,11 +1471,11 @@ document.addEventListener('click', e => {
     location.hash = `#topic/${tid}`;
     render();
   } else if (action === 'reset-progress') {
-    if (!confirm('Xóa toàn bộ tiến độ, câu đánh dấu, đề đang làm và lịch sử thi thử trên trình duyệt này? Không thể khôi phục.')) return;
+    if (!confirm(L('Xóa toàn bộ tiến độ, câu đánh dấu, đề đang làm và lịch sử thi thử trên trình duyệt này? Không thể khôi phục.', 'Erase all progress, bookmarks, the current exam and exam history in this browser? This cannot be undone.'))) return;
     state = freshState();
     save();
     render();
-    showToast('Đã xóa tiến độ trên trình duyệt này');
+    showToast(L('Đã xóa tiến độ trên trình duyệt này', 'Progress erased in this browser'));
   }
 });
 
@@ -1481,5 +1519,7 @@ document.addEventListener('keydown', e => {
 });
 
 window.addEventListener('hashchange', render);
-applyTheme(currentTheme());
+let savedLang = 'vi';
+try { savedLang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'vi'; } catch {}
+await setLang(savedLang);
 render();
