@@ -1,4 +1,5 @@
 import {
+  bi,
   scheduleCPU,
   solveBanker,
   solveBankerRequest,
@@ -123,10 +124,49 @@ export const GUIDES = {
       },
     ],
     formulas: [
-      { expr: 'CT = Thời điểm kết thúc tiến trình trên biểu đồ Gantt', note: 'Completion Time — đọc trực tiếp tại mốc phải của đoạn cuối cùng tiến trình đó chạy' },
-      { expr: 'TAT = CT − AT  ·  WT = TAT − BT  ·  RT = Start_đầu − AT', note: 'Turnaround Time (thời gian lưu hệ thống), Waiting Time (thời gian chờ) và Response Time (thời gian phản hồi lần đầu; thuật toán không ngắt luôn có RT = WT)' },
-      { expr: 'AWT = (Σ WT) / n  ·  ATAT = (Σ TAT) / n  ·  Total RT = Σ RT', note: 'AWT/ATAT là trung bình (chia cho số tiến trình n); chú ý đề hay hỏi TỔNG RT (không chia n) xen giữa AWT và ATAT' },
-      { expr: 'Throughput = n / Makespan', note: 'Thông lượng = số tiến trình hoàn thành chia cho tổng thời gian hoàn thành (Makespan). Ví dụ 4 tiến trình xong ở t = 16 ⇒ 4 / 16 = 0,25' },
+      {
+        expr: 'CT = Thời điểm kết thúc tiến trình trên biểu đồ Gantt',
+        note: 'Completion Time — đọc trực tiếp tại mốc phải của đoạn cuối cùng tiến trình đó chạy',
+        terms: [
+          ['CT', bi('Completion Time: thời điểm tiến trình chạy xong', 'Completion Time: the moment the process finishes')],
+        ],
+      },
+      {
+        expr: 'TAT = CT − AT  ·  WT = TAT − BT  ·  RT = Start_đầu − AT',
+        note: bi('Thuật toán không ngắt luôn có RT = WT', 'Non-preemptive algorithms always have RT = WT'),
+        terms: [
+          ['TAT', bi('Turnaround Time: tổng thời gian từ lúc đến tới lúc xong', 'Turnaround Time: total time from arrival to finish')],
+          ['WT', bi('Waiting Time: thời gian nằm chờ trong Ready Queue', 'Waiting Time: time spent waiting in the ready queue')],
+          ['RT', bi('Response Time: từ lúc đến tới lần đầu được chạy', 'Response Time: from arrival to the first run')],
+          ['CT', bi('Completion Time: thời điểm tiến trình chạy xong', 'Completion Time: the moment the process finishes')],
+          ['AT', bi('Arrival Time: thời điểm tiến trình đến', 'Arrival Time: when the process arrives')],
+          ['BT', bi('Burst Time: thời lượng CPU tiến trình cần', 'Burst Time: CPU time the process needs')],
+          [bi('Start_đầu', 'Start_first'), bi('thời điểm được cấp CPU lần đầu', 'the first moment it gets the CPU')],
+        ],
+      },
+      {
+        expr: 'AWT = (Σ WT) / n  ·  ATAT = (Σ TAT) / n  ·  Total RT = Σ RT',
+        note: 'AWT/ATAT là trung bình (chia cho số tiến trình n); chú ý đề hay hỏi TỔNG RT (không chia n) xen giữa AWT và ATAT',
+        terms: [
+          ['AWT', bi('thời gian chờ trung bình', 'average waiting time')],
+          ['ATAT', bi('thời gian quay vòng trung bình', 'average turnaround time')],
+          ['Total RT', bi('tổng thời gian phản hồi, không chia n', 'total response time, not divided by n')],
+          ['Σ', bi('cộng của mọi tiến trình', 'add up over every process')],
+          ['n', bi('số tiến trình', 'number of processes')],
+          ['WT', bi('Waiting Time: thời gian nằm chờ trong Ready Queue', 'Waiting Time: time spent waiting in the ready queue')],
+          ['TAT', bi('Turnaround Time: tổng thời gian từ lúc đến tới lúc xong', 'Turnaround Time: total time from arrival to finish')],
+          ['RT', bi('Response Time: từ lúc đến tới lần đầu được chạy', 'Response Time: from arrival to the first run')],
+        ],
+      },
+      {
+        expr: 'Throughput = n / Makespan',
+        note: 'Thông lượng = số tiến trình hoàn thành chia cho tổng thời gian hoàn thành (Makespan). Ví dụ 4 tiến trình xong ở t = 16 ⇒ 4 / 16 = 0,25',
+        terms: [
+          ['Throughput', bi('thông lượng: số tiến trình xong trong 1 đơn vị thời gian', 'processes finished per unit of time')],
+          ['n', bi('số tiến trình', 'number of processes')],
+          ['Makespan', bi('thời điểm tiến trình cuối cùng chạy xong', 'the moment the last process finishes')],
+        ],
+      },
     ],
     walkthroughs: [
       {
@@ -335,8 +375,24 @@ export const GUIDES = {
       },
     ],
     formulas: [
-      { expr: 'Speedup ≤ 1 / (S + (1 − S) / N)', note: 'Định luật Amdahl: S là tỷ lệ tuần tự (0 < S ≤ 1), (1 − S) là tỷ lệ song song, N là số lõi' },
-      { expr: 'lim (N → ∞) Speedup = 1 / S', note: 'Giới hạn tăng tốc tối đa dù có vô hạn lõi xử lý' },
+      {
+        expr: 'Speedup ≤ 1 / (S + (1 − S) / N)',
+        note: bi('Định luật Amdahl. S viết dạng thập phân: 25% là 0,25', 'Amdahl\'s law. Write S as a decimal: 25% is 0.25'),
+        terms: [
+          ['Speedup', bi('số lần chạy nhanh hơn so với 1 lõi', 'how many times faster than on 1 core')],
+          ['S', bi('phần bắt buộc chạy tuần tự (0 < S ≤ 1)', 'the part that must run serially (0 < S ≤ 1)')],
+          ['1 − S', bi('phần song song hóa được', 'the part that can run in parallel')],
+          ['N', bi('số lõi', 'number of cores')],
+        ],
+      },
+      {
+        expr: 'lim (N → ∞) Speedup = 1 / S',
+        note: 'Giới hạn tăng tốc tối đa dù có vô hạn lõi xử lý',
+        terms: [
+          ['lim (N → ∞)', bi('giới hạn khi số lõi N tăng mãi', 'the limit as the number of cores N keeps growing')],
+          ['S', bi('phần bắt buộc chạy tuần tự', 'the part that must run serially')],
+        ],
+      },
     ],
     walkthroughs: [
       {
@@ -434,10 +490,44 @@ export const GUIDES = {
       },
     ],
     formulas: [
-      { expr: 'Available = Total − Σ Allocation', note: 'Vector tài nguyên đang rỗi hiện có' },
-      { expr: 'Need[i] = Max[i] − Allocation[i]', note: 'Tài nguyên tiến trình Pi còn có thể yêu cầu thêm' },
-      { expr: 'Điều kiện chạy tiếp: Need[i] ≤ Work ⇒ Work = Work + Allocation[i]', note: 'An toàn nếu mọi tiến trình đều có Finish[i] = true' },
-      { expr: 'Cấp Request[i]: (1) Req ≤ Need[i]  (2) Req ≤ Available  (3) Giả định cấp vẫn Safe', note: 'Thuật toán yêu cầu tài nguyên Banker' },
+      {
+        expr: 'Available = Total − Σ Allocation',
+        note: 'Vector tài nguyên đang rỗi hiện có',
+        terms: [
+          ['Available', bi('số tài nguyên đang rỗi', 'free resources')],
+          ['Total', bi('tổng tài nguyên của hệ thống', 'all resources in the system')],
+          ['Σ Allocation', bi('tổng tài nguyên các tiến trình đang giữ', 'resources held by all processes together')],
+        ],
+      },
+      {
+        expr: 'Need[i] = Max[i] − Allocation[i]',
+        note: 'Tài nguyên tiến trình Pi còn có thể yêu cầu thêm',
+        terms: [
+          ['Need[i]', bi('số tài nguyên Pi còn cần thêm', 'resources Pi still needs')],
+          ['Max[i]', bi('nhu cầu tối đa Pi đã khai báo', 'the maximum Pi declared')],
+          ['Allocation[i]', bi('số tài nguyên Pi đang giữ', 'resources Pi holds now')],
+        ],
+      },
+      {
+        expr: 'Điều kiện chạy tiếp: Need[i] ≤ Work ⇒ Work = Work + Allocation[i]',
+        note: 'An toàn nếu mọi tiến trình đều có Finish[i] = true',
+        terms: [
+          ['Need[i]', bi('số tài nguyên Pi còn cần thêm', 'resources Pi still needs')],
+          ['Work', bi('tài nguyên rỗi tạm tính khi chạy thử, ban đầu = Available', 'free resources during the trial run, starts as Available')],
+          ['Allocation[i]', bi('số tài nguyên Pi đang giữ', 'resources Pi holds now')],
+          ['Finish[i]', bi('Pi đã chạy xong hay chưa', 'whether Pi has finished')],
+        ],
+      },
+      {
+        expr: 'Cấp Request[i]: (1) Req ≤ Need[i]  (2) Req ≤ Available  (3) Giả định cấp vẫn Safe',
+        note: 'Thuật toán yêu cầu tài nguyên Banker',
+        terms: [
+          ['Request[i]', bi('số tài nguyên Pi xin thêm, viết tắt là Req', 'resources Pi asks for, short form Req')],
+          ['Need[i]', bi('số tài nguyên Pi còn cần thêm', 'resources Pi still needs')],
+          ['Available', bi('số tài nguyên đang rỗi', 'free resources')],
+          ['Safe', bi('còn ít nhất 1 thứ tự để mọi tiến trình đều xong', 'at least 1 order lets every process finish')],
+        ],
+      },
     ],
     walkthroughs: [
       {
@@ -597,11 +687,64 @@ export const GUIDES = {
       },
     ],
     formulas: [
-      { expr: 'Base/Limit: hợp lệ ⇔ 0 ≤ logical < Limit ⇒ physical = Base + logical', note: 'Nếu logical ≥ Limit hoặc < 0 ⇒ trap lỗi địa chỉ (quy ước điền -1)' },
-      { expr: 'Offset bits = log₂(Page size) · Frame bits = log₂(RAM / Page size) · Page bits = Logical bits − Offset bits', note: 'Tách bit địa chỉ phân trang' },
-      { expr: 'p = ⌊logical / page_size⌋ · d = logical mod page_size · physical = frame × page_size + d', note: 'Chuyển địa chỉ thập phân trong phân trang' },
-      { expr: 'EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn', note: 'n = memory access, ε = TLB lookup, α = hit ratio (0..1)' },
-      { expr: 'Segmentation: hợp lệ ⇔ 0 ≤ offset < limit[s] ⇒ physical = base[s] + offset', note: 'Kiểm tra offset chặt (< limit), không lấy dấu =' },
+      {
+        expr: 'Base/Limit: hợp lệ ⇔ 0 ≤ logical < Limit ⇒ physical = Base + logical',
+        note: 'Nếu logical ≥ Limit hoặc < 0 ⇒ trap lỗi địa chỉ (quy ước điền -1)',
+        terms: [
+          ['logical', bi('địa chỉ logic do CPU sinh ra', 'logical address made by the CPU')],
+          ['Base', bi('địa chỉ vật lý bắt đầu của tiến trình', 'physical address where the process starts')],
+          ['Limit', bi('độ dài vùng nhớ của tiến trình', 'length of the process\'s memory area')],
+          ['physical', bi('địa chỉ vật lý: vị trí thật trên RAM', 'physical address: the real place in RAM')],
+        ],
+      },
+      {
+        expr: 'Offset bits = log₂(Page size) · Frame bits = log₂(RAM / Page size) · Page bits = Logical bits − Offset bits',
+        note: 'Tách bit địa chỉ phân trang',
+        terms: [
+          ['Offset bits', bi('số bit chỉ vị trí byte trong trang', 'bits that locate a byte inside the page')],
+          ['Frame bits', bi('số bit của số hiệu frame', 'bits of the frame number')],
+          ['Page bits', bi('số bit của số hiệu trang', 'bits of the page number')],
+          ['Logical bits', bi('tổng số bit của địa chỉ logic', 'all bits of the logical address')],
+          ['log₂', bi('2 mũ mấy thì bằng số đó: log₂(4096) = 12', 'the power of 2 that gives the number: log₂(4096) = 12')],
+          ['Page size', bi('kích thước 1 trang, đổi ra byte', 'size of 1 page, in bytes')],
+        ],
+      },
+      {
+        expr: 'p = ⌊logical / page_size⌋ · d = logical mod page_size · physical = frame × page_size + d',
+        note: 'Chuyển địa chỉ thập phân trong phân trang',
+        terms: [
+          ['p', bi('số hiệu trang', 'page number')],
+          ['d', bi('offset: vị trí byte trong trang', 'offset: position of the byte in the page')],
+          ['⌊ ⌋', bi('chia rồi bỏ phần lẻ', 'divide and drop the fraction')],
+          ['mod', bi('phần dư của phép chia', 'remainder of the division')],
+          ['frame', bi('số hiệu frame, tra trong bảng trang theo p', 'frame number, looked up in the page table by p')],
+          ['page_size', bi('kích thước trang (byte)', 'page size (bytes)')],
+          ['logical', bi('địa chỉ logic do CPU sinh ra', 'logical address made by the CPU')],
+          ['physical', bi('địa chỉ vật lý: vị trí thật trên RAM', 'physical address: the real place in RAM')],
+        ],
+      },
+      {
+        expr: 'EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn',
+        note: bi('TLB hit tốn n + ε, TLB miss tốn 2n + ε vì phải đọc thêm bảng trang trong RAM', 'A TLB hit costs n + ε; a TLB miss costs 2n + ε because the page table in RAM must be read too'),
+        terms: [
+          ['EAT', bi('thời gian truy cập bộ nhớ trung bình', 'average memory access time')],
+          ['α', bi('hit ratio: tỉ lệ tìm thấy trong TLB (0 đến 1)', 'hit ratio: share found in the TLB (0 to 1)')],
+          ['1 − α', bi('tỉ lệ không tìm thấy trong TLB', 'share not found in the TLB')],
+          ['n', bi('thời gian 1 lần truy cập RAM', 'time of 1 RAM access')],
+          ['ε', bi('thời gian tra TLB', 'time to look up the TLB')],
+        ],
+      },
+      {
+        expr: 'Segmentation: hợp lệ ⇔ 0 ≤ offset < limit[s] ⇒ physical = base[s] + offset',
+        note: 'Kiểm tra offset chặt (< limit), không lấy dấu =',
+        terms: [
+          ['s', bi('số hiệu đoạn (segment)', 'segment number')],
+          ['offset', bi('vị trí tính từ đầu đoạn', 'position from the start of the segment')],
+          ['base[s]', bi('địa chỉ vật lý bắt đầu của đoạn s', 'physical address where segment s starts')],
+          ['limit[s]', bi('độ dài của đoạn s', 'length of segment s')],
+          ['physical', bi('địa chỉ vật lý: vị trí thật trên RAM', 'physical address: the real place in RAM')],
+        ],
+      },
     ],
     walkthroughs: [
       {
@@ -751,10 +894,49 @@ export const GUIDES = {
       },
     ],
     formulas: [
-      { expr: 'T_fault = (1 − q)·(overhead + swap_in + restart) + q·(overhead + swap_out + swap_in + restart)', note: 'q là xác suất trang bị sửa (modify bit = 1); đổi toàn bộ về cùng 1 đơn vị (ns)' },
-      { expr: 'EAT = (1 − p) × T_mem + p × T_fault', note: 'p là tỉ lệ page fault (0 ≤ p ≤ 1)' },
-      { expr: 'Tỉ lệ page fault (%) = (Số page fault / Tổng số tham chiếu) × 100%', note: 'Nạp vào frame rỗng ban đầu vẫn tính là page fault, nhưng không tính là replacement' },
-      { expr: 'D = Σ WSS_i  (so sánh với m frame khả dụng)', note: 'Nếu D > m ⇒ xảy ra thrashing ⇒ tạm dừng tiến trình để kéo D ≤ m' },
+      {
+        expr: 'T_fault = (1 − q)·(overhead + swap_in + restart) + q·(overhead + swap_out + swap_in + restart)',
+        note: bi('Đổi mọi thời gian về cùng 1 đơn vị (ns) trước khi cộng', 'Convert every time to the same unit (ns) before adding'),
+        terms: [
+          ['T_fault', bi('thời gian trung bình xử lý 1 page fault', 'average time to handle 1 page fault')],
+          ['q', bi('xác suất trang bị thay đã bị sửa (modify bit = 1)', 'chance that the replaced page was modified (modify bit = 1)')],
+          ['1 − q', bi('xác suất trang không bị sửa, khỏi phải ghi ra đĩa', 'chance it was not modified, so no write to disk')],
+          ['overhead', bi('thời gian HĐH xử lý lỗi trang (page fault overhead)', 'time the OS spends handling the fault (page fault overhead)')],
+          ['swap_in', bi('thời gian đọc trang từ đĩa vào RAM', 'time to read the page from disk into RAM')],
+          ['swap_out', bi('thời gian ghi trang đã sửa từ RAM ra đĩa', 'time to write the modified page from RAM to disk')],
+          ['restart', bi('thời gian để tiến trình chạy tiếp (restart overhead)', 'time to get the process going again (restart overhead)')],
+        ],
+      },
+      {
+        expr: 'EAT = (1 − p) × T_mem + p × T_fault',
+        note: bi('Viết p dạng thập phân: 0,02% là 0,0002', 'Write p as a decimal: 0.02% is 0.0002'),
+        terms: [
+          ['EAT', bi('thời gian truy cập bộ nhớ trung bình', 'average memory access time')],
+          ['p', bi('tỉ lệ page fault (0 đến 1)', 'page fault rate (0 to 1)')],
+          ['1 − p', bi('tỉ lệ truy cập không bị lỗi trang', 'share of accesses without a page fault')],
+          ['T_mem', bi('thời gian 1 lần truy cập RAM', 'time of 1 RAM access')],
+          ['T_fault', bi('thời gian trung bình xử lý 1 page fault', 'average time to handle 1 page fault')],
+        ],
+      },
+      {
+        expr: 'Tỉ lệ page fault (%) = (Số page fault / Tổng số tham chiếu) × 100%',
+        note: 'Nạp vào frame rỗng ban đầu vẫn tính là page fault, nhưng không tính là replacement',
+        terms: [
+          ['page fault', bi('trang cần dùng chưa có trong RAM, phải nạp từ đĩa', 'the needed page is not in RAM and must be loaded from disk')],
+          [bi('tham chiếu', 'references'), bi('1 lần truy cập trang, tức 1 số trong chuỗi đề cho', '1 page access, that is 1 number in the given string')],
+          ['replacement', bi('đuổi 1 trang cũ ra khi mọi frame đã đầy', 'throwing out an old page when every frame is full')],
+        ],
+      },
+      {
+        expr: 'D = Σ WSS_i  (so sánh với m frame khả dụng)',
+        note: 'Nếu D > m ⇒ xảy ra thrashing ⇒ tạm dừng tiến trình để kéo D ≤ m',
+        terms: [
+          ['D', bi('tổng số frame mọi tiến trình cần', 'frames needed by all processes together')],
+          ['WSS_i', bi('số trang khác nhau tiến trình i dùng trong cửa sổ Δ gần nhất', 'different pages process i used in its latest window Δ')],
+          ['m', bi('số frame hệ thống đang có', 'frames the system has')],
+          ['thrashing', bi('hệ thống bận nạp và đuổi trang thay vì chạy lệnh', 'the system is busy swapping pages instead of running')],
+        ],
+      },
     ],
     walkthroughs: [
       {
@@ -923,9 +1105,40 @@ export const GUIDES = {
       },
     ],
     formulas: [
-      { expr: 'Quyền RWX: r = 4 (100₂), w = 2 (010₂), x = 1 (001₂)', note: '3 nhóm liên tiếp: Owner · Group · Public (Others)' },
-      { expr: 'Số con trỏ / khối chỉ số: k = Block_size / Pointer_size', note: 'Ví dụ block 4 KB, con trỏ 4 byte ⇒ k = 1024 con trỏ/khối' },
-      { expr: 'Max blocks (UNIX inode) = direct + single·k + double·k² + triple·k³', note: 'Kích thước tệp tối đa = Max blocks × Block_size' },
+      {
+        expr: 'Quyền RWX: r = 4 (100₂), w = 2 (010₂), x = 1 (001₂)',
+        note: '3 nhóm liên tiếp: Owner · Group · Public (Others)',
+        terms: [
+          ['r', bi('read: quyền đọc', 'read permission')],
+          ['w', bi('write: quyền ghi', 'write permission')],
+          ['x', bi('execute: quyền thực thi', 'execute permission')],
+          ['₂', bi('số viết ở hệ nhị phân', 'the number is written in binary')],
+          ['Owner', bi('chủ tệp', 'owner of the file')],
+          ['Group', bi('nhóm của chủ tệp', 'the owner\'s group')],
+          ['Public', bi('mọi người dùng khác', 'everyone else')],
+        ],
+      },
+      {
+        expr: 'Số con trỏ / khối chỉ số: k = Block_size / Pointer_size',
+        note: 'Ví dụ block 4 KB, con trỏ 4 byte ⇒ k = 1024 con trỏ/khối',
+        terms: [
+          ['k', bi('số con trỏ chứa được trong 1 khối chỉ số', 'pointers that fit in 1 index block')],
+          ['Block_size', bi('kích thước 1 khối đĩa (byte)', 'size of 1 disk block (bytes)')],
+          ['Pointer_size', bi('kích thước 1 con trỏ khối (byte)', 'size of 1 block pointer (bytes)')],
+        ],
+      },
+      {
+        expr: 'Max blocks (UNIX inode) = direct + single·k + double·k² + triple·k³',
+        note: 'Kích thước tệp tối đa = Max blocks × Block_size',
+        terms: [
+          ['direct', bi('số con trỏ trỏ thẳng tới khối dữ liệu', 'pointers that go straight to data blocks')],
+          ['single', bi('số con trỏ gián tiếp cấp 1', 'number of level-1 indirect pointers')],
+          ['double', bi('số con trỏ gián tiếp cấp 2', 'number of level-2 indirect pointers')],
+          ['triple', bi('số con trỏ gián tiếp cấp 3', 'number of level-3 indirect pointers')],
+          ['k', bi('số con trỏ chứa được trong 1 khối chỉ số', 'pointers that fit in 1 index block')],
+          ['Block_size', bi('kích thước 1 khối đĩa', 'size of 1 disk block')],
+        ],
+      },
     ],
     walkthroughs: [
       {
@@ -1037,9 +1250,35 @@ export const GUIDES = {
       },
     ],
     formulas: [
-      { expr: 'Tổng quãng đường = Σ |c_i − c_{i−1}|', note: 'Cộng trị tuyệt đối khoảng cách giữa mọi bước liên tiếp trong thứ tự di chuyển của đầu đọc' },
-      { expr: 'SCAN (giảm, 0..199): (head − 0) + (max_req − 0) nếu có yêu cầu > head', note: 'Đi tới biên 0 rồi quét lên tới yêu cầu lớn nhất' },
-      { expr: 'C-LOOK (tăng, gồm vòng về): (c_max − head) + (c_max − c_min) + (last_below − c_min)', note: 'Trang này tính CẢ đoạn di chuyển vòng từ c_max về c_min; có đề không tính' },
+      {
+        expr: 'Tổng quãng đường = Σ |c_i − c_{i−1}|',
+        note: 'Cộng trị tuyệt đối khoảng cách giữa mọi bước liên tiếp trong thứ tự di chuyển của đầu đọc',
+        terms: [
+          ['c_i', bi('cylinder đầu đọc tới ở bước i', 'cylinder the head reaches at step i')],
+          ['c_{i−1}', bi('cylinder ở bước ngay trước đó', 'cylinder at the step just before')],
+          ['| |', bi('trị tuyệt đối: bỏ dấu âm', 'absolute value: drop the minus sign')],
+          ['Σ', bi('cộng mọi bước', 'add up every step')],
+        ],
+      },
+      {
+        expr: 'SCAN (giảm, 0..199): (head − 0) + (max_req − 0) nếu có yêu cầu > head',
+        note: 'Đi tới biên 0 rồi quét lên tới yêu cầu lớn nhất',
+        terms: [
+          ['head', bi('vị trí ban đầu của đầu đọc', 'starting position of the head')],
+          ['max_req', bi('yêu cầu có số cylinder lớn nhất', 'the request with the largest cylinder number')],
+          ['0..199', bi('cylinder đầu và cuối của đĩa', 'first and last cylinder of the disk')],
+        ],
+      },
+      {
+        expr: 'C-LOOK (tăng, gồm vòng về): (c_max − head) + (c_max − c_min) + (last_below − c_min)',
+        note: 'Trang này tính CẢ đoạn di chuyển vòng từ c_max về c_min; có đề không tính',
+        terms: [
+          ['head', bi('vị trí ban đầu của đầu đọc', 'starting position of the head')],
+          ['c_max', bi('yêu cầu lớn nhất', 'the largest request')],
+          ['c_min', bi('yêu cầu nhỏ nhất', 'the smallest request')],
+          ['last_below', bi('yêu cầu lớn nhất trong số nhỏ hơn head', 'the largest request that is below head')],
+        ],
+      },
     ],
     walkthroughs: [
       {

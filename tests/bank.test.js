@@ -41,6 +41,21 @@ test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)'
   }
 });
 
+test('Every formula explains its own symbols', () => {
+  const read = (v, lang) => (typeof v === 'string' ? (lang === 'en' ? EN[v] ?? v : v) : v[lang]);
+  for (const [topic, guide] of Object.entries(GUIDES)) {
+    for (const f of guide.formulas) {
+      assert.ok(f.terms?.length, `${topic}: ${f.expr}`);
+      for (const lang of ['vi', 'en']) {
+        const shown = `${read(f.expr, lang)} ${read(f.note, lang)}`;
+        for (const [symbol] of f.terms) {
+          for (const part of read(symbol, lang).split(' ')) assert.ok(shown.includes(part), `${topic} ${lang}: ${part} is not in ${shown}`);
+        }
+      }
+    }
+  }
+});
+
 test('Question bank integrity (single and multi-select)', () => {
   const ids = new Set();
   for (const q of QUESTIONS) {

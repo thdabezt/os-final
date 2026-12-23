@@ -651,6 +651,7 @@ function renderTopic() {
               </div>
       <div class="formula-list">${guide.formulas.map(f => `<div class="formula-row">
         <div class="formula-expr">${esc(f.expr)}</div>
+        <dl class="formula-terms">${f.terms.map(([symbol, meaning]) => `<div><dt>${esc(symbol)}</dt><dd>${esc(meaning)}</dd></div>`).join('')}</dl>
         <div class="formula-note">${esc(f.note)}</div>
       </div>`).join('')}</div>
     </section>` : '';

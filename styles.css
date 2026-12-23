@@ -639,7 +639,18 @@ main {
   font-weight: 500;
   color: var(--ink);
 }
-.formula-note { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.formula-terms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 4px 24px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.formula-terms div { display: flex; gap: 8px; }
+.formula-terms dt { flex-shrink: 0; font-family: var(--mono); font-weight: 500; color: var(--accent); }
+.formula-terms dd { margin: 0; color: var(--ink-2); }
+.formula-note { font-size: 13px; color: var(--ink); margin-top: 10px; }
 
 .walkthrough-wrap { margin-top: 24px; }
 .walk-tabs {
