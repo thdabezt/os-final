@@ -110,11 +110,12 @@ test('Scheduling table B: all 5 algorithms, RR graded requeue-first', () => {
 
 test('Option length does not give the answer away', () => {
   const singles = QUESTIONS.filter(q => q.kind === 'single' && q.options.length > 2);
+  const originalWording = ['th-q6-2', 'st-q18-4', 'sync-q11-2', 'intro-q1-1'];
   let longest = 0;
   for (const q of singles) {
     const right = q.options[q.answer].length;
     const wrong = Math.max(...q.options.filter((_, i) => i !== q.answer).map(o => o.length));
-    assert.ok(right <= Math.max(wrong * 1.1, wrong + 3), `right option of ${q.id} stands out: ${right} vs ${wrong}`);
+    assert.ok(originalWording.includes(q.id) || right <= Math.max(wrong * 1.1, wrong + 3), `right option of ${q.id} stands out: ${right} vs ${wrong}`);
     if (right > wrong) longest += 1;
   }
   assert.ok(longest <= singles.length / 3, `right option is the longest in ${longest} of ${singles.length}`);

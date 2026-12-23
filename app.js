@@ -702,7 +702,7 @@ function renderTopic() {
           <h3>Danh sách câu hỏi</h3>
           <div class="dot-grid">${dotsHtml}</div>
           <div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6">
-            Phím tắt: <span class="kbd">1</span>–<span class="kbd">7</span> chọn phương án, <span class="kbd">Enter</span> kiểm tra hoặc sang câu kế.
+            Phím tắt: <span class="kbd">1</span>–<span class="kbd">8</span> chọn phương án, <span class="kbd">Enter</span> kiểm tra hoặc sang câu kế.
           </div>
         </aside>
       </div>`;
@@ -1465,7 +1465,7 @@ document.addEventListener('keydown', e => {
     const idx = ui.qIndexByTopic[ui.topicId] || 0;
     const q = qs[idx];
     if (!q) return;
-    if (/^[1-7]$/.test(e.key)) {
+    if (/^[1-8]$/.test(e.key)) {
       const optIdx = Number(e.key) - 1;
       if (optIdx < q.options.length && !ui.qChecked[q.id]) {
         document.querySelector(`[data-action="pick-opt"][data-qid="${q.id}"][data-idx="${optIdx}"]`)?.click();
