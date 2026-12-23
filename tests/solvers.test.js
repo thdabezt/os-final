@@ -10,6 +10,7 @@ import {
   solveBankerRequest,
   solveWaitForGraph,
   findRagCycle,
+  solveRag,
   solveBaseLimit,
   solveAllocationFit,
   solveMFT,
@@ -114,6 +115,44 @@ test('Drawn RAGs match the questions: cycle, held instances, verdict', () => {
     for (const node of [...graph.holds, ...graph.requests].flat()) assert.ok(graph.at[node], `${id} ${node}`);
   }
   assert.deepEqual(findRagCycle({ holds: [['P1', 'R1']], requests: [['P2', 'R1']] }), []);
+});
+
+test('Full RAG analysis agrees with the graph questions', () => {
+  const summary = id => {
+    const { verdict, deadlocked } = solveRag(RAG_GRAPHS[id]);
+    return [verdict, deadlocked.join()];
+  };
+  assert.deepEqual(summary('a'), ['possible', '']);
+  assert.deepEqual(summary('b'), ['certain', 'P1,P2,P3']);
+  assert.deepEqual(summary('c'), ['possible', '']);
+});
+
+test('Generated RAG problems cover every verdict and stay consistent', () => {
+  const seen = new Set();
+  let banker = 0;
+  for (let seed = 0; seed < 400; seed++) {
+    const ex = generatePracticeExercise('deadlocks', seed);
+    if (ex.visual.kind === 'banker') { banker += 1; continue; }
+    const [graph] = ex.visual.data;
+    const [cycle, rule, full] = ex.fields.map(f => f.answer);
+    seen.add(`${rule}/${full}`);
+    assert.equal(cycle === 'Khong', rule === 'Khong the', `seed ${seed}`);
+    if (rule === 'Chac chan') assert.equal(full, 'Co', `seed ${seed}`);
+    if (rule === 'Khong the') assert.equal(full, 'Khong', `seed ${seed}`);
+    for (const f of ex.fields) assert.ok(textCorrect(f.answer, f.accepted), `seed ${seed} ${f.key}`);
+    for (const [r, n] of Object.entries(graph.instances)) assert.ok(graph.holds.filter(([, held]) => held === r).length <= n, `seed ${seed} ${r}`);
+    const spots = Object.values(graph.at).map(String);
+    assert.equal(new Set(spots).size, spots.length, `seed ${seed} nodes overlap`);
+  }
+  assert.deepEqual([...seen].sort(), ['Chac chan/Co', 'Co the/Co', 'Co the/Khong', 'Khong the/Khong']);
+  assert.ok(banker > 100, 'Banker problems still appear');
+});
+
+test('Generated SCAN and C-SCAN problems really reach the edge', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    const ex = generatePracticeExercise('storage-system', seed);
+    if (/^C?-?SCAN$/.test(ex.visual.data.algorithm)) assert.ok(ex.visual.data.order.some(c => c === 0 || c === 199), `seed ${seed}`);
+  }
 });
 
 test('Main memory: all 17 exercises verified', () => {

@@ -134,16 +134,20 @@ export function scheduleCPU(processes, options = {}) {
   const segments = [];
   let time = 0;
 
-  const append = (id, start, end) => {
+  const choices = [];
+  const append = (id, start, end, ready = []) => {
     if (start === end) return;
     const prev = segments.at(-1);
-    if (prev?.id === id && prev.end === start) prev.end = end;
+    const continues = prev?.id === id && prev.end === start;
+    if (continues) prev.end = end;
     else segments.push({ id, start, end });
+    if (continues && algorithm !== 'rr') choices.at(-1).end = end;
+    else choices.push({ id, start, end, ready });
   };
 
-  const run = (job, duration) => {
+  const run = (job, duration, ready) => {
     if (job.start === null) job.start = time;
-    append(job.id, time, time + duration);
+    append(job.id, time, time + duration, ready);
     time += duration;
     job.remaining -= duration;
     if (job.remaining === 0) job.completion = time;
@@ -164,8 +168,9 @@ export function scheduleCPU(processes, options = {}) {
         time = arrivals[next].arrival;
         enqueue();
       }
+      const ready = queue.map(j => `${j.id} (${j.remaining})`);
       const job = queue.shift();
-      run(job, Math.min(quantum, job.remaining));
+      run(job, Math.min(quantum, job.remaining), ready);
       enqueue(rrBoundary === 'arrival-first');
       if (job.remaining > 0) queue.push(job);
       if (rrBoundary === 'requeue-first') enqueue();
@@ -198,7 +203,7 @@ export function scheduleCPU(processes, options = {}) {
         const nextArr = arrivals.find(j => j.arrival > time)?.arrival;
         if (nextArr !== undefined) duration = Math.min(duration, nextArr - time);
       }
-      run(current, duration);
+      run(current, duration, ready.map(j => `${j.id} (${Math.abs(primary(j))})`));
       if (current.remaining === 0) {
         completed += 1;
         current = null;
@@ -221,12 +226,50 @@ export function scheduleCPU(processes, options = {}) {
   const total = k => metrics.reduce((s, m) => s + m[k], 0);
   return {
     segments,
+    choices,
     metrics,
     averages: { waiting: avg('waiting'), turnaround: avg('turnaround'), response: avg('response') },
     totals: { waiting: total('waiting'), turnaround: total('turnaround'), response: total('response') },
     throughput: time > 0 ? metrics.length / time : 0,
     makespan: time,
   };
+}
+
+const SCHEDULING_IDEAS = {
+  fcfs: bi('FCFS: tiến trình đến trước chạy trước, chạy tới khi xong. Số trong ngoặc là AT.', 'FCFS: the process that arrived first runs first, until it finishes. The number in brackets is AT.'),
+  sjf: bi('SJF: mỗi khi CPU rỗi, trong các tiến trình đã đến chọn BT nhỏ nhất. Số trong ngoặc là BT.', 'SJF: whenever the CPU is free, pick the smallest BT among the processes that have arrived. The number in brackets is BT.'),
+  srtf: bi('SRTF: luôn chạy tiến trình đã đến có thời gian còn lại ít nhất. Số trong ngoặc là thời gian còn lại.', 'SRTF: always run the arrived process with the least time left. The number in brackets is the time left.'),
+  priority: bi('Priority không ngắt: mỗi khi CPU rỗi, trong các tiến trình đã đến chọn số ưu tiên nhỏ nhất. Số trong ngoặc là số ưu tiên.', 'Non-preemptive Priority: whenever the CPU is free, pick the smallest priority number among the processes that have arrived. The number in brackets is the priority.'),
+  'priority-preemptive': bi('Priority có ngắt: luôn chạy tiến trình đã đến có số ưu tiên nhỏ nhất. Số trong ngoặc là số ưu tiên.', 'Preemptive Priority: always run the arrived process with the smallest priority number. The number in brackets is the priority.'),
+  rr: bi('Round Robin: lấy tiến trình đầu hàng đợi, chạy tối đa một quantum, chưa xong thì xếp lại cuối hàng đợi. Số trong ngoặc là thời gian còn lại.', 'Round Robin: take the process at the head of the queue, run it for at most one quantum, and if it is not done put it at the end of the queue. The number in brackets is the time left.'),
+};
+
+export function explainSchedule(res, algorithm) {
+  const gantt = res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ');
+  const list = algorithm === 'rr' ? bi('hàng đợi', 'queue') : bi('đã đến', 'arrived');
+  return [
+    SCHEDULING_IDEAS[algorithm],
+    ...res.choices.map(s => (s.id === 'idle'
+      ? bi(`t = ${s.start}: chưa có tiến trình nào, CPU rỗi tới ${s.end}.`, `t = ${s.start}: no process yet, the CPU is idle until ${s.end}.`)
+      : bi(`t = ${s.start}, ${list.vi} ${s.ready.join(', ')}: chạy ${s.id} [${s.start}–${s.end}].`, `t = ${s.start}, ${list.en} ${s.ready.join(', ')}: run ${s.id} [${s.start}–${s.end}].`))),
+    bi(`Trình tự Gantt: ${gantt}.`, `Gantt order: ${gantt}.`),
+  ];
+}
+
+export function explainTimes(res) {
+  return [
+    bi('Từ Gantt: TAT = CT − AT; WT = TAT − BT; RT = lần đầu được chạy − AT.', 'From the Gantt chart: TAT = CT − AT; WT = TAT − BT; RT = first run − AT.'),
+    ...res.metrics.map(m => `${m.id}: TAT = ${m.completion} − ${m.arrival} = ${m.turnaround}; WT = ${m.turnaround} − ${m.burst} = ${m.waiting}; RT = ${m.start} − ${m.arrival} = ${m.response}.`),
+  ];
+}
+
+export function totalLine(name, res, key) {
+  return `${name} = ${res.metrics.map(m => m[key]).join(' + ')} = ${res.totals[key]}.`;
+}
+
+export function averageLine(name, res, key) {
+  const n = res.metrics.length;
+  return `${name} = (${res.metrics.map(m => m[key]).join(' + ')}) / ${n} = ${res.totals[key]}/${n} = ${formatNumber(res.averages[key], 3)}.`;
 }
 
 export function solveBanker({ allocation, max, available, processIds, resourceIds }) {
@@ -385,6 +428,61 @@ export function findRagCycle({ holds, requests }) {
   return [];
 }
 
+export function solveRag({ instances, holds, requests }) {
+  const edges = [...requests, ...holds.map(([p, r]) => [r, p])];
+  const reaches = (from, target, seen = new Set()) => {
+    if (from === target) return true;
+    if (seen.has(from)) return false;
+    seen.add(from);
+    return edges.some(([a, b]) => a === from && reaches(b, target, seen));
+  };
+  const cycle = findRagCycle({ holds, requests });
+  const shared = cycle.filter(node => instances[node] > 1);
+  const verdict = !cycle.length ? 'impossible' : shared.length ? 'possible' : 'certain';
+  const processes = [...new Set([...holds, ...requests].map(([p]) => p))].sort();
+  const boxes = unit => Object.entries(instances).map(([r, n]) => `${r} (${n} ${unit}${unit === 'dot' && n > 1 ? 's' : ''})`).join(', ');
+  const heldArrows = holds.map(([p, r]) => `${r} → ${p}`).join(', ');
+  const requestArrows = requests.map(([p, r]) => `${p} → ${r}`).join(', ');
+  const path = [...cycle, cycle[0]].join(' → ');
+  const steps = [
+    bi(`Vẽ nút: hình tròn ${processes.join(', ')}; ô vuông ${boxes('chấm')}.`, `Draw the nodes: circles ${processes.join(', ')}; boxes ${boxes('dot')}.`),
+    bi(`Đang giữ thì vẽ mũi tên từ chấm tới tiến trình: ${heldArrows}.`, `Holding is an arrow from a dot to the process: ${heldArrows}.`),
+    bi(`Đang yêu cầu thì vẽ mũi tên từ tiến trình tới ô: ${requestArrows}.`, `Requesting is an arrow from the process to the box: ${requestArrows}.`),
+    cycle.length
+      ? bi(`Đi theo mũi tên: ${path}. Quay về điểm đầu ⇒ có chu trình.`, `Follow the arrows: ${path}. Back at the start ⇒ there is a cycle.`)
+      : bi('Đi theo mũi tên từ nút nào cũng không quay về được điểm đầu ⇒ không có chu trình.', 'Following the arrows never leads back to the starting node ⇒ there is no cycle.'),
+    {
+      impossible: bi('Quy tắc: không có chu trình ⇒ không thể deadlock.', 'Rule: no cycle ⇒ deadlock is impossible.'),
+      possible: bi(`Quy tắc: có chu trình nhưng ${shared[0]} có ${instances[shared[0]]} thể hiện ⇒ chỉ kết luận được "Có thể" deadlock.`, `Rule: there is a cycle but ${shared[0]} has ${instances[shared[0]]} instances ⇒ deadlock is only "Possible".`),
+      certain: bi('Quy tắc: có chu trình và mỗi tài nguyên trên chu trình chỉ có 1 thể hiện ⇒ chắc chắn deadlock.', 'Rule: there is a cycle and every resource on it has only 1 instance ⇒ deadlock for certain.'),
+    }[verdict],
+  ];
+
+  const free = { ...instances };
+  for (const [, r] of holds) free[r] -= 1;
+  const freeList = Object.entries(free).map(([r, n]) => `${r} = ${n}`).join(', ');
+  const fullSteps = [bi(`Xét đầy đủ trạng thái, số thể hiện còn rỗi: ${freeList}.`, `Full state, free instances: ${freeList}.`)];
+  const wants = p => requests.filter(([q]) => q === p).map(([, r]) => r);
+  const deadlocked = [...processes];
+  let next = deadlocked.find(p => wants(p).every(r => free[r] > 0));
+  while (next) {
+    const held = holds.filter(([p]) => p === next).map(([, r]) => r);
+    const got = wants(next);
+    const back = [...new Set([...held, ...got])].sort().join(', ');
+    fullSteps.push(got.length
+      ? bi(`${next} nhận được ${got.join(', ')}, chạy xong rồi trả ${back}.`, `${next} gets ${got.join(', ')}, finishes and releases ${back}.`)
+      : bi(`${next} không chờ gì, chạy xong rồi trả ${back}.`, `${next} waits for nothing, finishes and releases ${back}.`));
+    for (const r of held) free[r] += 1;
+    deadlocked.splice(deadlocked.indexOf(next), 1);
+    next = deadlocked.find(p => wants(p).every(r => free[r] > 0));
+  }
+  fullSteps.push(deadlocked.length
+    ? bi(`${deadlocked.join(', ')} chờ lẫn nhau, không ai nhận được tài nguyên ⇒ có deadlock.`, `${deadlocked.join(', ')} wait for each other and none can get a resource ⇒ there is a deadlock.`)
+    : bi('Mọi tiến trình đều chạy xong ⇒ không có deadlock.', 'Every process finishes ⇒ there is no deadlock.'));
+
+  return { cycle, cycleEdges: edges.filter(([from, to]) => reaches(to, from)), verdict, deadlocked, steps, fullSteps };
+}
+
 export function solveBaseLimit(base, limit, logical) {
   const valid = logical >= 0 && logical < limit;
   const physical = valid ? base + logical : -1;
@@ -506,6 +604,7 @@ export function solvePageReplacement(refs, frameCount, algorithm) {
     faults += 1;
     let victimIdx = -1;
     let replaced = null;
+    const skipped = [];
 
     if (algorithm === 'second-chance') {
       const emptyIdx = frames.indexOf(null);
@@ -515,6 +614,7 @@ export function solvePageReplacement(refs, frameCount, algorithm) {
         pointer = (emptyIdx + 1) % frameCount;
       } else {
         while (refBits[pointer] === 1) {
+          skipped.push(frames[pointer]);
           refBits[pointer] = 0;
           pointer = (pointer + 1) % frameCount;
         }
@@ -567,6 +667,7 @@ export function solvePageReplacement(refs, frameCount, algorithm) {
       page,
       status: 'F',
       replaced,
+      skipped,
       frames: [...frames],
       refBits: [...refBits],
       pointer,
@@ -575,6 +676,45 @@ export function solvePageReplacement(refs, frameCount, algorithm) {
 
   const faultRatePct = (faults / refs.length) * 100;
   return { faults, hits, replacements, faultRatePct, trace };
+}
+
+const PAGE_IDEAS = {
+  fifo: bi('FIFO: hết frame rỗng thì thay trang đã vào bộ nhớ sớm nhất.', 'FIFO: when no frame is empty, replace the page that was loaded earliest.'),
+  lru: bi('LRU: hết frame rỗng thì thay trang lâu nhất chưa được dùng lại.', 'LRU: when no frame is empty, replace the page that has not been used for the longest time.'),
+  optimal: bi('Optimal: hết frame rỗng thì thay trang có lần dùng tiếp theo xa nhất.', 'Optimal: when no frame is empty, replace the page whose next use is farthest away.'),
+  'second-chance': bi('Second-Chance: hết frame rỗng thì xét trang tại con trỏ. R = 1 thì đặt về 0 và đi tiếp, R = 0 thì thay.', 'Second-Chance: when no frame is empty, look at the page under the pointer. If R = 1, set it to 0 and move on; if R = 0, replace it.'),
+};
+
+export function explainPages(refs, algorithm, sol) {
+  const reason = (t, i) => {
+    if (algorithm === 'fifo') {
+      const loaded = sol.trace.findLast((x, j) => j < i && x.status === 'F' && x.page === t.replaced).step;
+      return bi(`vào sớm nhất, từ bước ${loaded}`, `loaded earliest, at step ${loaded}`);
+    }
+    if (algorithm === 'lru') {
+      const last = refs.lastIndexOf(t.replaced, i - 1) + 1;
+      return bi(`lần dùng cuối ở bước ${last}`, `last used at step ${last}`);
+    }
+    if (algorithm === 'optimal') {
+      const nextUse = refs.indexOf(t.replaced, i + 1) + 1;
+      return nextUse ? bi(`tới bước ${nextUse} mới dùng lại`, `not used again until step ${nextUse}`) : bi('không dùng lại nữa', 'never used again');
+    }
+    return t.skipped.length
+      ? bi(`con trỏ bỏ qua ${t.skipped.join(', ')} vì R = 1`, `the pointer skips ${t.skipped.join(', ')} because R = 1`)
+      : bi('con trỏ gặp ngay R = 0', 'the pointer is already on R = 0');
+  };
+  const line = (t, i) => {
+    if (t.status === 'H') return bi(`Bước ${t.step}, trang ${t.page}: đã có trong frame ⇒ hit.`, `Step ${t.step}, page ${t.page}: already in a frame ⇒ hit.`);
+    if (t.replaced === null) return bi(`Bước ${t.step}, trang ${t.page}: nạp vào frame rỗng ⇒ fault.`, `Step ${t.step}, page ${t.page}: goes into an empty frame ⇒ fault.`);
+    const why = reason(t, i);
+    return bi(`Bước ${t.step}, trang ${t.page}: thay trang ${t.replaced} (${why.vi}) ⇒ fault.`, `Step ${t.step}, page ${t.page}: replaces page ${t.replaced} (${why.en}) ⇒ fault.`);
+  };
+  const rate = `${sol.faults}/${refs.length} = ${sol.faultRatePct.toFixed(2)}%`;
+  return [
+    PAGE_IDEAS[algorithm],
+    ...sol.trace.map(line),
+    bi(`Tổng: ${sol.faults} page fault, ${sol.hits} page hit, ${sol.replacements} lần thay trang. Tỉ lệ fault = ${rate}.`, `Total: ${sol.faults} page faults, ${sol.hits} page hits, ${sol.replacements} replacements. Fault rate = ${rate}.`),
+  ];
 }
 
 export function solveWorkingSet(refs, delta, allocatedFrames = null) {
@@ -750,6 +890,80 @@ export function solveDiskScheduling({ requests, head, cylinders = 200, algorithm
   };
 }
 
+const DISK_IDEAS = {
+  fcfs: bi('FCFS: phục vụ đúng thứ tự trong hàng đợi.', 'FCFS: serve the requests in queue order.'),
+  sstf: bi('SSTF: mỗi bước chọn yêu cầu gần đầu đọc nhất.', 'SSTF: at every step pick the request closest to the head.'),
+  scan: bi('SCAN: đi theo chiều hiện tại tới hết biên đĩa rồi quay ngược lại.', 'SCAN: keep going in the current direction to the edge of the disk, then turn back.'),
+  'c-scan': bi('C-SCAN: đi theo chiều hiện tại tới hết biên, nhảy về biên bên kia rồi quét tiếp cùng chiều.', 'C-SCAN: keep going to the edge, jump to the other edge, then sweep in the same direction again.'),
+  look: bi('LOOK: đi theo chiều hiện tại tới yêu cầu cuối cùng rồi quay ngược lại, không đi tới biên.', 'LOOK: keep going to the last request in the current direction, then turn back without reaching the edge.'),
+  'c-look': bi('C-LOOK: đi theo chiều hiện tại tới yêu cầu cuối cùng, nhảy về yêu cầu xa nhất phía bên kia rồi quét tiếp cùng chiều.', 'C-LOOK: keep going to the last request in the current direction, jump to the farthest request on the other side, then sweep in the same direction again.'),
+};
+
+export function explainDisk(sol, algorithm) {
+  const moves = `${sol.segments.map(s => `|${s.to}−${s.from}|`).join(' + ')} = ${sol.segments.map(s => s.distance).join(' + ')} = ${sol.totalWithWrap}`;
+  return [
+    DISK_IDEAS[algorithm],
+    bi(`Thứ tự phục vụ: ${sol.order.join(' → ')}.`, `Service order: ${sol.order.join(' → ')}.`),
+    bi(`Tổng quãng đường: ${moves} cylinder.`, `Total movement: ${moves} cylinders.`),
+  ];
+}
+
+const YES = ['co', 'có', 'true', 'yes'];
+const NO = ['khong', 'không', 'false', 'no'];
+
+function generateRagProblem(rand, seed) {
+  const size = 2 + rand(2);
+  const kind = ['single', 'free', 'held', 'waiting', 'open'][rand(5)];
+  const outsider = kind === 'held' || kind === 'waiting';
+  const draw = (letter, count) => {
+    const names = Array.from({ length: count }, (_, i) => `${letter}${i + 1}`);
+    return Array.from({ length: count }, () => names.splice(rand(names.length), 1)[0]);
+  };
+  const ps = draw('P', size + (outsider ? 1 : 0));
+  const rs = draw('R', size);
+  const spots = size === 2 ? [[40, 100], [130, 40], [220, 100], [130, 160]] : [[80, 40], [180, 40], [225, 100], [180, 160], [80, 160], [35, 100]];
+  const at = Object.fromEntries(rs.flatMap((r, i) => [[ps[i], spots[2 * i]], [r, spots[2 * i + 1]]]));
+  const holds = rs.map((r, i) => [ps[(i + 1) % size], r]);
+  const requests = rs.map((r, i) => [ps[i], r]);
+  if (kind === 'open') requests.splice(rand(size), 1);
+  if (outsider) {
+    at[ps[size]] = [130, 100];
+    holds.push([ps[size], rs[0]]);
+    if (kind === 'waiting') requests.push([ps[size], rs[1]]);
+  }
+  holds.sort();
+  requests.sort();
+  const instances = Object.fromEntries([...rs].sort().map(r => [r, r === rs[0] && (outsider || kind === 'free') ? 2 : 1]));
+  const graph = { instances, holds, requests, at };
+  const sol = solveRag(graph);
+  const listFor = (pairs, p) => pairs.filter(([q]) => q === p).map(([, r]) => r).join(', ') || '—';
+  const counts = Object.entries(instances);
+  const rule = {
+    certain: { answer: 'Chac chan', accepted: ['chac chan', 'chắc chắn', 'certain'] },
+    possible: { answer: 'Co the', accepted: ['co the', 'có thể', 'possible'] },
+    impossible: { answer: 'Khong the', accepted: ['khong the', 'không thể', 'impossible'] },
+  }[sol.verdict];
+  const yesNo = yes => ({ answer: yes ? 'Co' : 'Khong', accepted: yes ? YES : NO, type: 'text' });
+  return {
+    id: `gen-deadlock-${seed}`,
+    topic: 'deadlocks',
+    origin: 'generated',
+    title: bi(`Vẽ đồ thị RAG · ${ps.length} tiến trình, ${size} loại tài nguyên`, `Draw the RAG · ${ps.length} processes, ${size} resource types`),
+    prompt: bi(`Vẽ đồ thị cấp phát tài nguyên (RAG) ra giấy cho bảng dưới đây rồi trả lời. Tài nguyên không bị trưng dụng. Số thể hiện: ${counts.map(([r, n]) => `${r} có ${n}`).join(', ')}. Mỗi lần giữ hoặc yêu cầu là 1 thể hiện.`, `Draw the resource allocation graph (RAG) on paper for the table below, then answer. Resources cannot be preempted. Instances: ${counts.map(([r, n]) => `${r} has ${n}`).join(', ')}. Every hold or request is for 1 instance.`),
+    table: {
+      headers: [bi('Tiến trình', 'Process'), bi('Đang giữ', 'Holds'), bi('Đang yêu cầu', 'Requests')],
+      rows: [...ps].sort().map(p => [p, listFor(holds, p), listFor(requests, p)]),
+    },
+    fields: [
+      { key: 'cycle', label: bi('Đồ thị có chu trình? (Co / Khong)', 'Is there a cycle? (Yes / No)'), ...yesNo(sol.cycle.length > 0) },
+      { key: 'rule', label: bi('Chỉ theo quy tắc chu trình, deadlock: Chac chan / Co the / Khong the?', 'By the cycle rule alone, deadlock is: Certain / Possible / Impossible?'), ...rule, type: 'text' },
+      { key: 'full', label: bi('Xét đầy đủ trạng thái, có deadlock? (Co / Khong)', 'Looking at the full state, is there a deadlock? (Yes / No)'), ...yesNo(sol.deadlocked.length > 0) },
+    ],
+    visual: { kind: 'rag', data: [graph] },
+    steps: [...sol.steps, ...sol.fullSteps],
+  };
+}
+
 export function generatePracticeExercise(topicId, seed) {
   const rand = seededRng(`${topicId}:${seed}`);
   if (topicId === 'threads') {
@@ -809,14 +1023,17 @@ export function generatePracticeExercise(topicId, seed) {
       ],
       visual: { kind: 'gantt', data: res },
       steps: [
-        bi(`Trình tự Gantt: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`, `Gantt order: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`),
-        ...res.metrics.map(m => `${m.id}: CT=${m.completion}, TAT=${m.turnaround}, WT=${m.waiting}, RT=${m.response}.`),
-        bi(`AWT = ${formatNumber(res.averages.waiting, 3)} | Tổng RT = ${res.totals.response} (ART = ${formatNumber(res.averages.response, 3)}) | ATAT = ${formatNumber(res.averages.turnaround, 3)} | Throughput = ${formatNumber(res.throughput, 4)}.`, `AWT = ${formatNumber(res.averages.waiting, 3)} | Total RT = ${res.totals.response} (ART = ${formatNumber(res.averages.response, 3)}) | ATAT = ${formatNumber(res.averages.turnaround, 3)} | Throughput = ${formatNumber(res.throughput, 4)}.`),
+        ...explainSchedule(res, algo),
+        ...explainTimes(res),
+        averageLine('AWT', res, 'waiting'),
+        totalLine('Total RT', res, 'response'),
+        averageLine('ATAT', res, 'turnaround'),
       ],
     };
   }
 
   if (topicId === 'deadlocks') {
+    if (rand(2)) return generateRagProblem(rand, seed);
     const total = 10 + rand(8);
     const alloc = [2 + rand(3), 1 + rand(3), 1 + rand(3)];
     while (alloc[0] + alloc[1] + alloc[2] >= total - 1) alloc[2] = Math.max(0, alloc[2] - 1);
@@ -900,6 +1117,8 @@ export function generatePracticeExercise(topicId, seed) {
         prompt: bi(`Hệ thống phân trang dùng TLB có thời gian truy cập RAM n = ${mem} ns, thời gian tra TLB ε = ${tlb} ns, bảng trang nằm trong RAM, tỷ lệ hit ratio α = ${Math.round(alpha * 100)}%. Tính thời gian truy cập bộ nhớ hiệu dụng EAT (ns).`, `A paging system with a TLB has RAM access time n = ${mem} ns, TLB lookup time ε = ${tlb} ns, the page table in RAM, and hit ratio α = ${Math.round(alpha * 100)}%. Find the effective access time EAT (ns).`),
         fields: [{ key: 'eat', label: 'EAT (ns)', answer: Number(sol.eat.toFixed(2)), type: 'number', tol: 0.02 }],
         steps: [
+          bi(`TLB hit: tra TLB rồi đọc dữ liệu, tốn n + ε = ${mem} + ${tlb} = ${mem + tlb} ns.`, `TLB hit: look up the TLB, then read the data: n + ε = ${mem} + ${tlb} = ${mem + tlb} ns.`),
+          bi(`TLB miss: tra TLB, đọc bảng trang trong RAM rồi đọc dữ liệu, tốn 2n + ε = ${2 * mem} + ${tlb} = ${2 * mem + tlb} ns.`, `TLB miss: look up the TLB, read the page table in RAM, then read the data: 2n + ε = ${2 * mem} + ${tlb} = ${2 * mem + tlb} ns.`),
           `EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn.`,
           `EAT = ${alpha}×(${mem}+${tlb}) + ${(1 - alpha).toFixed(2)}×(${2 * mem}+${tlb}) = ${formatNumber(sol.eat, 2)} ns.`,
         ],
@@ -950,10 +1169,7 @@ export function generatePracticeExercise(topicId, seed) {
         { key: 'hits', label: bi('Số page hit', 'Page hits'), answer: sol.hits, type: 'number', tol: 0.001 },
       ],
       visual: { kind: 'page-replacement', data: { algorithm: algo, frameCount: frames, refs, ...sol } },
-      steps: [
-        bi(`Tổng số tham chiếu = ${refs.length}. Khung trang rỗng nạp ban đầu đều tính là page fault.`, `Total references = ${refs.length}. Filling an empty frame also counts as a page fault.`),
-        bi(`Kết quả: ${sol.faults} page fault, ${sol.hits} page hit, ${sol.replacements} lần thay thế thực sự (${sol.faultRatePct.toFixed(2)}% fault).`, `Result: ${sol.faults} page faults, ${sol.hits} page hits, ${sol.replacements} actual replacements (${sol.faultRatePct.toFixed(2)}% faults).`),
-      ],
+      steps: explainPages(refs, algo, sol),
     };
   }
 
@@ -983,7 +1199,7 @@ export function generatePracticeExercise(topicId, seed) {
   const algo = algos[rand(algos.length)];
   const dir = rand(2) === 0 ? 'down' : 'up';
   const head = 35 + rand(110);
-  const reqSet = new Set();
+  const reqSet = new Set([8 + rand(head - 8), head + 1 + rand(189 - head)]);
   while (reqSet.size < 6) {
     const c = 8 + rand(182);
     if (c !== head) reqSet.add(c);
@@ -995,12 +1211,9 @@ export function generatePracticeExercise(topicId, seed) {
     topic: 'storage-system',
     origin: 'generated',
     title: bi(`Lập lịch đĩa ${labels[algo]} · head = ${head}`, `Disk scheduling ${labels[algo]} · head = ${head}`),
-    prompt: bi(`Đĩa cứng có 200 cylinder (0–199). Đầu đọc đang ở cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` và di chuyển theo chiều ${dir === 'up' ? 'tăng' : 'giảm'}` : ''}. Hàng đợi yêu cầu: ${requests.join(', ')}. Dùng thuật toán ${labels[algo]}, tính tổng quãng đường di chuyển của đầu đọc${['c-scan', 'c-look'].includes(algo) ? ' (tính cả đoạn di chuyển vòng)' : ''}${['scan', 'c-scan'].includes(algo) ? '. Đầu đọc đi hết tới biên đĩa' : ''}.`, `A disk has 200 cylinders (0–199). The head is at cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` and moving ${dir === 'up' ? 'up' : 'down'}` : ''}. Request queue: ${requests.join(', ')}. Using ${labels[algo]}, find the total head movement${['c-scan', 'c-look'].includes(algo) ? ' (count the wrap-around move too)' : ''}${['scan', 'c-scan'].includes(algo) ? '. The head goes all the way to the edge of the disk' : ''}.`),
+    prompt: bi(`Đĩa cứng có 200 cylinder (0–199). Đầu đọc đang ở cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` và di chuyển theo chiều ${dir === 'up' ? 'tăng' : 'giảm'}` : ''}. Hàng đợi yêu cầu: ${requests.join(', ')}. Dùng thuật toán ${labels[algo]}, tính tổng quãng đường di chuyển của đầu đọc${['c-scan', 'c-look'].includes(algo) ? ' (tính cả đoạn di chuyển vòng)' : ''}${['scan', 'c-scan'].includes(algo) ? '. Đầu đọc đi hết tới biên đĩa' : ''}${algo === 'sstf' ? '. Bằng khoảng cách thì chọn cylinder nhỏ hơn' : ''}.`, `A disk has 200 cylinders (0–199). The head is at cylinder ${head}${['scan', 'c-scan', 'look', 'c-look'].includes(algo) ? ` and moving ${dir === 'up' ? 'up' : 'down'}` : ''}. Request queue: ${requests.join(', ')}. Using ${labels[algo]}, find the total head movement${['c-scan', 'c-look'].includes(algo) ? ' (count the wrap-around move too)' : ''}${['scan', 'c-scan'].includes(algo) ? '. The head goes all the way to the edge of the disk' : ''}${algo === 'sstf' ? '. If two requests are equally close, pick the smaller cylinder' : ''}.`),
     fields: [{ key: 'move', label: bi('Tổng quãng đường (cylinder)', 'Total movement (cylinders)'), answer: sol.totalMovement, type: 'number', tol: 0.001 }],
     visual: { kind: 'disk', data: { ...sol, algorithm: labels[algo], direction: dir } },
-    steps: [
-      bi(`Thứ tự phục vụ: ${sol.order.join(' → ')}.`, `Service order: ${sol.order.join(' → ')}.`),
-      bi(`Các đoạn di chuyển: ${sol.segments.map(s => `|${s.to}−${s.from}|=${s.distance}`).join(' + ')} = ${sol.totalMovement} cylinder.`, `Moves: ${sol.segments.map(s => `|${s.to}−${s.from}|=${s.distance}`).join(' + ')} = ${sol.totalMovement} cylinders.`),
-    ],
+    steps: explainDisk(sol, algo),
   };
 }

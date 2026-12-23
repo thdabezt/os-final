@@ -109,6 +109,22 @@ test('Scheduling table B: all 5 algorithms, RR graded requeue-first', () => {
   }
 });
 
+test('Every calculation question explains its steps, and the worked result is the marked answer', () => {
+  const byId = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
+  const alsoCalc = ['th-q6-9', 'dl-q12-1', 'dl-q12-2', 'dl-q12-3', 'dl-q12-10', 'dl-09', 'mem-q13-2', 'mem-q14-1', 'mem-08', 'fs-01', 'sync-q11-1'];
+  for (const q of [...QUESTIONS.filter(x => x.calcMcq), ...alsoCalc.map(id => byId[id])]) assert.ok(q.steps?.length >= 2, `steps for ${q.id}`);
+
+  const right = id => byId[id].options[byId[id].answer];
+  const data = id => byId[id].visual.data;
+  for (const id of ['sched-paper-09', 'sched-paper-11', 'sched-paper-15']) assert.equal(data(id).segments.map(s => s.id).join(', '), right(id), id);
+  assert.equal(String(data('sched-paper-13').throughput), right('sched-paper-13'));
+  assert.equal(String(data('sched-paper-18').totals.waiting), right('sched-paper-18'));
+  assert.equal(String(data('vm-paper-calc').faults), right('vm-paper-calc'));
+  assert.equal(`${data('fs-01').binary} (${data('fs-01').symbolic})`, right('fs-01'));
+  assert.equal(`chmod ${data('fs-paper-calc').octal}`, right('fs-paper-calc'));
+  assert.equal(data('st-paper-calc').order.join(' → '), right('st-paper-calc'));
+});
+
 test('Option length does not give the answer away', () => {
   const originalWording = ['th-q6-2', 'st-q18-4', 'sync-q11-2', 'intro-q1-1'];
   const english = QUESTIONS.map(q => ({ ...q, options: q.options.map(o => EN[o] ?? o) }));

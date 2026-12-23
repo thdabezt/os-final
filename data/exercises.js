@@ -3,6 +3,12 @@ import {
   solveAmdahl,
   scheduleCPU,
   schedulingRule,
+  explainSchedule,
+  explainTimes,
+  explainPages,
+  explainDisk,
+  averageLine,
+  totalLine,
   solveBanker,
   solveBankerRequest,
   solveWaitForGraph,
@@ -64,9 +70,11 @@ function makeSchedExercise({ id, title, processes, options, note }) {
     ],
     visual: { kind: 'gantt', data: res },
     steps: [
-      bi(`Trình tự Gantt: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`, `Gantt order: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`),
-      ...res.metrics.map(m => `${m.id}: CT=${m.completion}, TAT=${m.turnaround}, WT=${m.waiting}, RT=${m.response}.`),
-      `AWT = ${formatNumber(res.averages.waiting, 3)} | ART = ${formatNumber(res.averages.response, 3)} | ATAT = ${formatNumber(res.averages.turnaround, 3)}.`,
+      ...explainSchedule(res, options.algorithm),
+      ...explainTimes(res),
+      averageLine('AWT', res, 'waiting'),
+      averageLine('ART', res, 'response'),
+      averageLine('ATAT', res, 'turnaround'),
     ],
   };
 }
@@ -120,12 +128,27 @@ function makeCluster({ id, title, processes, options, note }) {
     ],
     visual: { kind: 'gantt', data: res },
     steps: [
-      bi(`Trình tự Gantt: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`, `Gantt order: ${res.segments.map(s => `${s.id} [${s.start}–${s.end}]`).join(' → ')}.`),
-      ...res.metrics.map(m => `${m.id}: CT=${m.completion}, TAT=${m.turnaround}, WT=${m.waiting}, RT=${m.response}.`),
-      `Average WT = ${res.totals.waiting}/${processes.length} = ${formatNumber(res.averages.waiting, 3)} | Total RT = ${res.totals.response} | Average TAT = ${res.totals.turnaround}/${processes.length} = ${formatNumber(res.averages.turnaround, 3)}.`,
+      ...explainSchedule(res, options.algorithm),
+      ...explainTimes(res),
+      averageLine('Average WT', res, 'waiting'),
+      totalLine('Total RT', res, 'response'),
+      averageLine('Average TAT', res, 'turnaround'),
     ],
   };
 }
+
+const singleSjf = scheduleCPU([
+  { id: 'P1', arrival: 0, burst: 7 },
+  { id: 'P2', arrival: 2, burst: 4 },
+  { id: 'P3', arrival: 4, burst: 1 },
+  { id: 'P4', arrival: 5, burst: 5 },
+], { algorithm: 'sjf' });
+const singlePriority = scheduleCPU([
+  { id: 'P1', arrival: 0, burst: 8, priority: 3 },
+  { id: 'P2', arrival: 1, burst: 4, priority: 1 },
+  { id: 'P3', arrival: 2, burst: 6, priority: 2 },
+  { id: 'P4', arrival: 4, burst: 3, priority: 1 },
+], { algorithm: 'priority' });
 
 const amd1 = solveAmdahl({ serial: 0.25, cores: 2 });
 const amd2 = solveAmdahl({ serial: 0.2, cores: Infinity });
@@ -171,8 +194,9 @@ const vmEat = solveVmEat({
   dirtyProb: 0.25,
   faultRate: 0.0002,
 });
-const vmFifo3 = solvePageReplacement([2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6], 3, 'fifo');
-const vmFifo4 = solvePageReplacement([2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6], 4, 'fifo');
+const vmFifoRefs = [2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6];
+const vmFifo3 = solvePageReplacement(vmFifoRefs, 3, 'fifo');
+const vmFifo4 = solvePageReplacement(vmFifoRefs, 4, 'fifo');
 const vmLru = solvePageReplacement([3, 1, 2, 3, 4, 1, 3, 5, 1, 2, 4, 3], 3, 'lru');
 const vmOpt = solvePageReplacement([2, 1, 3, 2, 4, 1, 5, 2, 3, 4, 1, 5], 3, 'optimal');
 const vmWs1 = solveWorkingSet([1, 2, 1, 3, 2, 4, 4, 2, 5, 4, 5, 6], 4, 3);
@@ -308,8 +332,11 @@ export const EXERCISES = [
       { key: 'tat4', label: 'Câu 1 · Turnaround time của P4', answer: 12, type: 'number', tol: 0.01 },
       { key: 'totWt', label: 'Câu 2 · Tổng thời gian chờ (Total WT)', answer: 28, type: 'number', tol: 0.01 },
     ],
+    visual: [{ kind: 'gantt', data: singleSjf }, { kind: 'gantt', data: singlePriority }],
     steps: [
+      ...explainSchedule(singleSjf, 'sjf').slice(0, -1),
       'Câu 1 (SJF): P1[0–7] → P3[7–8] → P2[8–12] → P4[12–17] ⇒ TAT(P4) = CT − AT = 17 − 5 = 12.',
+      ...explainSchedule(singlePriority, 'priority').slice(0, -1),
       'Câu 2 (Priority NP): P1[0–8] (WT=0) → P2[8–12] (WT=7) → P4[12–15] (WT=8) → P3[15–21] (WT=13) ⇒ Tổng WT = 0 + 7 + 8 + 13 = 28.',
     ],
   },
@@ -589,6 +616,7 @@ export const EXERCISES = [
       { key: 'alpha', label: 'Ngưỡng hit ratio α (EAT < 130 ns)', answer: Number(mem14.requiredHitRatio.toFixed(2)), type: 'number', tol: 0.01 },
     ],
     steps: [
+      'TLB hit: tra TLB rồi đọc dữ liệu, tốn n + ε = 110 ns. TLB miss: tra TLB, đọc bảng trang trong RAM rồi đọc dữ liệu, tốn 2n + ε = 210 ns.',
       'Công thức: EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn = 210 − 100α.',
       'α = 0,9 ⇒ EAT = 210 − 90 = 120 ns.',
       'α = 0,7 ⇒ EAT = 210 − 70 = 140 ns.',
@@ -638,9 +666,14 @@ export const EXERCISES = [
       { key: 'f3', label: 'Số page fault (3 frame)', answer: vmFifo3.faults, type: 'number', tol: 0.001 },
       { key: 'f4', label: 'Số page fault (4 frame)', answer: vmFifo4.faults, type: 'number', tol: 0.001 },
     ],
-    visual: { kind: 'page-replacement', data: { algorithm: 'fifo', frameCount: 4, refs: [2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6], ...vmFifo4 } },
+    visual: [
+      { kind: 'page-replacement', data: { algorithm: 'fifo', frameCount: 3, refs: vmFifoRefs, ...vmFifo3 } },
+      { kind: 'page-replacement', data: { algorithm: 'fifo', frameCount: 4, refs: vmFifoRefs, ...vmFifo4 } },
+    ],
     steps: [
+      ...explainPages(vmFifoRefs, 'fifo', vmFifo3).slice(0, -1),
       `Với 3 frame (FIFO): ${vmFifo3.faults} page fault, ${vmFifo3.hits} page hit.`,
+      ...explainPages(vmFifoRefs, 'fifo', vmFifo4).slice(1, -1),
       `Với 4 frame (FIFO): ${vmFifo4.faults} page fault, ${vmFifo4.hits} page hit — tăng thêm frame nhưng số lỗi trang lại tăng từ 9 lên 10 (nghịch lý Belady).`,
     ],
   },
@@ -651,10 +684,7 @@ export const EXERCISES = [
     prompt: 'Một tiến trình được cấp phát 3 frame và có chuỗi tham chiếu trang: 3, 1, 2, 3, 4, 1, 3, 5, 1, 2, 4, 3. Sử dụng thuật toán LRU, tính số page fault.',
     fields: [{ key: 'faults', label: 'Số page fault (LRU)', answer: vmLru.faults, type: 'number', tol: 0.001 }],
     visual: { kind: 'page-replacement', data: { algorithm: 'lru', frameCount: 3, refs: [3, 1, 2, 3, 4, 1, 3, 5, 1, 2, 4, 3], ...vmLru } },
-    steps: [
-      'Tại mỗi page fault khi đủ 3 frame, chọn thay trang có lần tham chiếu gần nhất xa nhất về quá khứ.',
-      `Tổng kết quả: ${vmLru.faults} page fault, ${vmLru.hits} page hit (tại bước 4 trang 3, bước 7 trang 3, bước 9 trang 1).`,
-    ],
+    steps: explainPages([3, 1, 2, 3, 4, 1, 3, 5, 1, 2, 4, 3], 'lru', vmLru),
   },
   {
     id: 'ex-vm-q6',
@@ -666,10 +696,7 @@ export const EXERCISES = [
       { key: 'pct', label: 'Tỉ lệ page fault (%, làm tròn 2 chữ số)', answer: Number(vmOpt.faultRatePct.toFixed(2)), type: 'number', tol: 0.02 },
     ],
     visual: { kind: 'page-replacement', data: { algorithm: 'optimal', frameCount: 3, refs: [2, 1, 3, 2, 4, 1, 5, 2, 3, 4, 1, 5], ...vmOpt } },
-    steps: [
-      'Nhìn về tương lai sau mỗi bước để chọn thay trang lâu xuất hiện lại nhất.',
-      `Tổng: ${vmOpt.faults} / 12 page fault = ${vmOpt.faultRatePct.toFixed(2)}%.`,
-    ],
+    steps: explainPages([2, 1, 3, 2, 4, 1, 5, 2, 3, 4, 1, 5], 'optimal', vmOpt),
   },
   {
     id: 'ex-vm-q7-8',
@@ -682,6 +709,7 @@ export const EXERCISES = [
     ],
     visual: { kind: 'working-set', data: { delta: 4, allocated: 3, ...vmWs1 } },
     steps: [
+      'Working set tại t là các trang khác nhau trong 4 tham chiếu cuối tính tới t; WSS là số trang đó.',
       'Xét từng cửa sổ 4 phần tử kết thúc tại t = 1..12.',
       'Tại t = 6, cửa sổ là [1, 3, 2, 4] gồm 4 trang phân biệt ⇒ WSS(6) = 4 > 3 (mọi thời điểm khác WSS ≤ 3).',
     ],
@@ -723,11 +751,7 @@ export const EXERCISES = [
       { key: 'rate', label: 'Tỉ lệ % page fault (xx.yy)', answer: Number(vmClock.faultRatePct.toFixed(2)), type: 'number', tol: 0.02 },
     ],
     visual: { kind: 'page-replacement', data: { algorithm: 'second-chance', frameCount: 3, refs: [1, 2, 3, 4, 2, 5, 3, 2, 6, 5, 4, 2], ...vmClock } },
-    steps: [
-      '3 tham chiếu đầu (1, 2, 3) lấp đầy 3 frame rỗng (3 fault, 0 replacement), con trỏ quay về frame 1 với R = [1, 1, 1].',
-      'Chỉ có duy nhất bước 5 (trang 2) là page hit (con trỏ giữ nguyên tại frame 2).',
-      'Các bước còn lại đều là page fault gây thay thế ⇒ 11 page fault, 1 page hit, 8 lần thay thế thực sự, tỉ lệ = 11/12 = 91,67%.',
-    ],
+    steps: explainPages([1, 2, 3, 4, 2, 5, 3, 2, 6, 5, 4, 2], 'second-chance', vmClock),
   },
 
   {
@@ -794,10 +818,7 @@ export const EXERCISES = [
     prompt: 'Đĩa có 200 cylinder (0–199). Đầu đọc ở cylinder 50. Hàng đợi yêu cầu theo thứ tự đến: 90, 10, 70, 130, 35, 160. Dùng FCFS, tính tổng quãng đường di chuyển của đầu đọc (cylinder).',
     fields: [{ key: 'move', label: 'Tổng quãng đường (cylinder)', answer: stAFcfs.totalMovement, type: 'number', tol: 0.001 }],
     visual: { kind: 'disk', data: { ...stAFcfs, algorithm: 'FCFS' } },
-    steps: [
-      `Thứ tự: ${stAFcfs.order.join(' → ')}.`,
-      `Tổng = ${stAFcfs.segments.map(s => `|${s.to}−${s.from}|`).join(' + ')} = ${stAFcfs.segments.map(s => s.distance).join(' + ')} = ${stAFcfs.totalMovement}.`,
-    ],
+    steps: explainDisk(stAFcfs, 'fcfs'),
   },
   {
     id: 'ex-st-q18-scan',
@@ -834,10 +855,15 @@ export const EXERCISES = [
       { key: 'scan', label: 'SCAN chiều giảm (cylinder)', answer: stBScan.totalMovement, type: 'number', tol: 0.001 },
       { key: 'cscan', label: 'C-SCAN chiều tăng gồm vòng về', answer: stBCscan.totalMovement, type: 'number', tol: 0.001 },
     ],
-    visual: { kind: 'disk', data: { ...stBSstf, algorithm: 'SSTF' } },
+    visual: [
+      { kind: 'disk', data: { ...stBFcfs, algorithm: 'FCFS' } },
+      { kind: 'disk', data: { ...stBSstf, algorithm: 'SSTF' } },
+      { kind: 'disk', data: { ...stBScan, algorithm: 'SCAN (giảm)' } },
+      { kind: 'disk', data: { ...stBCscan, algorithm: 'C-SCAN (tăng)' } },
+    ],
     steps: [
-      `FCFS: ${stBFcfs.order.join(' → ')} = ${stBFcfs.totalMovement}.`,
-      `SSTF: ${stBSstf.order.join(' → ')} = ${stBSstf.totalMovement}.`,
+      ...explainDisk(stBFcfs, 'fcfs'),
+      ...explainDisk(stBSstf, 'sstf'),
       `SCAN (giảm, chạm 0): ${stBScan.order.join(' → ')} = 53 + 183 = ${stBScan.totalMovement} (nếu không chạm 0 là LOOK = 208).`,
       `C-SCAN (tăng, 53→199→0→37): (199−53) + 199 + 37 = ${stBCscan.totalMovement} (nếu bỏ đoạn vòng về 199→0 là ${stBCscan.totalWithoutWrap}).`,
     ],

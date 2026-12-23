@@ -1,4 +1,18 @@
-import { solveWaitForGraph } from '../solvers.js';
+import {
+  bi,
+  explainDisk,
+  explainPages,
+  explainSchedule,
+  explainTimes,
+  scheduleCPU,
+  solveAmdahl,
+  solveDiskScheduling,
+  solvePageReplacement,
+  solveRag,
+  solveUnixPerm,
+  solveWaitForGraph,
+  totalLine,
+} from '../solvers.js';
 
 const single = (id, topic, prompt, options, answer, explanation, extra = {}) => ({
   id, topic, kind: 'single', prompt, options, answer, explanation, ...extra,
@@ -41,6 +55,20 @@ export const RAG_GRAPHS = {
     at: { P1: [80, 40], R3: [180, 40], P2: [225, 100], R1: [180, 160], P3: [80, 160], R2: [35, 100] },
   },
 };
+
+const schedule = (algorithm, rows) => scheduleCPU(rows.map(([arrival, burst, priority], i) => ({ id: `P${i + 1}`, arrival, burst, priority })), { algorithm });
+const fcfs09 = schedule('fcfs', [[0, 21], [30, 10], [20, 40], [50, 15]]);
+const sjf11 = schedule('sjf', [[0, 21], [30, 20], [20, 40], [35, 15]]);
+const sjf13 = schedule('sjf', [[0, 7], [2, 4], [4, 1], [5, 4]]);
+const srtf15 = schedule('srtf', [[0, 12], [4, 5], [6, 8], [7, 3]]);
+const priority18 = schedule('priority-preemptive', [[0, 18, 3], [2, 5, 1], [4, 7, 2], [6, 3, 1]]);
+const amdahl20 = solveAmdahl({ serial: 0.05, cores: 20 });
+const rag = Object.fromEntries(Object.entries(RAG_GRAPHS).map(([id, graph]) => [id, solveRag(graph)]));
+const beladyRefs = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
+const fifo3 = solvePageReplacement(beladyRefs, 3, 'fifo');
+const perm761 = solveUnixPerm('761');
+const perm751 = solveUnixPerm('751');
+const scan50 = solveDiskScheduling({ requests: [90, 10, 70, 130, 35, 160], head: 50, algorithm: 'scan', direction: 'down' });
 
 export const QUESTIONS = [
   // ================= 01. CPU SCHEDULING (CORE) =================
@@ -101,23 +129,50 @@ export const QUESTIONS = [
   single('sched-paper-09', 'scheduling',
     'Giả sử hệ thống dùng thuật toán FCFS với thông tin tiến trình (thời điểm đến AT, thời lượng CPU BT): P1(0, 21), P2(30, 10), P3(20, 40), P4(50, 15). Hãy cho biết thứ tự chạy các tiến trình?',
     ['P1, P2, P3, P4', 'P1, P3, P4, P2', 'P1, P2, P4, P3', 'P1, P3, P2, P4'], 3,
-    'FCFS chạy theo thứ tự Arrival Time tăng dần: P1 (0) → P3 (20) → P2 (30) → P4 (50).', { calcMcq: true }),
+    'FCFS chạy theo thứ tự Arrival Time tăng dần: P1 (0) → P3 (20) → P2 (30) → P4 (50).', {
+      calcMcq: true,
+      visual: { kind: 'gantt', data: fcfs09 },
+      steps: explainSchedule(fcfs09, 'fcfs'),
+    }),
   single('sched-paper-11', 'scheduling',
     'Giả sử hệ thống dùng thuật toán SJF (không ngắt) với thông tin tiến trình (thời điểm đến AT, thời lượng CPU BT): P1(0, 21), P2(30, 20), P3(20, 40), P4(35, 15). Hãy cho biết thứ tự chạy các tiến trình?',
     ['P1, P3, P4, P2', 'P1, P3, P2, P4', 'P1, P2, P3, P4', 'P1, P4, P3, P2'], 0,
-    'P1 chạy 0–21; tại t = 21 chỉ có P3 (AT = 20) đã đến nên P3 chạy 21–61; tại t = 61 cả P2 (BT = 20) và P4 (BT = 15) đã đến nên chọn P4 ngắn hơn trước, cuối cùng chạy P2 ⇒ P1, P3, P4, P2.', { calcMcq: true }),
+    'P1 chạy 0–21; tại t = 21 chỉ có P3 (AT = 20) đã đến nên P3 chạy 21–61; tại t = 61 cả P2 (BT = 20) và P4 (BT = 15) đã đến nên chọn P4 ngắn hơn trước, cuối cùng chạy P2 ⇒ P1, P3, P4, P2.', {
+      calcMcq: true,
+      visual: { kind: 'gantt', data: sjf11 },
+      steps: explainSchedule(sjf11, 'sjf'),
+    }),
   single('sched-paper-13', 'scheduling',
     'Giả sử hệ thống dùng SJF không cưỡng chế với thông tin tiến trình (thời điểm đến AT, thời lượng CPU BT): P1(0, 7), P2(2, 4), P3(4, 1), P4(5, 4). Thông lượng (throughput) của hệ thống là bao nhiêu?',
     ['0.65', '0.25', '0.35', '0.45'], 1,
-    'Trình tự chạy liên tục từ t = 0 không có idle: tổng makespan = 7 + 4 + 1 + 4 = 16. Có 4 tiến trình hoàn thành ⇒ Throughput = 4 / 16 = 0,25.', { calcMcq: true }),
+    'Trình tự chạy liên tục từ t = 0 không có idle: tổng makespan = 7 + 4 + 1 + 4 = 16. Có 4 tiến trình hoàn thành ⇒ Throughput = 4 / 16 = 0,25.', {
+      calcMcq: true,
+      visual: { kind: 'gantt', data: sjf13 },
+      steps: [
+        ...explainSchedule(sjf13, 'sjf'),
+        bi('Throughput = số tiến trình / tổng thời gian = 4 / 16 = 0.25.', 'Throughput = number of processes / total time = 4 / 16 = 0.25.'),
+      ],
+    }),
   single('sched-paper-15', 'scheduling',
     'Giả sử hệ thống dùng thuật toán SRTF với thông tin tiến trình (thời điểm đến AT, thời lượng CPU BT): P1(0, 12), P2(4, 5), P3(6, 8), P4(7, 3). Nếu thời gian còn lại bằng nhau thì chọn tiến trình đến trước. Chọn thứ tự các đoạn tiến trình được chạy?',
     ['P1, P3, P2, P4, P1', 'P1, P2, P4, P1, P3', 'P1, P2, P4, P3, P1', 'P1, P2, P4, P2, P3, P1'], 1,
-    'P1 chạy 0–4 (còn 8) → P2 đến (5 < 8) chạy liền 4–9 (ở t=7 P2 còn 2 < P4 còn 3 nên không bị ngắt) → tại t=9 chọn P4 (3) chạy 9–12 → còn P1 (8, AT=0) và P3 (8, AT=6), hòa burst chọn AT nhỏ hơn là P1 (12–20) rồi P3 (20–28) ⇒ P1, P2, P4, P1, P3.', { calcMcq: true }),
+    'P1 chạy 0–4 (còn 8) → P2 đến (5 < 8) chạy liền 4–9 (ở t=7 P2 còn 2 < P4 còn 3 nên không bị ngắt) → tại t=9 chọn P4 (3) chạy 9–12 → còn P1 (8, AT=0) và P3 (8, AT=6), hòa burst chọn AT nhỏ hơn là P1 (12–20) rồi P3 (20–28) ⇒ P1, P2, P4, P1, P3.', {
+      calcMcq: true,
+      visual: { kind: 'gantt', data: srtf15 },
+      steps: explainSchedule(srtf15, 'srtf'),
+    }),
   single('sched-paper-18', 'scheduling',
     'Giả sử hệ thống dùng lập lịch ưu tiên có ngắt (số nhỏ = ưu tiên cao, bằng ưu tiên thì không ngắt) với (thời điểm đến AT, thời lượng CPU BT, độ ưu tiên): P1(0, 18, 3), P2(2, 5, 1), P3(4, 7, 2), P4(6, 3, 1). Tổng thời gian chờ (Total waiting time) của tất cả tiến trình là bao nhiêu?',
     ['16', '19', '22', '25'], 2,
-    'Gantt: P1[0–2] → P2[2–7] → P4[7–10] → P3[10–17] → P1[17–33]. WT từng tiến trình: P1 = 15, P2 = 0, P3 = 6, P4 = 1 ⇒ Tổng WT = 15 + 0 + 6 + 1 = 22.', { calcMcq: true }),
+    'Gantt: P1[0–2] → P2[2–7] → P4[7–10] → P3[10–17] → P1[17–33]. WT từng tiến trình: P1 = 15, P2 = 0, P3 = 6, P4 = 1 ⇒ Tổng WT = 15 + 0 + 6 + 1 = 22.', {
+      calcMcq: true,
+      visual: { kind: 'gantt', data: priority18 },
+      steps: [
+        ...explainSchedule(priority18, 'priority-preemptive'),
+        ...explainTimes(priority18),
+        totalLine('Total WT', priority18, 'waiting'),
+      ],
+    }),
 
   // ================= 02. MULTI-THREADING (CORE) =================
   single('th-q6-1', 'threads',
@@ -147,7 +202,14 @@ export const QUESTIONS = [
   single('th-q6-9', 'threads',
     'Một chương trình có 95% khối lượng công việc có thể song song hóa, 5% còn lại phải thực hiện tuần tự. Nếu chương trình chạy song song trên 20 lõi, các kỹ thuật viên khác nhau đưa ra các con số khác nhau dựa trên kinh nghiệm và thử nghiệm, theo em con số nào là hợp lý?',
     ['12.48', '8', '10.26', '20'], 1,
-    'Cận trên lý tưởng theo Amdahl là 1 / (0,05 + 0,95/20) = 10,256. Trong thực tế trên hệ đa lõi luôn có overhead tạo luồng, đồng bộ và chia sẻ bộ nhớ nên mức tăng tốc thực tế phải nhỏ hơn cận trên 10,26 ⇒ 8 là con số hợp lý duy nhất.'),
+    'Cận trên lý tưởng theo Amdahl là 1 / (0,05 + 0,95/20) = 10,256. Trong thực tế trên hệ đa lõi luôn có overhead tạo luồng, đồng bộ và chia sẻ bộ nhớ nên mức tăng tốc thực tế phải nhỏ hơn cận trên 10,26 ⇒ 8 là con số hợp lý duy nhất.', {
+      visual: { kind: 'amdahl', data: amdahl20 },
+      steps: [
+        ...amdahl20.steps,
+        bi('Đây là cận trên lý tưởng, nên 12.48 và 20 vượt quá là không thể.', 'This is the ideal upper bound, so 12.48 and 20 are above it and impossible.'),
+        bi('10.26 chỉ đạt được khi không tốn gì cho tạo luồng, đồng bộ và chờ bộ nhớ. Máy thật luôn tốn ⇒ chỉ 8 là hợp lý.', '10.26 needs zero cost for creating threads, synchronization and memory waits. A real machine always pays some ⇒ only 8 is reasonable.'),
+      ],
+    }),
   multi('th-08', 'threads',
     'Chọn TẤT CẢ các thành phần thuộc sở hữu RIÊNG của từng luồng trong cùng một tiến trình.',
     ['Thread ID', 'Program Counter (PC)', 'Tập thanh ghi (Registers)', 'Ngăn xếp (Stack)', 'Vùng mã lệnh (Code)'], [0, 1, 2, 3],
@@ -161,15 +223,24 @@ export const QUESTIONS = [
   single('dl-q12-1', 'deadlocks',
     'Chỉ áp dụng quy tắc chu trình trong đồ thị cấp phát tài nguyên (RAG), tài nguyên không bị trưng dụng. R1 có 1 thể hiện, R2 có 2 thể hiện. P1 giữ R1, yêu cầu 1 R2; P2 giữ 1 R2, yêu cầu R1; P3 giữ 1 R2, không yêu cầu thêm gì. Có thể xảy ra deadlock không?',
     ['Có thể', 'Chắc chắn có deadlock', 'Không thể xảy ra deadlock'], 0,
-    'Đồ thị có chu trình P1 → R2 → P2 → R1 → P1, nhưng R2 có 2 thể hiện (đa thể hiện). Chỉ xét quy tắc chu trình RAG thì kết luận là "Có thể" (cần kiểm tra thêm tiến trình P3 có trả R2 hay không).', { visual: { kind: 'rag', data: [RAG_GRAPHS.a] } }),
+    'Đồ thị có chu trình P1 → R2 → P2 → R1 → P1, nhưng R2 có 2 thể hiện (đa thể hiện). Chỉ xét quy tắc chu trình RAG thì kết luận là "Có thể" (cần kiểm tra thêm tiến trình P3 có trả R2 hay không).', {
+      visual: { kind: 'rag', data: [RAG_GRAPHS.a] },
+      steps: rag.a.steps,
+    }),
   single('dl-q12-2', 'deadlocks',
     'Chỉ áp dụng quy tắc chu trình trong đồ thị cấp phát tài nguyên (RAG), tài nguyên không bị trưng dụng. R1, R2, R3 mỗi loại có 1 thể hiện. P1 giữ R1 yêu cầu R2; P2 giữ R2 yêu cầu R3; P3 giữ R3 yêu cầu R1. Có thể xảy ra deadlock không?',
     ['Có thể', 'Chắc chắn xảy ra deadlock', 'Không thể xảy ra deadlock'], 1,
-    'Có chu trình P1→R2→P2→R3→P3→R1→P1 và MỌI loại tài nguyên chỉ có đúng 1 thể hiện ⇒ chu trình là điều kiện cần và đủ ⇒ Chắc chắn xảy ra deadlock.', { visual: { kind: 'rag', data: [RAG_GRAPHS.b] } }),
+    'Có chu trình P1→R2→P2→R3→P3→R1→P1 và MỌI loại tài nguyên chỉ có đúng 1 thể hiện ⇒ chu trình là điều kiện cần và đủ ⇒ Chắc chắn xảy ra deadlock.', {
+      visual: { kind: 'rag', data: [RAG_GRAPHS.b] },
+      steps: rag.b.steps,
+    }),
   single('dl-q12-3', 'deadlocks',
     'Phân tích đầy đủ trạng thái cấp phát, tài nguyên không bị trưng dụng. R1 có 1 thể hiện, R2 có 2 thể hiện, R3 có 1 thể hiện. P1 giữ 1 R2, yêu cầu R3; P2 giữ R3, yêu cầu R1; P3 giữ R1, yêu cầu 1 R2. Có thể xảy ra deadlock không?',
     ['Có thể', 'Chắc chắn xảy ra deadlock', 'Không thể xảy ra deadlock'], 2,
-    'R2 có 2 thể hiện nhưng mới chỉ P1 giữ 1 thể hiện ⇒ vẫn còn 1 thể hiện R2 rỗi! Hệ thống cấp ngay R2 rỗi cho P3 → P3 hoàn thành và trả R1 → P2 nhận R1 hoàn thành trả R3 → P1 hoàn thành ⇒ Không thể xảy ra deadlock.', { visual: { kind: 'rag', data: [RAG_GRAPHS.c] } }),
+    'R2 có 2 thể hiện nhưng mới chỉ P1 giữ 1 thể hiện ⇒ vẫn còn 1 thể hiện R2 rỗi! Hệ thống cấp ngay R2 rỗi cho P3 → P3 hoàn thành và trả R1 → P2 nhận R1 hoàn thành trả R3 → P1 hoàn thành ⇒ Không thể xảy ra deadlock.', {
+      visual: { kind: 'rag', data: [RAG_GRAPHS.c] },
+      steps: [...rag.c.steps, ...rag.c.fullSteps],
+    }),
   multi('dl-q12-10', 'deadlocks',
     'Với 4 tài nguyên đơn thể hiện R1..R4 — P1 giữ R1 yêu cầu R2; P2 giữ R2 yêu cầu R3; P3 giữ R3 yêu cầu R1; P4 giữ R4 yêu cầu R2. Những tiến trình nào tham gia chu trình deadlock?',
     ['P1', 'P2', 'P3', 'P4', 'Không tiến trình nào'], [0, 1, 2],
@@ -182,6 +253,12 @@ export const QUESTIONS = [
           requests: { P1: ['R2'], P2: ['R3'], P3: ['R1'], P4: ['R2'] },
         }),
       },
+      steps: [
+        bi('Mỗi tài nguyên có 1 thể hiện nên dùng đồ thị chờ: Pi xin tài nguyên mà Pj đang giữ thì vẽ Pi → Pj.', 'Every resource has 1 instance, so use a wait-for graph: if Pi requests a resource held by Pj, draw Pi → Pj.'),
+        bi('P1 xin R2 (P2 giữ) ⇒ P1 → P2. P2 xin R3 (P3 giữ) ⇒ P2 → P3. P3 xin R1 (P1 giữ) ⇒ P3 → P1. P4 xin R2 (P2 giữ) ⇒ P4 → P2.', 'P1 requests R2 (held by P2) ⇒ P1 → P2. P2 requests R3 (held by P3) ⇒ P2 → P3. P3 requests R1 (held by P1) ⇒ P3 → P1. P4 requests R2 (held by P2) ⇒ P4 → P2.'),
+        bi('Đi theo mũi tên: P1 → P2 → P3 → P1, quay về điểm đầu ⇒ chu trình gồm P1, P2, P3.', 'Follow the arrows: P1 → P2 → P3 → P1, back at the start ⇒ the cycle is P1, P2, P3.'),
+        bi('Không có mũi tên nào đi tới P4 ⇒ P4 bị chặn nhưng không nằm trên chu trình.', 'No arrow leads to P4 ⇒ P4 is blocked but not on the cycle.'),
+      ],
     }),
   multi('dl-05', 'deadlocks',
     'Chọn TẤT CẢ 4 điều kiện Coffman phải đồng thời xảy ra để bế tắc (deadlock) xuất hiện.',
@@ -212,11 +289,26 @@ export const QUESTIONS = [
       'Vì vi phạm điều kiện Mutual exclusion',
       'Vì bảng trạng thái không cho phép tiến trình xin 2 loại tài nguyên cùng lúc',
     ], 0,
-    'Request[4] = (3, 3, 0) có thành phần A = 3 > Available[A] = 2 nên không đủ tài nguyên rỗi; P4 phải chờ ngay ở bước kiểm tra Request ≤ Available.'),
+    'Request[4] = (3, 3, 0) có thành phần A = 3 > Available[A] = 2 nên không đủ tài nguyên rỗi; P4 phải chờ ngay ở bước kiểm tra Request ≤ Available.', {
+      steps: [
+        bi('Banker chỉ cấp khi Request ≤ Need và Request ≤ Available, so từng loại tài nguyên một.', 'Banker grants only when Request ≤ Need and Request ≤ Available, compared one resource type at a time.'),
+        bi('Loại A: xin 3, còn 2 ⇒ thiếu. Loại B: xin 3, còn 3 ⇒ đủ. Loại C: xin 0, còn 0 ⇒ đủ.', 'Type A: wants 3, 2 free ⇒ not enough. Type B: wants 3, 3 free ⇒ enough. Type C: wants 0, 0 free ⇒ enough.'),
+        bi('Chỉ cần 1 loại thiếu là chưa cấp được ⇒ P4 phải chờ.', 'One type falling short is enough to refuse ⇒ P4 must wait.'),
+      ],
+    }),
   single('dl-paper-calc', 'deadlocks',
     'Hệ thống 3 loại tài nguyên (A, B, C) có Available = (3, 3, 2); Allocation: P0(0,1,0), P1(2,0,0), P2(3,0,2), P3(2,1,1), P4(0,0,2); Need: P0(7,4,3), P1(1,2,2), P2(6,0,0), P3(0,1,1), P4(4,3,1). Chuỗi nào sau đây là một thứ tự an toàn hợp lệ?',
     ['<P0, P1, P2, P3, P4>', '<P1, P3, P4, P2, P0>', '<P2, P1, P3, P4, P0>', '<P4, P3, P1, P2, P0>'], 1,
-    'Với Work = (3,3,2), chỉ P1 (1,2,2) hoặc P3 (0,1,1) chạy được trước. Chọn P1 → Work (5,3,2) → P3 → Work (7,4,3) → P4 → Work (7,4,5) → P2 → Work (10,4,7) → P0 ⇒ <P1, P3, P4, P2, P0> là chuỗi an toàn hợp lệ.', { calcMcq: true }),
+    'Với Work = (3,3,2), chỉ P1 (1,2,2) hoặc P3 (0,1,1) chạy được trước. Chọn P1 → Work (5,3,2) → P3 → Work (7,4,3) → P4 → Work (7,4,5) → P2 → Work (10,4,7) → P0 ⇒ <P1, P3, P4, P2, P0> là chuỗi an toàn hợp lệ.', {
+      calcMcq: true,
+      steps: [
+        bi('Thử từng chuỗi, bắt đầu với Work = (3, 3, 2). Tiến trình kế tiếp phải có Need ≤ Work ở cả 3 loại; xong thì Work cộng thêm Allocation của nó.', 'Try each sequence, starting with Work = (3, 3, 2). The next process needs Need ≤ Work in all 3 types; when it finishes, add its Allocation to Work.'),
+        bi('Bắt đầu bằng P0: Need (7, 4, 3), loại A cần 7 > 3 ⇒ loại.', 'Starting with P0: Need (7, 4, 3), type A needs 7 > 3 ⇒ out.'),
+        bi('Bắt đầu bằng P2: Need (6, 0, 0), loại A cần 6 > 3 ⇒ loại.', 'Starting with P2: Need (6, 0, 0), type A needs 6 > 3 ⇒ out.'),
+        bi('Bắt đầu bằng P4: Need (4, 3, 1), loại A cần 4 > 3 ⇒ loại.', 'Starting with P4: Need (4, 3, 1), type A needs 4 > 3 ⇒ out.'),
+        bi('<P1, P3, P4, P2, P0>: P1 (1, 2, 2) ≤ (3, 3, 2), Work = (5, 3, 2). P3 (0, 1, 1) đạt, Work = (7, 4, 3). P4 (4, 3, 1) đạt, Work = (7, 4, 5). P2 (6, 0, 0) đạt, Work = (10, 4, 7). P0 (7, 4, 3) đạt ⇒ chuỗi an toàn.', '<P1, P3, P4, P2, P0>: P1 (1, 2, 2) ≤ (3, 3, 2), Work = (5, 3, 2). P3 (0, 1, 1) fits, Work = (7, 4, 3). P4 (4, 3, 1) fits, Work = (7, 4, 5). P2 (6, 0, 0) fits, Work = (10, 4, 7). P0 (7, 4, 3) fits ⇒ a safe sequence.'),
+      ],
+    }),
 
   // ================= 04. MAIN MEMORY (CORE) =================
   single('mem-q13-1', 'main-memory',
@@ -226,11 +318,26 @@ export const QUESTIONS = [
   single('mem-q13-2', 'main-memory',
     'Trong cơ chế phân trang sử dụng TLB, khi xảy ra TLB hit, hệ thống cần bao nhiêu lần truy cập bộ nhớ chính để đọc dữ liệu (không tính truy cập TLB)?',
     ['0', '1', '2', '3'], 1,
-    'Khi TLB hit, số hiệu frame lấy ngay từ TLB nên chỉ cần 1 lần truy cập RAM để đọc dữ liệu (khi TLB miss mới cần 2 lần: 1 đọc page table + 1 đọc dữ liệu).'),
+    'Khi TLB hit, số hiệu frame lấy ngay từ TLB nên chỉ cần 1 lần truy cập RAM để đọc dữ liệu (khi TLB miss mới cần 2 lần: 1 đọc page table + 1 đọc dữ liệu).', {
+      steps: [
+        bi('TLB hit: TLB cho sẵn số hiệu frame, không phải đọc bảng trang ⇒ 1 lần truy cập RAM để lấy dữ liệu.', 'TLB hit: the TLB already gives the frame number, no page table read ⇒ 1 RAM access for the data.'),
+        bi('So sánh với TLB miss: 1 lần đọc bảng trang trong RAM + 1 lần đọc dữ liệu = 2 lần.', 'Compare with a TLB miss: 1 read of the page table in RAM + 1 read of the data = 2 accesses.'),
+      ],
+    }),
   multi('mem-q14-1', 'main-memory',
     'Tiến trình P1 có thanh ghi Limit = 2000. Những địa chỉ logic nào có thể hợp lệ?',
     ['-1', '0', '1500', '1999', '2000', '3000'], [1, 2, 3],
-    'Địa chỉ logic hợp lệ phải thỏa điều kiện chặt 0 ≤ logical < Limit (= 2000). Do đó 0, 1500 và 1999 hợp lệ; còn -1, 2000 và 3000 gây lỗi trap địa chỉ.'),
+    'Địa chỉ logic hợp lệ phải thỏa điều kiện chặt 0 ≤ logical < Limit (= 2000). Do đó 0, 1500 và 1999 hợp lệ; còn -1, 2000 và 3000 gây lỗi trap địa chỉ.', {
+      steps: [
+        bi('Limit là số địa chỉ tiến trình được phép dùng. Địa chỉ logic đếm từ 0, nên địa chỉ lớn nhất là Limit − 1 = 2000 − 1 = 1999.', 'Limit is how many addresses the process may use. Logical addresses count from 0, so the largest one is Limit − 1 = 2000 − 1 = 1999.'),
+        bi('Điều kiện cho từng giá trị: 0 ≤ địa chỉ < 2000.', 'Condition for each value: 0 ≤ address < 2000.'),
+        bi('0, 1500 và 1999 nằm trong khoảng 0 đến 1999 ⇒ hợp lệ.', '0, 1500 and 1999 are between 0 and 1999 ⇒ valid.'),
+        bi('-1 nhỏ hơn 0 ⇒ không hợp lệ.', '-1 is below 0 ⇒ not valid.'),
+        bi('2000 bằng Limit ⇒ không hợp lệ. Đây là bẫy: điều kiện là <, không phải ≤.', '2000 equals Limit ⇒ not valid. This is the trap: the condition is <, not ≤.'),
+        bi('3000 lớn hơn Limit ⇒ không hợp lệ, phần cứng báo lỗi địa chỉ (trap).', '3000 is above Limit ⇒ not valid, the hardware raises an addressing error (trap).'),
+        bi('Không cần biết Base: Base chỉ dùng để tính địa chỉ vật lý = Base + địa chỉ logic.', 'Base is not needed: it is only used for physical address = Base + logical address.'),
+      ],
+    }),
   single('mem-q14-18', 'main-memory',
     'Phát biểu sau Đúng hay Sai: "Chương trình của người sử dụng làm việc trên địa chỉ vật lý và không bao giờ biết địa chỉ ảo do CPU tạo ra."',
     ['Đúng', 'Sai'], 1,
@@ -260,11 +367,26 @@ export const QUESTIONS = [
       '12 bit p1 · 12 bit p2 · 8 bit d',
       '6 bit p1 · 6 bit p2 · 20 bit d',
     ], 0,
-    '4 KB = 2¹² ⇒ 12 bit offset; còn lại 32 − 12 = 20 bit cho số hiệu trang chia đôi thành 10 bit p1 và 10 bit p2.'),
+    '4 KB = 2¹² ⇒ 12 bit offset; còn lại 32 − 12 = 20 bit cho số hiệu trang chia đôi thành 10 bit p1 và 10 bit p2.', {
+      steps: [
+        bi('Offset chọn 1 byte trong trang: 4 KB = 4096 = 2¹² byte ⇒ d có 12 bit.', 'The offset picks 1 byte in the page: 4 KB = 4096 = 2¹² bytes ⇒ d has 12 bits.'),
+        bi('Số hiệu trang dùng phần còn lại: 32 − 12 = 20 bit.', 'The page number uses the rest: 32 − 12 = 20 bits.'),
+        bi('Hai cấp có số bit bằng nhau: 20 / 2 = 10 bit cho p1 và 10 bit cho p2.', 'The two levels have equal sizes: 20 / 2 = 10 bits for p1 and 10 bits for p2.'),
+        bi('Kiểm tra lại: 10 + 10 + 12 = 32 bit.', 'Check: 10 + 10 + 12 = 32 bits.'),
+      ],
+    }),
   single('mem-paper-calc', 'main-memory',
     'Hệ thống phân trang có Page size = 2 KB (2048 bytes) và bảng trang: Page 0→Frame 3, Page 1→Frame 6, Page 2→Frame 1, Page 3→Frame 4. Địa chỉ logic thập phân 4196 tương ứng với địa chỉ vật lý nào?',
     ['2148', '4196', '6244', '8292'], 0,
-    'p = ⌊4196 / 2048⌋ = 2, d = 4196 mod 2048 = 100. Tra bảng trang: Page 2 → Frame 1 ⇒ Địa chỉ vật lý = 1 × 2048 + 100 = 2148.', { calcMcq: true }),
+    'p = ⌊4196 / 2048⌋ = 2, d = 4196 mod 2048 = 100. Tra bảng trang: Page 2 → Frame 1 ⇒ Địa chỉ vật lý = 1 × 2048 + 100 = 2148.', {
+      calcMcq: true,
+      steps: [
+        bi('Số hiệu trang p = ⌊4196 / 2048⌋ = 2, vì 2 × 2048 = 4096 ≤ 4196.', 'Page number p = ⌊4196 / 2048⌋ = 2, because 2 × 2048 = 4096 ≤ 4196.'),
+        bi('Offset d = 4196 − 4096 = 100.', 'Offset d = 4196 − 4096 = 100.'),
+        bi('Tra bảng trang: Page 2 → Frame 1.', 'Page table: Page 2 → Frame 1.'),
+        bi('Địa chỉ vật lý = frame × page size + d = 1 × 2048 + 100 = 2148.', 'Physical address = frame × page size + d = 1 × 2048 + 100 = 2148.'),
+      ],
+    }),
 
   // ================= 05. VIRTUAL MEMORY (CORE) =================
   single('vm-01', 'virtual-memory',
@@ -337,7 +459,11 @@ export const QUESTIONS = [
   single('vm-paper-calc', 'virtual-memory',
     'Cho chuỗi tham chiếu 12 trang: 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5 với 3 frame ban đầu rỗng. Sử dụng thuật toán FIFO, số page fault là bao nhiêu?',
     ['7', '8', '9', '10'], 2,
-    'Theo FIFO với 3 frame: chỉ có 3 bước page hit (bước 8 trang 1, bước 9 trang 2, bước 12 trang 5) ⇒ tổng 9 page fault (khi tăng lên 4 frame lại tăng thành 10 page fault — ví dụ kinh điển về nghịch lý Belady).', { calcMcq: true }),
+    'Theo FIFO với 3 frame: chỉ có 3 bước page hit (bước 8 trang 1, bước 9 trang 2, bước 12 trang 5) ⇒ tổng 9 page fault (khi tăng lên 4 frame lại tăng thành 10 page fault — ví dụ kinh điển về nghịch lý Belady).', {
+      calcMcq: true,
+      visual: { kind: 'page-replacement', data: { algorithm: 'fifo', frameCount: 3, refs: beladyRefs, ...fifo3 } },
+      steps: explainPages(beladyRefs, 'fifo', fifo3),
+    }),
 
   // ================= 06. FILE SYSTEM (CORE) =================
   single('fs-01', 'file-system',
@@ -348,7 +474,15 @@ export const QUESTIONS = [
       '110 111 001 (rw-rwx--x)',
       '001 110 111 (--xrw-rwx)',
     ], 0,
-    'owner 7 = 111 (rwx), group 6 = 110 (rw-), public 1 = 001 (--x) ⇒ rwxrw---x.'),
+    'owner 7 = 111 (rwx), group 6 = 110 (rw-), public 1 = 001 (--x) ⇒ rwxrw---x.', {
+      visual: { kind: 'unix-perm', data: perm761 },
+      steps: [
+        bi('Mỗi chữ số là tổng của r = 4, w = 2, x = 1. Viết ra 3 bit theo thứ tự r, w, x.', 'Each digit is a sum of r = 4, w = 2, x = 1. Write it as 3 bits in the order r, w, x.'),
+        bi('Owner 7 = 4 + 2 + 1 = 111 ⇒ rwx.', 'Owner 7 = 4 + 2 + 1 = 111 ⇒ rwx.'),
+        bi('Group 6 = 4 + 2 + 0 = 110 ⇒ rw-.', 'Group 6 = 4 + 2 + 0 = 110 ⇒ rw-.'),
+        bi('Public 1 = 0 + 0 + 1 = 001 ⇒ --x.', 'Public 1 = 0 + 0 + 1 = 001 ⇒ --x.'),
+      ],
+    }),
   single('fs-02', 'file-system',
     'Sự khác nhau về ngữ nghĩa nhất quán (consistency semantics) giữa Unix File System (UFS) và Andrew File System (AFS) là gì?',
     [
@@ -405,7 +539,16 @@ export const QUESTIONS = [
   single('fs-paper-calc', 'file-system',
     'Lệnh chmod nào thiết lập quyền đọc/ghi/thực thi (rwx) cho chủ tệp, đọc/thực thi (r-x) cho nhóm và chỉ thực thi (--x) cho người dùng khác?',
     ['chmod 751', 'chmod 761', 'chmod 754', 'chmod 651'], 0,
-    'Owner rwx = 4+2+1 = 7; Group r-x = 4+0+1 = 5; Public --x = 0+0+1 = 1 ⇒ chmod 751.', { calcMcq: true }),
+    'Owner rwx = 4+2+1 = 7; Group r-x = 4+0+1 = 5; Public --x = 0+0+1 = 1 ⇒ chmod 751.', {
+      calcMcq: true,
+      visual: { kind: 'unix-perm', data: perm751 },
+      steps: [
+        bi('Mỗi nhóm cộng r = 4, w = 2, x = 1; quyền không có thì tính 0.', 'For each group add r = 4, w = 2, x = 1; a missing permission counts 0.'),
+        bi('Chủ tệp rwx = 4 + 2 + 1 = 7.', 'Owner rwx = 4 + 2 + 1 = 7.'),
+        bi('Nhóm r-x = 4 + 0 + 1 = 5.', 'Group r-x = 4 + 0 + 1 = 5.'),
+        bi('Người dùng khác --x = 0 + 0 + 1 = 1 ⇒ chmod 751.', 'Others --x = 0 + 0 + 1 = 1 ⇒ chmod 751.'),
+      ],
+    }),
 
   // ================= 07. STORAGE SYSTEM (CORE) =================
   single('st-q18-1', 'storage-system',
@@ -450,7 +593,11 @@ export const QUESTIONS = [
       '50 → 70 → 90 → 130 → 160 → 199 → 35 → 10',
       '50 → 35 → 10 → 0 → 160 → 130 → 90 → 70',
     ], 1,
-    'SCAN quét chiều giảm qua 35, 10 tới tận biên 0 rồi đổi chiều tăng qua 70, 90, 130, 160 (tổng quãng đường 50 + 160 = 210 cylinder).', { calcMcq: true }),
+    'SCAN quét chiều giảm qua 35, 10 tới tận biên 0 rồi đổi chiều tăng qua 70, 90, 130, 160 (tổng quãng đường 50 + 160 = 210 cylinder).', {
+      calcMcq: true,
+      visual: { kind: 'disk', data: { ...scan50, algorithm: 'SCAN (giảm)' } },
+      steps: explainDisk(scan50, 'scan'),
+    }),
 
   // ================= 08. PROCESS SYNCHRONIZATION (EXTENDED · THEORY ONLY) =================
   single('sync-q10-1', 'sync',
@@ -460,7 +607,15 @@ export const QUESTIONS = [
   single('sync-q11-1', 'sync',
     'Hai tiến trình cùng thao tác trên biến `counter`, ban đầu `counter = 5`. P thực hiện `counter++`, Q thực hiện `counter--`. Cả hai đều đọc giá trị 5 trước khi ghi; P ghi 6 rồi Q ghi 4. Giá trị `counter` cuối cùng là bao nhiêu?',
     ['5', '6', '4', '10'], 2,
-    'Vì hai thao tác không đồng bộ (race condition), lần ghi sau cùng của Q (= 4) ghi đè kết quả 6 của P nên `counter = 4`.'),
+    'Vì hai thao tác không đồng bộ (race condition), lần ghi sau cùng của Q (= 4) ghi đè kết quả 6 của P nên `counter = 4`.', {
+      steps: [
+        bi('counter++ và counter-- đều gồm 3 bước: đọc, tính, ghi.', 'counter++ and counter-- each take 3 steps: read, compute, write.'),
+        bi('P đọc 5 và tính 5 + 1 = 6. Q cũng đọc 5 và tính 5 − 1 = 4. Chưa ai ghi.', 'P reads 5 and computes 5 + 1 = 6. Q also reads 5 and computes 5 − 1 = 4. Nobody has written yet.'),
+        bi('P ghi trước ⇒ counter = 6.', 'P writes first ⇒ counter = 6.'),
+        bi('Q ghi sau ⇒ counter = 4, đè mất kết quả của P.', 'Q writes last ⇒ counter = 4, overwriting P\'s result.'),
+        bi('Nếu chạy lần lượt thì kết quả đúng là 5. Sai lệch này gọi là race condition.', 'Run one after the other, the right result is 5. This error is called a race condition.'),
+      ],
+    }),
   single('sync-q11-2', 'sync',
     'Điều kiện bounded waiting trong bài toán critical section yêu cầu điều gì?',
     ['Không có hai tiến trình cùng vào vùng găng', 'Có giới hạn số lần tiến trình khác được vào vùng găng trước một tiến trình đang chờ', 'Tiến trình phải được cấp CPU ngay khi yêu cầu vào vùng găng', 'Mọi tiến trình phải vào vùng găng theo thứ tự ID'], 1,
