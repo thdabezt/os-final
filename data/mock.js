@@ -25,6 +25,8 @@ export const UNVERIFIED_PAPER = [
   { topic: 'virtual-memory', calc: false, count: 5 },
 ];
 
+export const unverifiedPaper = part => UNVERIFIED_PAPER.filter(({ calc }) => !part || calc === (part === 'calc'));
+
 export const LIGHT_TOPICS = ['scheduling', 'virtual-memory'];
 
 export const SCHEDULING = [
@@ -128,10 +130,10 @@ function pickTheory(count, scope, answered, extra, unverified) {
   return byRank(list).slice(0, count).map(x => x.q);
 }
 
-export function buildMock({ scope, preset, answered = {}, extra = false, unverified = false, seed = Date.now() }) {
+export function buildMock({ scope, preset, answered = {}, extra = false, unverified = false, part, seed = Date.now() }) {
   if (preset === 'unverified') {
-    const items = UNVERIFIED_PAPER.flatMap(({ topic, calc, count }) => longestAgo(QUESTIONS.filter(q => q.unverified && q.topic === topic && Boolean(questionType(q.id)) === calc), answered).slice(0, count));
-    return { items: items.map((q, i) => shuffleOptions(questionType(q.id) ? newQuestion(q, `${seed}-${i}`) : q)), minutes: 75 };
+    const items = unverifiedPaper(part).flatMap(({ topic, calc, count }) => longestAgo(QUESTIONS.filter(q => q.unverified && q.topic === topic && Boolean(questionType(q.id)) === calc), answered).slice(0, count));
+    return { items: items.map((q, i) => shuffleOptions(questionType(q.id) ? newQuestion(q, `${seed}-${i}`) : q)), minutes: part ? undefined : 75 };
   }
   if (preset === 'calc-only') {
     const items = shuffle(TOPICS.filter(t => t.core)).map(({ id: topic }, i) => newNumbers(shuffle(EXERCISES.filter(e => e.topic === topic))[0].id, `${seed}-${i}`));

@@ -627,6 +627,7 @@ main {
   color: var(--ink-2);
   font-size: 14px;
 }
+.part-options { display: flex; flex-direction: column; gap: 8px; margin-left: 24px; font-size: 13px; }
 .note-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
 .note-list { display: flex; flex-direction: column; gap: 12px; }
 .note-block summary { font-size: 16px; font-weight: 600; cursor: pointer; }

@@ -376,6 +376,11 @@ test('Unverified questions: only in tests when asked for, and in their own mock'
     assert.equal(items.filter(q => questionType(q.id)).length, 15);
     assert.ok(items.filter(q => questionType(q.id)).every(q => q.origin === 'generated' && q.steps.length));
   }
+  for (const [part, count] of [['theory', 40], ['calc', 15]]) {
+    const { items, minutes } = buildMock({ preset: 'unverified', part });
+    assert.deepEqual([items.length, minutes], [count, undefined]);
+    assert.ok(items.every(q => Boolean(questionType(q.id)) === (part === 'calc')), part);
+  }
 });
 
 test('Option length does not give the answer away', () => {
