@@ -3,18 +3,18 @@ import { EXERCISES, newNumbers } from './exercises.js';
 import { QUESTIONS } from './questions.js';
 import { newQuestion, questionType } from './question-variants.js';
 
-export function topicPool(topicId) {
+export function topicPool(topicId, extra = false) {
   const types = new Map();
   const add = (type, make) => types.set(type, [...(types.get(type) ?? []), make]);
-  const questions = QUESTIONS.filter(q => q.topic === topicId);
+  const questions = QUESTIONS.filter(q => q.topic === topicId && (extra || !q.extra));
   for (const q of questions) if (questionType(q.id)) add(questionType(q.id), seed => shuffleOptions(newQuestion(q, seed)));
   for (const e of EXERCISES) if (e.topic === topicId) add(e.type, seed => newNumbers(e.id, seed));
   const theory = questions.filter(q => !questionType(q.id));
   return { types: [...types.values()], theory, usual: types.size + theory.length, most: types.size * 2 + theory.length };
 }
 
-export function buildTopicTest(topicId, count, seed = Date.now()) {
-  const { types, theory, usual } = topicPool(topicId);
+export function buildTopicTest(topicId, count, seed = Date.now(), extra = false) {
+  const { types, theory, usual } = topicPool(topicId, extra);
   const pairs = types.map(makers => {
     const list = shuffle(makers);
     return [list[0], list[1 % list.length]];

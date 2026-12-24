@@ -80,6 +80,7 @@ function freshState() {
     examHistory: [],
     mock: null,
     topicTests: {},
+    useExtra: false,
   };
 }
 
@@ -251,6 +252,17 @@ function renderTagScope(topic) {
 
 function renderOriginTag(origin) {
   return origin === 'generated' ? `<span class="tag tag-core">${L('Bài sinh mới', 'New problem')}</span>` : '';
+}
+
+function renderExtraTag(q) {
+  return q.extra ? `<span class="tag">${L('Câu bổ sung', 'Extra question')}</span>` : '';
+}
+
+function renderExtraOption(count) {
+  return `<label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-2);cursor:pointer">
+    <input type="checkbox" data-extra-option ${state.useExtra ? 'checked' : ''} style="margin-top:3px">
+    <span>${L(`Thêm ${count} câu lý thuyết bổ sung`, `Add ${count} extra theory questions`)}</span>
+  </label>`;
 }
 
 const ARROW_DEFS = `<defs>
@@ -767,6 +779,7 @@ function renderTopic() {
             <span class="mono" style="font-size:12px;color:var(--muted)">${L('Câu', 'Question')} ${idx + 1} / ${qs.length}</span>
             ${renderTagScope(topic)}
             ${q.kind === 'multi' ? `<span class="tag tag-multi">${L('Nhiều đáp án đúng', 'Several right answers')}</span>` : `<span class="tag">${L('1 đáp án đúng', '1 right answer')}</span>`}
+            ${renderExtraTag(q)}
             <button type="button" class="bookmark-btn ${isSaved ? 'saved' : ''}" data-action="toggle-bookmark" data-qid="${q.id}">
               ${isSaved ? L('Đã đánh dấu', 'Bookmarked') : L('Đánh dấu', 'Bookmark')}
             </button>
@@ -925,7 +938,7 @@ function renderTopic() {
 }
 
 function renderTestSetup(topic) {
-  const { types, theory, usual, most } = topicPool(topic.id);
+  const { types, theory, usual, most } = topicPool(topic.id, state.useExtra);
   const count = ui.testCount[topic.id] ?? usual;
   return `<section class="card card-lg" style="max-width:720px">
     <h2 style="font-size:18px;font-weight:600;margin-bottom:8px">${L('Kiểm tra cả bài', 'Whole-topic test')}</h2>
@@ -938,6 +951,7 @@ function renderTestSetup(topic) {
       <li>${L('<strong>Ít hơn</strong>: chọn ngẫu nhiên.', '<strong>Fewer</strong>: a random pick.')}</li>
       <li>${L('Nộp bài xong, câu nào cũng có lời giải.', 'After you submit, every question shows its solution.')}</li>
     </ul>
+    <div style="margin-bottom:16px">${renderExtraOption(QUESTIONS.filter(q => q.extra && q.topic === topic.id).length)}</div>
     <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
       <div class="field-box" style="width:140px">
         <label for="test-count">${L(`Số câu (1–${most})`, `Questions (1–${most})`)}</label>
@@ -1066,6 +1080,7 @@ function renderMock() {
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
             ${L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật chưa công bố, 50 câu là ước lượng.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. Its number of questions has not been announced; 50 is an estimate.')}
           </div>
+          ${renderExtraOption(QUESTIONS.filter(q => q.extra && (ui.mockScope === 'all' || TOPIC_MAP[q.topic].core)).length)}
           <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">${L('Bắt đầu làm đề thi thử', 'Start the mock exam')}</button>
         </aside>
       </div>
@@ -1211,6 +1226,7 @@ function renderExam(m) {
           ${item.type === 'exercise'
             ? `<span class="tag tag-core">${L('Điền đáp án', 'Fill in')}</span>`
             : item.data.kind === 'multi' ? `<span class="tag tag-multi">${L('Nhiều đáp án', 'Several answers')}</span>` : questionType(item.id) ? `<span class="tag tag-core">${L('Trắc nghiệm tính nhanh', 'Quick calculation')}</span>` : `<span class="tag">${L('1 đáp án', '1 answer')}</span>`}
+          ${renderExtraTag(item.data)}
           ${!m.finished ? `<button type="button" class="bookmark-btn ${item.flagged ? 'saved' : ''}" data-action="mock-flag">${item.flagged ? L('Đã gắn cờ', 'Flagged') : L('Xem lại sau', 'Review later')}</button>` : ''}
         </div>
         ${bodyHtml}
@@ -1489,7 +1505,7 @@ document.addEventListener('click', e => {
     ui.mockPreset = btn.dataset.val;
     render();
   } else if (action === 'start-mock') {
-    const { items, minutes } = buildMock({ scope: ui.mockScope, preset: ui.mockPreset, answered: state.qAnswers });
+    const { items, minutes } = buildMock({ scope: ui.mockScope, preset: ui.mockPreset, answered: state.qAnswers, extra: state.useExtra });
     const startedAt = Date.now();
     const presetLabels = { full: bi('Đề đầy đủ 50 câu', 'Full exam, 50 questions'), medium: bi('Đề vừa 30 câu', 'Medium, 30 questions'), quick: bi('Đề nhanh 20 câu', 'Quick, 20 questions'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems') };
     state.mock = {
@@ -1547,11 +1563,11 @@ document.addEventListener('click', e => {
     render();
   } else if (action === 'start-test') {
     const tid = btn.dataset.topic;
-    const { usual, most } = topicPool(tid);
+    const { usual, most } = topicPool(tid, state.useExtra);
     const wanted = Math.round(Number(document.querySelector('#test-count').value)) || usual;
     const count = Math.min(most, Math.max(1, wanted));
     ui.testCount[tid] = count;
-    state.topicTests[tid] = { items: buildTopicTest(tid, count).map(data => examItem(data, { size: 1 })), index: 0, finished: false };
+    state.topicTests[tid] = { items: buildTopicTest(tid, count, Date.now(), state.useExtra).map(data => examItem(data, { size: 1 })), index: 0, finished: false };
     save();
     render();
   } else if (action === 'review-tab') {
@@ -1606,6 +1622,14 @@ document.addEventListener('input', e => {
     exam.items[exam.index].values[mockInput.dataset.mockField] = mockInput.value;
     save();
   }
+});
+
+document.addEventListener('change', e => {
+  if (!e.target.closest('[data-extra-option]')) return;
+  state.useExtra = e.target.checked;
+  ui.testCount = {};
+  save();
+  render();
 });
 
 document.addEventListener('keydown', e => {

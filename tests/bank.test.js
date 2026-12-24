@@ -180,13 +180,14 @@ test('New calculation questions have distinct options and one clear answer', () 
 });
 
 test('Whole-topic test: every type once by default, twice at most, theory never repeats', () => {
-  for (const t of TOPICS) {
-    const { types, theory, usual, most } = topicPool(t.id);
+  for (const [t, extra] of TOPICS.flatMap(topic => [[topic, false], [topic, true]])) {
+    const { types, theory, usual, most } = topicPool(t.id, extra);
+    assert.equal(theory.some(q => q.extra), extra, t.id);
     assert.equal(usual, types.length + theory.length);
     const typeOf = item => (item.options ? questionType(item.id) : item.type);
     for (const count of [1, Math.ceil(usual / 2), usual, usual + 1, most]) {
       if (count > most) continue;
-      const items = buildTopicTest(t.id, count, 7);
+      const items = buildTopicTest(t.id, count, 7, extra);
       assert.equal(items.length, count, `${t.id} ${count}`);
       const theoryIds = items.filter(x => !typeOf(x)).map(x => x.id);
       assert.equal(new Set(theoryIds).size, theoryIds.length, `${t.id}: theory repeats`);
@@ -211,6 +212,7 @@ test('Mock exam: 70% calculation, every topic and problem type, new numbers each
   const isLong = x => x.topic === 'scheduling' && Boolean(x.table);
   assert.deepEqual(EXERCISES.filter(isLong).map(e => e.id).sort(), SCHEDULING.flatMap(a => a.long).sort());
   const longSeen = new Set();
+  const extraSeen = new Set();
   assert.equal(Object.values(CONTENT).flat().length, MOCK_PRESETS.full.problems);
   const isCalc = x => x.fields || (core.includes(x.topic) && questionType(x.id));
   const size = x => x.fields?.length ?? 1;
@@ -219,8 +221,10 @@ test('Mock exam: 70% calculation, every topic and problem type, new numbers each
     for (const [preset, plan] of Object.entries(MOCK_PRESETS)) {
       assert.equal(plan.calc / (plan.calc + plan.theory), 0.7);
       for (let run = 0; run < 20; run++) {
-        const { items } = buildMock({ scope, preset, seed: run });
+        const extra = run % 2 === 1;
+        const { items } = buildMock({ scope, preset, extra, seed: run });
         const name = `${scope} ${preset} ${run}`;
+        if (items.some(x => x.extra)) extraSeen.add(extra);
         assert.equal(count(items.filter(isCalc)), plan.calc, name);
         assert.equal(count(items.filter(x => !isCalc(x))), plan.theory, name);
         assert.equal(new Set(items.map(x => x.id)).size, items.length, `${name}: same question twice`);
@@ -241,6 +245,7 @@ test('Mock exam: 70% calculation, every topic and problem type, new numbers each
     }
   }
   assert.deepEqual([...longSeen].sort(), ['none', 'other', 'rr']);
+  assert.deepEqual([...extraSeen], [true]);
   const [a, b] = [1, 2].map(seed => new Map(buildMock({ scope: 'core', preset: 'calc-only', seed }).items.map(x => [x.id, JSON.stringify([x.prompt, x.table])])));
   assert.equal(a.size, 7);
   for (const [id, text] of a) assert.notEqual(text, b.get(id));
@@ -251,7 +256,7 @@ test('Mock exam: theory questions answered longest ago come first', () => {
   for (let run = 1; run <= 6; run++) {
     for (const x of buildMock({ scope: 'core', preset: 'full', answered, seed: run }).items) answered[x.id] = { date: run };
   }
-  const theory = QUESTIONS.filter(q => TOPIC_MAP[q.topic].core && !questionType(q.id) && !LIGHT_TOPICS.includes(q.topic));
+  const theory = QUESTIONS.filter(q => !q.extra && TOPIC_MAP[q.topic].core && !questionType(q.id) && !LIGHT_TOPICS.includes(q.topic));
   assert.deepEqual(theory.filter(q => !answered[q.id]).map(q => q.id), []);
 });
 
