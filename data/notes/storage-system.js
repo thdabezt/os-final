@@ -11,7 +11,7 @@ export default [
       bi('**Thứ tự ánh xạ**: hết các sector của một track, sang track khác trong cùng cylinder, rồi mới sang cylinder kế tiếp, **từ ngoài vào trong**. Không phải từ trong ra, từ giữa ra hay ngẫu nhiên.', '**Mapping order**: all sectors of a track, then the other tracks of the same cylinder, then the next cylinder, **from the outermost to the innermost**. Not from the inside out, from the middle, or at random.'),
       bi('Lý do đi hết cylinder rồi mới sang cylinder khác: đọc các khối liên tiếp thì đầu đọc ít phải di chuyển nhất.', 'Why a cylinder is finished before moving on: reading consecutive blocks then needs the least head movement.'),
     ],
-    covers: ['st-x9'],
+    covers: ['st-x9', 'unv-41', 'unv-42', 'unv-44'],
   },
   {
     title: bi('Thời gian truy cập đĩa', 'Disk access time'),
@@ -31,7 +31,7 @@ export default [
       bi('**Băng thông đĩa (disk bandwidth)** = tổng số byte đã truyền chia cho tổng thời gian từ **yêu cầu đầu tiên** đến khi **hoàn thành lần truyền cuối cùng**.', '**Disk bandwidth** = total number of bytes transferred divided by the total time from the **first request** to the **completion of the last transfer**.'),
       bi('Băng thông không tính theo số cylinder đã đi, dung lượng đĩa hay số yêu cầu: tử số luôn là số byte. Seek ngắn hơn thì tổng thời gian ngắn hơn, nên băng thông tăng.', 'Bandwidth is not based on cylinders travelled, disk capacity or the number of requests: the numerator is always bytes. Shorter seeks mean less total time, so bandwidth rises.'),
     ],
-    covers: ['st-x2', 'st-04', 'st-x1'],
+    covers: ['st-x2', 'st-04', 'st-x1', 'unv-43'],
   },
   {
     title: bi('FCFS và SSTF', 'FCFS and SSTF'),
@@ -98,7 +98,7 @@ export default [
       bi('**Bước 3: logical formatting (định dạng logic)** là **tạo hệ thống tệp** trên phân vùng: ghi các cấu trúc dữ liệu ban đầu của hệ thống tệp lên đĩa.', '**Step 3: logical formatting** means **making a file system** on the partition: the initial file system data structures are written to the disk.'),
       bi('**Dễ nhầm**: chia sector là low-level format, nhóm cylinder là partition, tạo hệ thống tệp là logical formatting. Hệ điều hành phải ghi cấu trúc dữ liệu của mình lên đĩa (bước 2 và 3) thì mới lưu được tệp.', '**Easily confused**: making sectors is low-level formatting, grouping cylinders is partitioning, making a file system is logical formatting. The operating system must record its own data structures on the disk (steps 2 and 3) before it can store files.'),
     ],
-    covers: ['st-x6', 'st-04'],
+    covers: ['st-x6', 'st-04', 'unv-80', 'unv-82'],
   },
   {
     title: bi('Khối khởi động (boot block)', 'Boot block'),
@@ -109,7 +109,7 @@ export default [
       bi('Chia làm hai phần vì ROM khó sửa đổi: phần trong ROM giữ thật nhỏ và cố định, còn phần trên đĩa thay đổi được dễ dàng.', 'It is split in two because ROM is hard to change: the ROM part stays tiny and fixed, while the part on disk is easy to change.'),
       bi('**Ví dụ bootstrap loader**: GRUB và LILO của Linux, NTLDR của Windows.', '**Examples of bootstrap loaders**: GRUB and LILO for Linux, NTLDR for Windows.'),
     ],
-    covers: ['st-04'],
+    covers: ['st-04', 'unv-81'],
   },
   {
     title: bi('Sector hỏng và sector sparing', 'Bad sectors and sector sparing'),
@@ -119,6 +119,25 @@ export default [
       bi('Sector sparing **không phải** ghi cùng dữ liệu lên hai nơi (đó là mirroring), không phải chừa chỗ cho tệp lớn thêm, và không phải giữ sector đầu cho việc khởi động (đó là boot block).', 'Sector sparing is **not** writing the same data in two places (that is mirroring), not leaving room for files to grow, and not reserving the first sector for booting (that is the boot block).'),
     ],
     covers: ['st-x7'],
+  },
+  {
+    title: bi('RAID', 'RAID'),
+    points: [
+      bi('**RAID (Redundant Array of Independent Disks)**: ghép nhiều đĩa thành một hệ lưu trữ để tăng **độ tin cậy** và **tốc độ**.', '**RAID (Redundant Array of Independent Disks)**: several disks work as one storage system for better **reliability** and **speed**.'),
+      bi('**Mirroring (sao gương)**: ghi cùng một dữ liệu lên hai đĩa. Mục tiêu quan trọng nhất là **phục hồi được dữ liệu khi một đĩa hỏng**; đổi lại tốn gấp đôi dung lượng.', '**Mirroring**: the same data is written to two disks. The most important goal is to **recover the data when a disk fails**; the price is double the space.'),
+      bi('**Striping (chia dải)**: chia dữ liệu ra nhiều đĩa để đọc ghi song song. Mục tiêu là **tăng tốc độ vào/ra**; một mình nó không bảo vệ được dữ liệu.', '**Striping**: data is split over several disks and read or written in parallel. The goal is **faster I/O**; on its own it does not protect data.'),
+    ],
+    table: {
+      headers: [bi('Mức', 'Level'), bi('Cách làm', 'Method'), bi('Khi hỏng 1 đĩa', 'When 1 disk fails')],
+      rows: [
+        ['RAID 0', bi('Striping theo khối, không dư thừa', 'Block striping, no redundancy'), bi('Mất dữ liệu', 'Data is lost')],
+        ['RAID 1', 'Mirroring', bi('Đọc từ bản sao', 'Read from the copy')],
+        ['RAID 4', bi('Striping theo khối, chẵn lẻ (parity) trên một đĩa riêng', 'Block striping, parity on one separate disk'), bi('Tính lại từ parity', 'Rebuilt from parity')],
+        ['RAID 5', bi('Striping theo khối, parity rải trên mọi đĩa', 'Block striping, parity spread over all disks'), bi('Tính lại từ parity', 'Rebuilt from parity')],
+        ['RAID 0+1', bi('Striping rồi mirroring: vừa nhanh vừa tin cậy', 'Striping, then mirroring: both fast and reliable'), bi('Đọc từ bản sao', 'Read from the copy')],
+      ],
+    },
+    covers: ['unv-46'],
   },
   {
     title: bi('Tổ chức đĩa của MS-DOS', 'MS-DOS disk layout'),

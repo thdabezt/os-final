@@ -30,6 +30,7 @@ import {
   shuffled,
   worthScheduling,
 } from './exercises.js';
+import { UNVERIFIED_TYPES, UNVERIFIED_VARIANTS } from './unverified-calc.js';
 
 const choices = (right, wrong) => ({ options: [right, ...[...new Set(wrong)].filter(w => w !== right).slice(0, 3)], answer: 0 });
 const enough = q => q.options.length === 4;
@@ -407,14 +408,17 @@ const VARIANTS = {
   'fs-paper-calc': chmodCode,
   'st-paper-calc': scanOrder,
   'sync-q11-1': lostUpdate,
+  ...UNVERIFIED_VARIANTS,
 };
 
+const SAME_TYPE = { 'dl-q12-2': 'dl-q12-1', ...UNVERIFIED_TYPES };
+
 export function questionType(id) {
-  return VARIANTS[id] && (id === 'dl-q12-2' ? 'dl-q12-1' : id);
+  return VARIANTS[id] && (SAME_TYPE[id] ?? id);
 }
 
-export function newQuestion({ id, topic, kind, fixedOrder }, seed) {
+export function newQuestion({ id, topic, kind, fixedOrder, unverified }, seed) {
   const make = () => VARIANTS[id](rand);
   const rand = seededRng(`${id}:${seed}`);
-  return { id, topic, kind, fixedOrder, ...retry(make, q => q.options.length >= 3 && (kind === 'multi' || q.options === VERDICTS || enough(q))), origin: 'generated' };
+  return { id, topic, kind, fixedOrder, unverified, ...retry(make, q => q.options.length >= 3 && (kind === 'multi' || q.options === VERDICTS || enough(q))), origin: 'generated' };
 }

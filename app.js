@@ -82,6 +82,7 @@ function freshState() {
     mock: null,
     topicTests: {},
     useExtra: false,
+    useUnverified: false,
     instant: false,
   };
 }
@@ -265,6 +266,7 @@ function renderOriginTag(origin) {
 }
 
 function renderExtraTag(q) {
+  if (q.unverified) return `<span class="tag tag-multi">${L('Chưa kiểm chứng', 'Unverified')}</span>`;
   return q.extra ? `<span class="tag">${L('Câu bổ sung', 'Extra question')}</span>` : '';
 }
 
@@ -275,8 +277,11 @@ function renderOption(key, text) {
   </label>`;
 }
 
-function renderExtraOption(count) {
-  return renderOption('useExtra', L(`Thêm ${count} câu lý thuyết bổ sung`, `Add ${count} extra theory questions`));
+function renderPoolOptions(topicIds, part) {
+  const count = flag => QUESTIONS.filter(q => q[flag] && topicIds.includes(q.topic) && (!part || (part === 'calc') === Boolean(questionType(q.id)))).length;
+  const [extra, unverified] = [count('extra'), count('unverified')];
+  return `${extra ? renderOption('useExtra', L(`Thêm ${extra} câu lý thuyết bổ sung`, `Add ${extra} extra theory questions`)) : ''}
+    ${unverified ? renderOption('useUnverified', L(`Thêm ${unverified} câu chưa kiểm chứng: chép lại từ đề cũ, đáp án không chính thức`, `Add ${unverified} unverified questions: copied from past papers, answers not official`)) : ''}`;
 }
 
 function renderInstantOption() {
@@ -912,7 +917,7 @@ function renderTopic() {
           <div class="q-meta">
             <span class="mono" style="font-size:12px;color:var(--muted)">${L('Câu', 'Question')} ${idx + 1} / ${qs.length}</span>
             ${renderTagScope(topic)}
-            ${q.kind === 'multi' ? `<span class="tag tag-multi">${L('Nhiều đáp án đúng', 'Several right answers')}</span>` : `<span class="tag">${L('1 đáp án đúng', '1 right answer')}</span>`}
+            ${q.kind === 'multi' ? `<span class="tag tag-multi">${L('Chọn mọi đáp án đúng', 'Choose all that apply')}</span>` : `<span class="tag">${L('1 đáp án đúng', '1 right answer')}</span>`}
             ${renderExtraTag(q)}
             ${renderOriginTag(q.origin)}
             <button type="button" class="bookmark-btn ${isSaved ? 'saved' : ''}" data-action="toggle-bookmark" data-qid="${q.id}">
@@ -1076,7 +1081,7 @@ function renderTopic() {
 }
 
 function renderTestSetup(topic) {
-  const { types, theory, usual, most } = topicPool([topic.id], { extra: state.useExtra });
+  const { types, theory, usual, most } = topicPool([topic.id], { extra: state.useExtra, unverified: state.useUnverified });
   const count = ui.testCount[topic.id] ?? usual;
   return `<section class="card card-lg" style="max-width:720px">
     <h2 style="font-size:18px;font-weight:600;margin-bottom:8px">${L('Kiểm tra cả bài', 'Whole-topic test')}</h2>
@@ -1090,7 +1095,7 @@ function renderTestSetup(topic) {
       <li>${L('Nộp bài xong, câu nào cũng có lời giải.', 'After you submit, every question shows its solution.')}</li>
     </ul>
     <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
-      ${renderExtraOption(QUESTIONS.filter(q => q.extra && q.topic === topic.id).length)}
+      ${renderPoolOptions([topic.id])}
       ${renderInstantOption()}
     </div>
     <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
@@ -1153,13 +1158,14 @@ const PRACTICE_PARTS = { 'practice-theory': 'theory', 'practice-calc': 'calc' };
 const PRACTICE_LIMITS = { theory: 50, calc: 30 };
 
 function mockScopeLabel() {
+  if (ui.mockPreset === 'unverified') return bi('8 bài theo đề cũ', '8 topics, as in past papers');
   return ui.mockScope === 'core' || ['calc-only', 'practice-calc'].includes(ui.mockPreset) ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)');
 }
 
 function practicePool() {
   const part = PRACTICE_PARTS[ui.mockPreset];
   const topicIds = TOPICS.filter(t => ui.mockScope === 'all' || t.core).map(t => t.id);
-  const pool = topicPool(topicIds, { extra: state.useExtra, part });
+  const pool = topicPool(topicIds, { extra: state.useExtra, unverified: state.useUnverified, part });
   const most = Math.min(PRACTICE_LIMITS[part], pool.usual);
   return { ...pool, part, topicIds, most, count: ui.practiceCount ?? most };
 }
@@ -1228,6 +1234,10 @@ function renderMock() {
               <strong>${L('Đề đầy đủ · 60 câu · 75 phút', 'Full exam · 60 questions · 75 minutes')}</strong>
               <span>${L('42 câu bài tập + 18 câu lý thuyết. Mọi dạng bài có ít nhất 1 câu, riêng Lập lịch CPU chọn ngẫu nhiên', '42 calculation + 18 theory questions. Every problem type at least once, except CPU Scheduling, which is random')}</span>
             </button>
+            <button type="button" class="radio-card ${ui.mockPreset === 'unverified' ? 'active' : ''}" data-action="mock-preset" data-val="unverified">
+              <strong>${L('Đề chưa kiểm chứng · 55 câu · 75 phút', 'Unverified exam · 55 questions · 75 minutes')}</strong>
+              <span>${L('Theo khuôn đề cũ: 15 câu tính nhanh + 40 câu lý thuyết, toàn trắc nghiệm. Câu hỏi chép lại từ đề cũ, đáp án không chính thức', 'Follows past papers: 15 quick calculation + 40 theory questions, all multiple choice. Questions copied from past papers, answers not official')}</span>
+            </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'medium' ? 'active' : ''}" data-action="mock-preset" data-val="medium">
               <strong>${L('Đề vừa · 30 câu · 45 phút', 'Medium · 30 questions · 45 minutes')}</strong>
               <span>${L('21 câu bài tập + 9 câu lý thuyết. Đủ các bài, mỗi bài chọn ngẫu nhiên vài dạng', '21 calculation + 9 theory questions. Every topic, with a random few of its problem types')}</span>
@@ -1254,15 +1264,18 @@ function renderMock() {
         <aside class="card card-lg" style="display:flex;flex-direction:column;gap:16px">
           ${practice ? renderPracticeSetup() : `<h2 style="font-size:17px;font-weight:600">${L('Cách ra đề và chấm', 'How the exam is made and marked')}</h2>
           <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)">
-            <li>${L('Mỗi lần bắt đầu là một đề mới: bài tập đổi số, đáp án trắc nghiệm đảo thứ tự.', 'Every start gives a new exam: problems get new numbers and options are reordered.')}</li>
+            ${ui.mockPreset === 'unverified' ? `<li>${L('Số câu mỗi bài và thứ tự bài giữ đúng như đề cũ. Phạm vi cố định: 7 bài trọng tâm trừ Multi-Threading, thêm Đồng bộ hóa và Hệ I/O.', 'The number of questions per topic and the topic order match past papers. The scope is fixed: the 7 core topics without Multi-Threading, plus Synchronization and I/O Systems.')}</li>
+            <li>${L('Câu tính toán đổi số mỗi lần, đáp án do trang này tự tính. Câu lý thuyết lấy từ 67 câu chép lại, câu chưa làm ra trước.', 'Calculation questions get new numbers each time and this site works out the answers. Theory comes from 67 copied questions, ones you have not done first.')}</li>
+            <li>${L('Đáp án gốc do người chép đánh dấu, không phải bản chính thức. Có thể sai.', 'The original answers were marked by whoever copied them, not taken from an official key. They may be wrong.')}</li>
+            <li>${L('Câu "Chọn các phát biểu..." có thể có 1 hoặc nhiều đáp án, phải chọn đủ mới được điểm.', 'Questions that say "Choose the statements..." can have 1 or more right answers; you need all of them for the mark.')}</li>` : `<li>${L('Mỗi lần bắt đầu là một đề mới: bài tập đổi số, đáp án trắc nghiệm đảo thứ tự.', 'Every start gives a new exam: problems get new numbers and options are reordered.')}</li>
             <li>${L('70% bài tập, 30% lý thuyết.', '70% calculation, 30% theory.')}</li>
             <li>${L('Lập lịch CPU ra ít hơn: 7 câu trong đề đầy đủ. Ngẫu nhiên hoặc toàn câu ngắn, hoặc có 1 bài dài (bảng 7–8 tiến trình) với thuật toán bất kỳ.', 'CPU Scheduling gets fewer questions: 7 in the full exam. At random, either all are short, or 1 is a long problem (a table of 7–8 processes) with any algorithm.')}</li>
-            <li>${L('Câu lý thuyết chưa làm hoặc làm lâu nhất rồi được ra trước.', 'Theory questions you have not answered, or answered longest ago, come first.')}</li>
+            <li>${L('Câu lý thuyết chưa làm hoặc làm lâu nhất rồi được ra trước.', 'Theory questions you have not answered, or answered longest ago, come first.')}</li>`}
           </ul>
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
             ${L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật có thể khác.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. The real number of questions may differ.')}
           </div>`}
-          ${practice === 'calc' || ui.mockPreset === 'calc-only' ? '' : renderExtraOption(QUESTIONS.filter(q => q.extra && (ui.mockScope === 'all' || TOPIC_MAP[q.topic].core)).length)}
+          ${['calc-only', 'unverified'].includes(ui.mockPreset) ? '' : renderPoolOptions(TOPICS.filter(t => ui.mockScope === 'all' || t.core).map(t => t.id), practice ?? 'theory')}
           ${renderInstantOption()}
           <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">${practice ? L('Bắt đầu ôn tập', 'Start the review') : L('Bắt đầu làm đề thi thử', 'Start the mock exam')}</button>
         </aside>
@@ -1409,7 +1422,7 @@ function renderExam(m) {
           <span class="tag">${esc(topic.name)}</span>
           ${item.type === 'exercise'
             ? `<span class="tag tag-core">${L('Điền đáp án', 'Fill in')}</span>`
-            : item.data.kind === 'multi' ? `<span class="tag tag-multi">${L('Nhiều đáp án', 'Several answers')}</span>` : questionType(item.id) ? `<span class="tag tag-core">${L('Trắc nghiệm tính nhanh', 'Quick calculation')}</span>` : `<span class="tag">${L('1 đáp án', '1 answer')}</span>`}
+            : item.data.kind === 'multi' ? `<span class="tag tag-multi">${L('Chọn mọi đáp án đúng', 'Choose all that apply')}</span>` : questionType(item.id) ? `<span class="tag tag-core">${L('Trắc nghiệm tính nhanh', 'Quick calculation')}</span>` : `<span class="tag">${L('1 đáp án', '1 answer')}</span>`}
           ${renderExtraTag(item.data)}
           ${!m.finished ? `<button type="button" class="bookmark-btn ${item.flagged ? 'saved' : ''}" data-action="mock-flag">${item.flagged ? L('Đã gắn cờ', 'Flagged') : L('Xem lại sau', 'Review later')}</button>` : ''}
         </div>
@@ -1809,7 +1822,7 @@ document.addEventListener('click', e => {
     const { part, topicIds, most, count } = practicePool();
     const wanted = Math.round(Number(document.querySelector('#practice-count').value)) || count;
     ui.practiceCount = Math.min(most, Math.max(1, wanted));
-    const items = buildTopicTest(topicIds, ui.practiceCount, { extra: state.useExtra, part, answered: { ...state.qAnswers, ...state.exDone } });
+    const items = buildTopicTest(topicIds, ui.practiceCount, { extra: state.useExtra, unverified: state.useUnverified, part, answered: { ...state.qAnswers, ...state.exDone } });
     state.mock = {
       scopeLabel: mockScopeLabel(),
       presetLabel: part === 'theory' ? bi(`Chỉ lý thuyết, ${items.length} câu`, `Theory only, ${items.length} questions`) : bi(`Chỉ bài tập, ${items.length} câu`, `Problems only, ${items.length} questions`),
@@ -1820,9 +1833,9 @@ document.addEventListener('click', e => {
     save();
     render();
   } else if (action === 'start-mock') {
-    const { items, minutes } = buildMock({ scope: ui.mockScope, preset: ui.mockPreset, answered: state.qAnswers, extra: state.useExtra });
+    const { items, minutes } = buildMock({ scope: ui.mockScope, preset: ui.mockPreset, answered: state.qAnswers, extra: state.useExtra, unverified: state.useUnverified });
     const startedAt = Date.now();
-    const presetLabels = { full: bi('Đề đầy đủ 60 câu', 'Full exam, 60 questions'), medium: bi('Đề vừa 30 câu', 'Medium, 30 questions'), quick: bi('Đề nhanh 20 câu', 'Quick, 20 questions'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems') };
+    const presetLabels = { full: bi('Đề đầy đủ 60 câu', 'Full exam, 60 questions'), medium: bi('Đề vừa 30 câu', 'Medium, 30 questions'), quick: bi('Đề nhanh 20 câu', 'Quick, 20 questions'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems'), unverified: bi('Đề chưa kiểm chứng 55 câu', 'Unverified exam, 55 questions') };
     state.mock = {
       scopeLabel: mockScopeLabel(),
       presetLabel: presetLabels[ui.mockPreset],
@@ -1964,7 +1977,7 @@ document.addEventListener('change', e => {
   if (ganttTime) e.target.value = e.target.defaultValue;
   if (!option) return;
   state[option] = e.target.checked;
-  if (option === 'useExtra') Object.assign(ui, { testCount: {}, practiceCount: null });
+  if (option !== 'instant') Object.assign(ui, { testCount: {}, practiceCount: null });
   save();
   render();
 });

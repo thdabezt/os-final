@@ -10,7 +10,7 @@ export default [
       bi('Bộ nhớ ảo cũng giúp **tạo tiến trình hiệu quả hơn**, nhờ copy-on-write và tệp ánh xạ bộ nhớ.', 'Virtual memory also makes **process creation more efficient**, through copy-on-write and memory-mapped files.'),
       bi('Có hai cách cài đặt: **phân trang theo yêu cầu (demand paging)** và **phân đoạn theo yêu cầu (demand segmentation)**.', 'It can be implemented in two ways: **demand paging** and **demand segmentation**.'),
     ],
-    covers: ['vm-x12'],
+    covers: ['vm-x12', 'unv-52'],
   },
   {
     title: bi('Phân trang theo yêu cầu (Demand paging)', 'Demand paging'),
@@ -67,7 +67,7 @@ export default [
       bi('Ban đầu tệp được đọc bằng demand paging: mỗi lần nạp một phần có cỡ bằng một trang. Các thao tác sau đó là truy cập bộ nhớ thông thường, đơn giản hơn gọi `read()` và `write()`.', 'The file is first read by demand paging: one page-sized part at a time. Later operations are ordinary memory accesses, simpler than calling `read()` and `write()`.'),
       bi('Nhiều tiến trình có thể **ánh xạ chung một tệp**, nhờ đó dùng chung các trang trong bộ nhớ.', 'Several processes can **map the same file**, and so share its pages in memory.'),
     ],
-    covers: ['vm-03', 'vm-x3'],
+    covers: ['vm-03', 'vm-x3', 'unv-51'],
   },
   {
     title: bi('Thay thế trang và modify bit', 'Page replacement and the modify bit'),
@@ -80,7 +80,7 @@ export default [
       bi('Lợi ích của modify bit là **giảm vào/ra**. Nó khác bit valid–invalid (trang có trong bộ nhớ không) và khác bit bảo vệ (được đọc, ghi, thực thi không).', 'The benefit of the modify bit is **less I/O**. It differs from the valid–invalid bit (is the page in memory) and from the protection bits (may it be read, written, executed).'),
       bi('Thay thế trang là yếu tố xóa đi khác biệt giữa bộ nhớ ảo và bộ nhớ thật: nhờ nó, tiến trình lớn hơn bộ nhớ trong vẫn chạy được.', 'Page replacement removes the difference between virtual and real memory: thanks to it a process larger than main memory can run.'),
     ],
-    covers: ['vm-01', 'vm-06'],
+    covers: ['vm-01', 'vm-06', 'unv-53', 'unv-54', 'unv-86'],
   },
   {
     title: bi('Đánh giá thuật toán thay trang; FIFO và nghịch lý Belady', 'Evaluating replacement algorithms; FIFO and the Belady anomaly'),
@@ -100,7 +100,7 @@ export default [
       bi('Optimal cho **ít page fault nhất** trong mọi thuật toán.', 'Optimal gives the **fewest page faults** of all algorithms.'),
       bi('Khó dùng trong thực tế vì phải **biết trước các tham chiếu trong tương lai**. Vì vậy nó chủ yếu làm mốc để so sánh các thuật toán khác.', 'It is hard to use in practice because it must **know future references in advance**. So it mainly serves as a yardstick for other algorithms.'),
     ],
-    covers: ['vm-x4', 'vm-08'],
+    covers: ['vm-x4', 'vm-08', 'unv-87'],
   },
   {
     title: bi('LRU và hai cách cài đặt', 'LRU and its two implementations'),
@@ -178,7 +178,7 @@ export default [
         [bi('Nhược điểm', 'Drawback'), bi('Tỷ lệ page fault của tiến trình bị tiến trình khác ảnh hưởng', 'The page-fault rate of a process depends on other processes'), bi('Không tận dụng được frame ít dùng của tiến trình khác', 'Cannot use rarely used frames of other processes')],
       ],
     },
-    covers: ['vm-07'],
+    covers: ['vm-07', 'unv-55'],
   },
   {
     title: bi('Thrashing: định nghĩa, nguyên nhân, cách hạn chế', 'Thrashing: definition, cause, remedies'),
@@ -190,7 +190,7 @@ export default [
       bi('**Thay thế cục bộ hoặc thay thế theo ưu tiên** chỉ hạn chế được thrashing (cục bộ: không lấy frame của tiến trình khác; theo ưu tiên: chỉ lấy của tiến trình ưu tiên thấp hơn), chưa giải quyết tốt, vì tiến trình thiếu frame vẫn thrashing.', '**Local or priority replacement** only limits thrashing (local: no frames are taken from other processes; priority: only from lower-priority ones); it does not solve it well, because a process short of frames still thrashes.'),
       bi('**Cách xử lý đúng**: cấp đủ frame cho vùng cục bộ của mỗi tiến trình (mô hình working-set) và **tạm dừng một số tiến trình** khi không đủ. Nạp thêm tiến trình thì càng nặng; đổi sang FIFO không giúp được gì.', '**Right remedy**: give each process enough frames for its locality (working-set model) and **suspend some processes** when there are not enough. Loading more processes makes it worse; switching to FIFO does not help.'),
     ],
-    covers: ['vm-05', 'vm-x10'],
+    covers: ['vm-05', 'vm-x10', 'unv-89'],
   },
   {
     title: bi('Tính cục bộ và mô hình working-set', 'Locality and the working-set model'),

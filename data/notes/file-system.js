@@ -10,7 +10,7 @@ export default [
       bi('**Thuộc tính tệp**: Name (tên, dạng người đọc được), Type (kiểu, cần cho chương trình và hệ điều hành), Location (vị trí trên thiết bị), Size (cỡ hiện tại), Protection (quyền truy cập), Time, date và user ID (thời gian và người dùng).', '**File attributes**: Name (human-readable), Type (needed by programs and the operating system), Location (position on the device), Size (current size), Protection (access rights), Time, date and user ID.'),
       bi('Thuộc tính của tệp được lưu trong **cấu trúc thư mục** trên đĩa, không nằm trong nội dung của tệp.', 'File attributes are kept in the **directory structure** on disk, not inside the content of the file.'),
     ],
-    covers: [],
+    covers: ['unv-74'],
   },
   {
     title: bi('Kiểu tệp và phần mở rộng', 'File types and extensions'),
@@ -32,7 +32,7 @@ export default [
         ['Multimedia', 'mpeg, mov, rm', bi('Âm thanh, hình ảnh ở dạng nhị phân', 'Audio or video in binary form')],
       ],
     },
-    covers: [],
+    covers: ['unv-28'],
   },
   {
     title: bi('Các thao tác trên tệp', 'File operations'),
@@ -48,11 +48,11 @@ export default [
         ['Seek', bi('Định vị lại con trỏ tệp', 'Reposition the file pointer')],
         ['Delete', bi('Xóa tệp', 'Delete the file')],
         ['Truncate', bi('Xóa dữ liệu hiện có, giữ lại tệp', 'Erase the current data, keep the file')],
-        ['Open(Fi)', bi('Tìm mục của Fi trong thư mục và đưa nội dung mục đó vào bộ nhớ', 'Find the entry of Fi in the directory and bring that entry into memory')],
+        ['Open(Fi)', bi('Tìm Fi trong thư mục và đưa nội dung của Fi vào bộ nhớ (chính xác là nội dung mục thư mục của Fi)', 'Find Fi in the directory and bring the content of Fi into memory (strictly, its directory entry)')],
         ['Close(Fi)', bi('Đưa nội dung của Fi trong bộ nhớ ra đĩa', 'Move the content of Fi from memory to disk')],
       ],
     },
-    covers: ['fs-x1'],
+    covers: ['fs-x1', 'unv-29'],
   },
   {
     title: bi('Bảng mở tệp và khóa tệp', 'Open-file table and file locking'),
@@ -66,7 +66,7 @@ export default [
       bi('**Khóa bắt buộc (Mandatory lock)** có tính toàn cục: **hệ điều hành cưỡng chế**, tiến trình khác không vào được dù có kiểm tra khóa hay không.', '**Mandatory lock** is global: **the operating system enforces it**, and other processes are kept out whether or not they check the lock.'),
       bi('**Khóa hợp tác (Advisory lock)**: các **tiến trình tự kiểm tra và tuân theo**. Tiến trình không kiểm tra khóa vẫn truy cập được tệp.', '**Advisory lock** is cooperative: **processes check and obey it themselves**. A process that does not check the lock can still access the file.'),
     ],
-    covers: ['fs-03', 'fs-x2', 'fs-04'],
+    covers: ['fs-03', 'fs-x2', 'fs-04', 'unv-27', 'unv-30', 'unv-32'],
   },
   {
     title: bi('Các phương pháp truy cập', 'Access methods'),
@@ -83,7 +83,7 @@ export default [
         [bi('Trực tiếp', 'Direct'), 'read n, write n, position to n, read next, write next, rewrite n'],
       ],
     },
-    covers: ['fs-x3'],
+    covers: ['fs-x3', 'unv-72'],
   },
   {
     title: bi('Thư mục: nội dung, thao tác, mục tiêu tổ chức', 'Directories: content, operations, design goals'),
@@ -128,7 +128,7 @@ export default [
         [bi('Đồ thị tổng quát', 'General graph'), bi('Được', 'Yes'), bi('Được', 'Yes'), bi('Được', 'Yes'), bi('Có thể có', 'Possible')],
       ],
     },
-    covers: ['fs-x5', 'fs-x6', 'fs-08'],
+    covers: ['fs-x5', 'fs-x6', 'fs-08', 'unv-73'],
   },
   {
     title: bi('Kết nối (mount) hệ thống tệp', 'Mounting a file system'),
@@ -172,7 +172,7 @@ export default [
       bi('Unix/Linux dùng **3 quyền** read, write, execute cho **3 lớp người dùng** theo thứ tự: owner (chủ tệp), group (nhóm), public (mọi người còn lại).', 'Unix/Linux uses **3 rights**, read, write and execute, for **3 classes of user** in this order: owner, group, public (everyone else).'),
       bi('Mỗi lớp là một nhóm 3 bit RWX, viết gọn thành một chữ số: **r = 4, w = 2, x = 1**. Vì vậy 7 là đủ ba quyền, 6 là đọc và ghi, 1 là chỉ thực thi.', 'Each class is a group of 3 bits RWX, written as one digit: **r = 4, w = 2, x = 1**. So 7 means all three rights, 6 means read and write, 1 means execute only.'),
     ],
-    covers: [],
+    covers: ['unv-31'],
   },
   {
     title: bi('Tổ chức phân tầng và khối điều khiển tệp (FCB)', 'Layered organization and the file control block (FCB)'),
@@ -190,7 +190,7 @@ export default [
         [bi('Điều khiển vào/ra (I/O control)', 'I/O control'), bi('Trình điều khiển thiết bị và xử lý ngắt', 'Device drivers and interrupt handlers')],
       ],
     },
-    covers: ['fs-x9'],
+    covers: ['fs-x9', 'unv-24', 'unv-66', 'unv-70'],
   },
   {
     title: bi('Cấu trúc trong bộ nhớ khi mở, đọc tệp; hệ thống tệp ảo VFS', 'In-memory structures for open and read; the virtual file system VFS'),
@@ -201,7 +201,7 @@ export default [
       bi('VFS cho phép **cùng một bộ hàm hệ thống (API) dùng cho nhiều loại hệ thống tệp**, kể cả hệ thống tệp trên đĩa và hệ thống tệp từ xa qua mạng. API làm việc với giao diện VFS, không làm việc với một hệ thống tệp cụ thể.', 'VFS lets **the same set of system calls (API) work with many types of file system**, both on local disks and remote over the network. The API talks to the VFS interface, not to a particular file system.'),
       bi('Chữ "ảo" ở đây chỉ là lớp trung gian: VFS không thay đĩa bằng RAM, không mã hóa tệp và không gộp các phân vùng.', 'The word "virtual" only means an intermediate layer: VFS does not replace the disk with RAM, encrypt files or merge partitions.'),
     ],
-    covers: ['fs-07'],
+    covers: ['fs-07', 'unv-22', 'unv-25'],
   },
   {
     title: bi('Cài đặt thư mục: danh sách tuyến tính và bảng băm', 'Implementing directories: linear list and hash table'),
@@ -216,7 +216,7 @@ export default [
         [bi('Bảng băm', 'Hash table'), bi('Tìm tệp nhanh', 'Fast search'), bi('Có đụng độ; bảng có cỡ cố định', 'Collisions; fixed table size')],
       ],
     },
-    covers: ['fs-x10'],
+    covers: ['fs-x10', 'unv-26', 'unv-71'],
   },
   {
     title: bi('Cấp phát liên tục và extent', 'Contiguous allocation and extents'),
@@ -228,7 +228,7 @@ export default [
       bi('**Extent** là một dãy khối đĩa **liên tục** được cấp cho tệp. Mỗi tệp có thể có **nhiều extent**, nên tệp lớn thêm được mà không cần một dãy liền duy nhất.', 'An **extent** is a **contiguous** run of disk blocks given to a file. A file can have **several extents**, so it can grow without needing one single run.'),
       bi('Hệ thống tệp dựa trên extent là cấp phát liên tục có sửa đổi. Ví dụ **Veritas**: hệ thống tệp thương mại đầu tiên có nhật ký (journaling, ghi thay đổi vào nhật ký để khôi phục sau sự cố), dùng trên HP-UX với tên JFS.', 'Extent-based file systems use a modified form of contiguous allocation. Example **Veritas**: the first commercial file system with journaling (changes are written to a log so that they can be recovered after a crash), used on HP-UX under the name JFS.'),
     ],
-    covers: ['fs-05', 'fs-x13'],
+    covers: ['fs-05', 'fs-x13', 'unv-67', 'unv-69'],
   },
   {
     title: bi('Cấp phát liên kết và bảng FAT', 'Linked allocation and the FAT'),
@@ -240,7 +240,7 @@ export default [
       bi('**Cách lần theo FAT**: mục thư mục cho khối đầu tiên; phần tử FAT của một khối cho biết khối kế tiếp; khối cuối có dấu kết thúc tệp (end-of-file).', '**Following the FAT**: the directory entry gives the first block; the FAT entry of a block gives the next block; the last block is marked end-of-file.'),
       bi('FAT giúp truy cập ngẫu nhiên **nhanh hơn** cấp phát liên kết thuần túy, vì bảng FAT giữ được trong RAM (cache), không phải đọc từng khối dữ liệu để lấy con trỏ.', 'FAT makes random access **faster** than pure linked allocation, because the table can be cached in RAM and data blocks need not be read just to get pointers.'),
     ],
-    covers: ['fs-x11', 'fs-06'],
+    covers: ['fs-x11', 'fs-06', 'unv-21', 'unv-45'],
   },
   {
     title: bi('Cấp phát chỉ số và sơ đồ kết hợp của UNIX', 'Indexed allocation and the UNIX combined scheme'),
@@ -253,7 +253,7 @@ export default [
       bi('**Sơ đồ kết hợp của UNIX (Combined scheme)**: inode chứa quyền (mode), chủ sở hữu, các mốc thời gian, cỡ, biến đếm và các con trỏ khối.', '**UNIX combined scheme**: the inode holds the mode (rights), the owners, the timestamps, the size, a count and the block pointers.'),
       bi('**Con trỏ trực tiếp (direct)** trỏ thẳng tới khối dữ liệu; **gián tiếp đơn, đôi, ba (single, double, triple indirect)** đi qua một, hai, ba cấp khối chỉ số. Nhờ đó tệp nhỏ truy cập nhanh mà tệp rất lớn vẫn lưu được.', '**Direct** pointers point straight to data blocks; **single, double and triple indirect** pointers go through one, two or three levels of index blocks. Small files are thus fast to access while very large files are still possible.'),
     ],
-    covers: ['fs-x12', 'fs-06', 'fs-x11'],
+    covers: ['fs-x12', 'fs-06', 'fs-x11', 'unv-23', 'unv-68'],
   },
   {
     title: bi('So sánh các phương pháp cấp phát khối đĩa', 'Comparing the disk block allocation methods'),

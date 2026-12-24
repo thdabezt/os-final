@@ -10,7 +10,7 @@ export default [
       bi('**Hậu quả**: counter đang là 5, một lần tăng và một lần giảm phải cho 5. Nếu cả hai cùng nạp giá trị 5 trước khi bên nào ghi lại, kết quả là 4 hoặc 6 tùy bên nào ghi sau; một cập nhật bị mất.', '**Consequence**: counter is 5, and one increment plus one decrement should give 5. If both load the value 5 before either stores its result, the outcome is 4 or 6 depending on who stores last; one update is lost.'),
       bi('Lỗi tương tranh khó phát hiện vì chỉ xuất hiện với một số thứ tự xen kẽ; nếu hai bên tình cờ chạy lần lượt thì kết quả vẫn đúng.', 'Race errors are hard to find because they show up only for some interleavings; if the two sides happen to run one after the other, the result is correct.'),
     ],
-    covers: ['sync-x1'],
+    covers: ['sync-x1', 'unv-49'],
   },
   {
     title: bi('Miền găng và cấu trúc của tiến trình', 'Critical section and process structure'),
@@ -27,7 +27,7 @@ export default [
         [bi('Phần còn lại (Remainder section)', 'Remainder section'), bi('Mã không đụng tới dữ liệu chung', 'Code that does not touch the shared data')],
       ],
     },
-    covers: ['sync-q11-2'],
+    covers: ['sync-q11-2', 'unv-50'],
   },
   {
     title: bi('Ba điều kiện của lời giải miền găng', 'Three requirements for a critical-section solution'),
@@ -38,7 +38,7 @@ export default [
       bi('**Dễ nhầm**: chờ có giới hạn không đòi hỏi được cấp CPU ngay, không đòi hỏi vào theo thứ tự ID, và không phải là việc cấm hai tiến trình cùng vào (đó là loại trừ lẫn nhau).', '**Easily confused**: bounded waiting does not require getting the CPU at once, does not require entering in ID order, and is not the ban on two processes being inside together (that is mutual exclusion).'),
       bi('**Tiến triển khác chờ có giới hạn**: tiến triển nói rằng khi trống thì phải có **ai đó** vào được; chờ có giới hạn nói rằng **từng** tiến trình đang chờ rồi sẽ tới lượt.', '**Progress versus bounded waiting**: progress says that when it is empty **someone** must be able to enter; bounded waiting says that **each** waiting process eventually gets its turn.'),
     ],
-    covers: ['sync-q11-2', 'sync-q10-1'],
+    covers: ['sync-q11-2', 'sync-q10-1', 'unv-84', 'unv-85'],
   },
   {
     title: bi('Giải pháp chỉ dùng biến turn (luân phiên chặt)', 'Using only the turn variable (strict alternation)'),
@@ -103,7 +103,7 @@ export default [
       bi('**Nếu synch khởi tạo 1** thì P2 qua `wait` được ngay và O2 có thể chạy trước O1. Nếu đảo vai (P1 gọi `wait`, P2 gọi `signal`) thì O1 lại phải chờ O2.', '**If synch started at 1**, P2 would pass `wait` immediately and O2 could run before O1. If the roles were swapped (P1 calls `wait`, P2 calls `signal`), O1 would have to wait for O2.'),
       bi('**Quy tắc nhớ**: khởi tạo 1 để loại trừ lẫn nhau, 0 để chờ một sự kiện, n để đếm n tài nguyên giống nhau. Bên phải đi sau gọi `wait`, bên đi trước gọi `signal`.', '**Rule of thumb**: start at 1 for mutual exclusion, at 0 to wait for an event, at n to count n identical resources. The side that must come later calls `wait`, the side that comes first calls `signal`.'),
     ],
-    covers: ['sync-x4'],
+    covers: ['sync-x4', 'unv-48'],
   },
   {
     title: bi('Chờ bận và semaphore có hàng đợi', 'Busy waiting and semaphores with a queue'),
@@ -132,7 +132,7 @@ export default [
       bi('**Semaphore đếm (Counting semaphore)**: nhận giá trị nguyên bất kỳ, dùng để quản lý tài nguyên có nhiều thể hiện; khởi tạo bằng số thể hiện, `wait` để lấy một thể hiện và `signal` để trả lại.', '**Counting semaphore**: takes any integer value and manages a resource with several instances; it starts at the number of instances, `wait` takes one and `signal` gives it back.'),
       bi('Tính nguyên tố của `wait` và `signal` cần cho **cả hai** loại; nó không phải là thứ làm cho semaphore chỉ có giá trị 0 hoặc 1.', 'Atomic `wait` and `signal` are needed for **both** kinds; atomicity is not what limits a semaphore to 0 or 1.'),
     ],
-    covers: ['sync-x1'],
+    covers: ['sync-x1', 'unv-19'],
   },
   {
     title: bi('Bài toán vùng đệm có giới hạn (bounded buffer)', 'Bounded-buffer problem'),
@@ -241,7 +241,7 @@ export default [
         [bi('Nơi dùng', 'Where used'), bi('Bất kỳ đâu', 'Anywhere'), bi('Chỉ trong monitor', 'Only inside a monitor')],
       ],
     },
-    covers: ['sync-08'],
+    covers: ['sync-08', 'unv-83'],
   },
   {
     title: bi('Triết gia ăn tối bằng monitor', 'Dining philosophers with a monitor'),
@@ -263,7 +263,7 @@ export default [
         ['`putdown(i)`: `test((i+4)%5); test((i+1)%5);`', bi('Xem hai người bên cạnh giờ ăn được chưa để đánh thức', 'Checks whether each neighbour can now eat and wakes them')],
       ],
     },
-    covers: ['sync-07', 'sync-08'],
+    covers: ['sync-07', 'sync-08', 'unv-47'],
   },
   {
     title: bi('Các cơ chế bậc cao khác', 'Other high-level mechanisms'),

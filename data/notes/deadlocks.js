@@ -27,7 +27,7 @@ export default [
         [bi('C4: Chờ vòng (Circular wait)', 'C4: Circular wait'), bi('P0 chờ tài nguyên của P1, P1 chờ của P2, ..., Pn chờ của P0', 'P0 waits for a resource of P1, P1 for one of P2, ..., Pn for one of P0')],
       ],
     },
-    covers: ['dl-05'],
+    covers: ['dl-05', 'unv-18'],
   },
   {
     title: bi('Đồ thị cấp phát tài nguyên (RAG)', 'Resource allocation graph (RAG)'),
@@ -63,7 +63,7 @@ export default [
         [bi('Có chu trình, có loại tài nguyên nhiều thể hiện', 'Cycle, some resource type has several instances'), bi('Có thể bế tắc (cần nhưng không đủ)', 'Possible deadlock (necessary but not sufficient)')],
       ],
     },
-    covers: ['dl-x6', 'dl-x12'],
+    covers: ['dl-x6', 'dl-x12', 'unv-63'],
   },
   {
     title: bi('Các phương pháp xử lý bế tắc', 'Methods for handling deadlocks'),
@@ -115,7 +115,7 @@ export default [
       bi('**Ưu điểm của ngăn chặn nói chung**: chắc chắn không có bế tắc vì một điều kiện cần luôn bị phá.', '**Advantage of prevention in general**: deadlock is ruled out for certain, because one necessary condition is always broken.'),
       bi('**Nhược điểm của ngăn chặn nói chung**: giảm khả năng tận dụng tài nguyên, giảm thông lượng của hệ thống và không mềm dẻo.', '**Disadvantages of prevention in general**: lower resource utilization, lower system throughput, and little flexibility.'),
     ],
-    covers: ['dl-07', 'dl-x3'],
+    covers: ['dl-07', 'dl-x3', 'unv-20'],
   },
   {
     title: bi('Tránh bế tắc: ý tưởng', 'Deadlock avoidance: the idea'),
@@ -174,7 +174,7 @@ export default [
         ['`Finish[i]`', 'n', bi('Pi đã được xem là chạy xong hay chưa', 'Whether Pi is considered finished')],
       ],
     },
-    covers: ['dl-x8'],
+    covers: ['dl-x8', 'unv-62', 'unv-64'],
   },
   {
     title: bi('Banker: thuật toán kiểm tra an toàn', 'Banker: the safety algorithm'),
@@ -193,7 +193,7 @@ export default [
         ['4', bi('Mọi `Finish[i] == true` thì an toàn, ngược lại không an toàn', 'If all `Finish[i] == true` the state is safe, otherwise unsafe'), bi('Kết luận', 'Conclusion')],
       ],
     },
-    covers: ['dl-08'],
+    covers: ['dl-08', 'unv-16'],
   },
   {
     title: bi('Banker: thuật toán yêu cầu tài nguyên', 'Banker: the resource-request algorithm'),
@@ -210,7 +210,7 @@ export default [
         ['3', bi('Cấp thử: Available giảm, Allocation[i] tăng, Need[i] giảm đúng bằng Request[i]; rồi chạy kiểm tra an toàn', 'Trial: Available decreases, Allocation[i] increases, Need[i] decreases by Request[i]; then run the safety algorithm'), bi('Không an toàn: Pi chờ, khôi phục trạng thái cũ. An toàn: cấp thật', 'Unsafe: Pi waits and the old state is restored. Safe: really granted')],
       ],
     },
-    covers: ['dl-x9'],
+    covers: ['dl-x9', 'unv-65'],
   },
   {
     title: bi('Phát hiện bế tắc: đồ thị chờ (1 thể hiện)', 'Detection: wait-for graph (1 instance)'),
@@ -256,6 +256,6 @@ export default [
       bi('**Thu hồi tài nguyên** phải giải quyết ba vấn đề: (1) chọn nạn nhân, tức lấy tài nguyên nào của tiến trình nào; (2) khôi phục trạng thái (rollback) để tiến trình bị lấy quay về một trạng thái an toàn rồi chạy lại từ đó; (3) tránh đói tài nguyên.', '**Resource preemption** must settle three issues: (1) selecting a victim, meaning which resource of which process to take; (2) rollback, so that the process that lost a resource returns to a safe state and restarts from there; (3) avoiding starvation.'),
       bi('**Đói tài nguyên (Starvation)** ở đây là một tiến trình luôn bị chọn làm nạn nhân nên không bao giờ xong. Cách tránh: tính cả số lần đã bị thu hồi vào chi phí khi chọn. Khác với bế tắc, các tiến trình khác vẫn chạy bình thường.', '**Starvation** here means one process is always picked as the victim and never finishes. To avoid it, include the number of past rollbacks in the cost when choosing. Unlike deadlock, the other processes keep running normally.'),
     ],
-    covers: ['dl-x11'],
+    covers: ['dl-x11', 'unv-17'],
   },
 ];

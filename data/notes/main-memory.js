@@ -59,7 +59,7 @@ export default [
       bi('Ví dụ trình dịch hai lượt: bảng ký hiệu, các hàm dùng chung và bộ điều khiển overlay (overlay driver) luôn ở trong bộ nhớ; mã của lượt 1 và lượt 2 thay nhau nằm ở cùng một chỗ.', 'Example, a two-pass assembler: the symbol table, the common routines and the overlay driver always stay in memory; the code of pass 1 and pass 2 replace each other in the same place.'),
       bi('Overlays do **người lập trình tự cài đặt**, hệ điều hành không làm thay, và lập trình rất phức tạp. Bộ nhớ ảo giải quyết cùng vấn đề này một cách tự động.', 'Overlays are **implemented by the programmer**, not by the operating system, and are very complex to write. Virtual memory solves the same problem automatically.'),
     ],
-    covers: [],
+    covers: ['unv-39'],
   },
   {
     title: bi('Swapping', 'Swapping'),
@@ -82,7 +82,7 @@ export default [
       bi('**Cách kiểm tra**: so sánh địa chỉ logic với limit trước. Nếu địa chỉ logic < limit thì cộng relocation để ra địa chỉ vật lý; nếu không thì sinh trap báo lỗi địa chỉ.', '**How it is checked**: the logical address is compared with the limit first. If logical address < limit, relocation is added to give the physical address; otherwise a trap for an addressing error is raised.'),
       bi('Nhờ đó các tiến trình người dùng được bảo vệ khỏi nhau, và không tiến trình nào sửa được mã hay dữ liệu của hệ điều hành.', 'This protects user processes from each other and stops any of them from changing the code or data of the operating system.'),
     ],
-    covers: ['mem-q14-20'],
+    covers: ['mem-q14-20', 'unv-37'],
   },
   {
     title: bi('MFT và MVT: phân vùng cố định và phân vùng động', 'MFT and MVT: fixed and variable partitions'),
@@ -101,7 +101,7 @@ export default [
         [bi('Phân mảnh', 'Fragmentation'), bi('Phân mảnh trong', 'Internal'), bi('Phân mảnh ngoài', 'External')],
       ],
     },
-    covers: ['mem-x7'],
+    covers: ['mem-x7', 'unv-40'],
   },
   {
     title: bi('Chiến lược chọn vùng rỗi: First-fit, Best-fit, Worst-fit', 'Choosing a hole: First-fit, Best-fit, Worst-fit'),
@@ -129,7 +129,7 @@ export default [
       bi('Compaction **chỉ làm được khi định vị lại động (dynamic relocation)**, tức là địa chỉ được gắn lúc thực hiện, vì tiến trình bị dời đi khi đang chạy. Địa chỉ đã cố định từ lúc dịch hay lúc nạp thì không dời được.', 'Compaction is **possible only with dynamic relocation**, meaning addresses are bound at execution time, because processes are moved while they run. With addresses fixed at compile or load time they cannot be moved.'),
       bi('Tiện ích Defragmentation của Windows dùng cùng ý tưởng dồn khối, áp dụng cho các khối trên đĩa.', 'The Defragmentation tool of Windows uses the same idea of gathering blocks, applied to blocks on disk.'),
     ],
-    covers: ['mem-x6', 'mem-07'],
+    covers: ['mem-x6', 'mem-07', 'unv-78'],
   },
   {
     title: bi('Phân trang (Paging)', 'Paging'),
@@ -152,7 +152,7 @@ export default [
       bi('**Trang nhỏ hơn**: giảm phân mảnh trong, nhưng nhiều trang hơn nên bảng trang to hơn và hiệu năng giảm.', '**Smaller pages**: less internal fragmentation, but more pages, so a larger page table and lower performance.'),
       bi('**Trang lớn hơn**: bảng trang nhỏ hơn và hiệu năng tăng, nhưng tăng phân mảnh trong.', '**Larger pages**: a smaller page table and better performance, but more internal fragmentation.'),
     ],
-    covers: ['mem-07'],
+    covers: ['mem-07', 'unv-79'],
   },
   {
     title: bi('Cài đặt bảng trang, TLB và thời gian truy cập', 'Page table implementation, TLB and access time'),
@@ -164,7 +164,7 @@ export default [
       bi('**Hit ratio (α)** là tỷ lệ số hiệu trang được tìm thấy trong TLB.', '**Hit ratio (α)** is the fraction of page numbers found in the TLB.'),
       bi('**Thời gian truy cập hiệu quả (EAT)** là trung bình có trọng số của hai trường hợp: EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn, với n là thời gian truy cập bộ nhớ, ε là thời gian tìm trong TLB. α càng gần 1 thì EAT càng gần n + ε.', '**Effective access time (EAT)** is the weighted mean of the two cases: EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn, where n is the memory access time and ε the TLB lookup time. The closer α is to 1, the closer EAT is to n + ε.'),
     ],
-    covers: ['mem-q13-2', 'mem-x8'],
+    covers: ['mem-q13-2', 'mem-x8', 'unv-38'],
   },
   {
     title: bi('Bảo vệ và dùng chung trang', 'Protecting and sharing pages'),

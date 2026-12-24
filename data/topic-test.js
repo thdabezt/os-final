@@ -4,13 +4,13 @@ import { QUESTIONS } from './questions.js';
 import { newQuestion, questionType } from './question-variants.js';
 import { TOPIC_MAP } from './topics.js';
 
-export function topicPool(topicIds, { extra = false, part } = {}) {
+export function topicPool(topicIds, { extra = false, unverified = false, part } = {}) {
   const types = new Map();
   const add = (type, { id, topic }, make) => {
     const { ids = [], makers = [] } = types.get(type) ?? {};
     types.set(type, { topic, ids: [...ids, id], makers: [...makers, make] });
   };
-  const questions = QUESTIONS.filter(q => topicIds.includes(q.topic) && (extra || !q.extra));
+  const questions = QUESTIONS.filter(q => topicIds.includes(q.topic) && (extra || !q.extra) && (unverified || !q.unverified));
   if (part !== 'theory') {
     for (const q of questions) if (questionType(q.id) && TOPIC_MAP[q.topic].core) add(questionType(q.id), q, seed => shuffleOptions(newQuestion(q, seed)));
     for (const e of EXERCISES) if (topicIds.includes(e.topic)) add(e.type, e, seed => newNumbers(e.id, seed));
@@ -24,8 +24,8 @@ function takeTurns(list) {
   return list.map(x => ({ ...x, turn: seen[x.topic] = (seen[x.topic] ?? 0) + 1 })).sort((a, b) => a.turn - b.turn);
 }
 
-export function buildTopicTest(topicIds, count, { seed = Date.now(), extra, part, answered = {} } = {}) {
-  const { types, theory, usual } = topicPool(topicIds, { extra, part });
+export function buildTopicTest(topicIds, count, { seed = Date.now(), extra, unverified, part, answered = {} } = {}) {
+  const { types, theory, usual } = topicPool(topicIds, { extra, unverified, part });
   const oldestFirst = (list, ids) => {
     const last = x => Math.max(...ids(x).map(id => answered[id]?.date ?? 0));
     return shuffle(list).sort((a, b) => last(a) - last(b));

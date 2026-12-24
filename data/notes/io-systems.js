@@ -10,7 +10,7 @@ export default [
       bi('**Cấu trúc bus của PC**: bus PCI nối CPU, cache và bộ nhớ (qua bridge/memory controller) với các thiết bị nhanh như bộ điều khiển đồ họa, đĩa IDE, SCSI. Thiết bị chậm như bàn phím, cổng nối tiếp, cổng song song nằm trên bus mở rộng (expansion bus). Các đĩa SCSI nối vào bus SCSI riêng.', '**Bus structure of a PC**: the PCI bus connects the CPU, cache and memory (through the bridge/memory controller) to fast devices such as the graphics, IDE disk and SCSI controllers. Slow devices such as the keyboard, serial port and parallel port sit on the expansion bus. SCSI disks are attached to their own SCSI bus.'),
       bi('**Thanh ghi của controller** thường gồm: trạng thái (status), điều khiển (control), dữ liệu vào (data-in) và dữ liệu ra (data-out).', '**Controller registers** are usually: status, control, data-in and data-out.'),
     ],
-    covers: ['io-x5'],
+    covers: ['io-x5', 'unv-77'],
   },
   {
     title: bi('Hai cách CPU truy cập thiết bị', 'Two ways the CPU accesses a device'),
@@ -79,7 +79,7 @@ export default [
         ['6', bi('C = 0: DMA ngắt CPU để báo đã truyền xong', 'C = 0: DMA interrupts the CPU to signal completion')],
       ],
     },
-    covers: ['io-01'],
+    covers: ['io-01', 'unv-76'],
   },
   {
     title: bi('Giao diện vào/ra với ứng dụng và driver', 'Application I/O interface and drivers'),
@@ -109,7 +109,7 @@ export default [
         [bi('Chiều vào/ra', 'I/O direction'), bi('Chỉ đọc / chỉ ghi / đọc và ghi', 'Read only / write only / read-write'), bi('CD-ROM / bộ điều khiển đồ họa / đĩa', 'CD-ROM / graphics controller / disk')],
       ],
     },
-    covers: ['io-02'],
+    covers: ['io-02', 'unv-33'],
   },
   {
     title: bi('Thiết bị khối, ký tự và mạng', 'Block, character and network devices'),
@@ -129,7 +129,7 @@ export default [
         [bi('Ví dụ', 'Examples'), bi('Ổ đĩa cứng', 'Hard disk'), bi('Bàn phím, chuột, cổng COM', 'Keyboard, mouse, COM port')],
       ],
     },
-    covers: ['io-02'],
+    covers: ['io-02', 'unv-34'],
   },
   {
     title: bi('Đồng hồ và bộ định thời (clock, timer)', 'Clocks and timers'),
@@ -158,7 +158,7 @@ export default [
         ['Asynchronous', bi('Ngay, vào/ra chạy ngầm', 'At once, the I/O runs in the background'), bi('Hệ vào/ra gửi tín hiệu', 'The I/O system sends a signal')],
       ],
     },
-    covers: ['io-03', 'io-x3'],
+    covers: ['io-03', 'io-x3', 'unv-75'],
   },
   {
     title: bi('Dịch vụ của nhân: lập lịch và vùng đệm', 'Kernel services: scheduling and buffering'),
@@ -169,7 +169,7 @@ export default [
       bi('**Copy semantics**: dữ liệu được ghi ra là dữ liệu tại **thời điểm gọi hệ thống**, dù ứng dụng sửa vùng nhớ của nó ngay sau đó. Muốn vậy, nhân chép dữ liệu vào vùng đệm của nhân trước khi trả về.', '**Copy semantics**: the data written out is the data as of the **moment of the system call**, even if the application changes its memory right afterwards. To do this, the kernel copies the data into a kernel buffer before returning.'),
       bi('**Chênh lệch tốc độ rất lớn**: bàn phím và chuột chậm nhất, rồi modem, máy in laser, mạng ethernet, đĩa cứng, đến các bus hệ thống nhanh nhất, cách nhau nhiều bậc độ lớn. Vì vậy vùng đệm là cần thiết.', '**Speed differences are huge**: the keyboard and mouse are slowest, then modem, laser printer, ethernet and hard disk, up to the system buses, which are fastest, many orders of magnitude apart. That is why buffering is necessary.'),
     ],
-    covers: ['io-04'],
+    covers: ['io-04', 'unv-36'],
   },
   {
     title: bi('Buffering, caching, spooling và giữ chỗ thiết bị', 'Buffering, caching, spooling and device reservation'),
@@ -218,7 +218,7 @@ export default [
       bi('**Lợi ích**: có thể thêm hoặc bớt module mà không phải viết lại driver, và cùng một module dùng lại được cho nhiều thiết bị.', '**Benefit**: modules can be added or removed without rewriting the driver, and the same module can be reused for several devices.'),
       bi('STREAMS không phải là thuật toán lập lịch đĩa, cũng không phải bảng trang, và không phải kênh một chiều.', 'STREAMS is not a disk scheduling algorithm, not a page table, and not a one-way channel.'),
     ],
-    covers: ['io-05'],
+    covers: ['io-05', 'unv-35'],
   },
   {
     title: bi('Hiệu năng vào/ra', 'I/O performance'),

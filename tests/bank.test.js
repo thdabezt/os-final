@@ -8,7 +8,7 @@ import { QUESTIONS } from '../data/questions.js';
 import { EXERCISES, newNumbers } from '../data/exercises.js';
 import { newQuestion, questionType } from '../data/question-variants.js';
 import { buildTopicTest, topicPool } from '../data/topic-test.js';
-import { CONTENT, LIGHT_TOPICS, MOCK_PRESETS, SCHEDULING, buildMock, pickProblems } from '../data/mock.js';
+import { CONTENT, LIGHT_TOPICS, MOCK_PRESETS, SCHEDULING, UNVERIFIED_PAPER, buildMock, pickProblems } from '../data/mock.js';
 import { EN } from '../data/en.js';
 import { layoutGantt, numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
 
@@ -81,22 +81,23 @@ test('Question bank integrity (single and multi-select)', () => {
       assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length, `answer for ${q.id}`);
     } else {
       assert.equal(q.kind, 'multi');
-      assert.ok(Array.isArray(q.answer) && q.answer.length >= 2, `multi answer for ${q.id}`);
+      assert.ok(Array.isArray(q.answer) && q.answer.length >= (q.unverified ? 1 : 2), `multi answer for ${q.id}`);
       for (const idx of q.answer) assert.ok(idx >= 0 && idx < q.options.length, `multi idx ${q.id}`);
     }
-    assert.ok(q.explanation.length > 15, `explanation for ${q.id}`);
+    assert.ok((q.explanation.vi ?? q.explanation).length > 15, `explanation for ${q.id}`);
   }
   const multiCount = QUESTIONS.filter(q => q.kind === 'multi').length;
   assert.ok(multiCount >= 12, `expected multi-select questions, got ${multiCount}`);
 });
 
 test('Shuffled options keep the same right answers and spread them out', () => {
-  const rightTexts = q => [q.answer].flat().map(i => q.options[i]).sort();
+  const texts = list => list.map(o => o.vi ?? o).sort();
+  const rightTexts = q => texts([q.answer].flat().map(i => q.options[i]));
   const positions = new Set();
   for (const q of QUESTIONS) {
     for (let i = 0; i < 20; i++) {
       const s = shuffleOptions(q);
-      assert.deepEqual([...s.options].sort(), [...q.options].sort(), `options of ${q.id}`);
+      assert.deepEqual(texts(s.options), texts(q.options), `options of ${q.id}`);
       assert.deepEqual(rightTexts(s), rightTexts(q), `answers of ${q.id}`);
       if (q.fixedOrder || q.options.length === 2) assert.equal(s, q, `fixed order ${q.id}`);
       if (q.id === 'th-q6-1') positions.add(s.answer);
@@ -148,7 +149,7 @@ test('Scheduling table B: all 5 algorithms, RR graded requeue-first', () => {
 test('Every calculation question explains its steps, and the worked result is the marked answer', () => {
   const byId = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
   const calc = QUESTIONS.filter(q => questionType(q.id));
-  assert.equal(calc.length, 20);
+  assert.deepEqual([calc.filter(q => !q.unverified).length, calc.filter(q => q.unverified).length], [20, 21]);
   for (const q of [...calc, byId['mem-q13-2']]) assert.ok(q.steps?.length >= 2, `steps for ${q.id}`);
 
   const right = id => byId[id].options[byId[id].answer];
@@ -160,6 +161,14 @@ test('Every calculation question explains its steps, and the worked result is th
   assert.equal(`${data('fs-01').binary} (${data('fs-01').symbolic})`, right('fs-01'));
   assert.equal(`chmod ${data('fs-paper-calc').octal}`, right('fs-paper-calc'));
   assert.equal(data('st-paper-calc').order.join(' → '), right('st-paper-calc'));
+  const marked = {
+    'unv-1': '11', 'unv-2': '55', 'unv-3': '15', 'unv-4': '75', 'unv-56': 'P1, P1, P1, P2, P3, P2, P3',
+    'unv-5': [0], 'unv-6': [0, 3], 'unv-7': [1, 2], 'unv-57': [0, 1, 3], 'unv-58': [1, 3],
+    'unv-8': 'Page number = 2, offset = 0', 'unv-11': 'Page number = 0, offset = 1023', 'unv-60': 'Page number = 4, offset = 3',
+    'unv-9': [1, 3], 'unv-10': '400 ms', 'unv-12': 'int (32 bit)', 'unv-61': '16 MB', 'unv-59': [2, 3],
+    'unv-13': '65, 67, 98, 122, 124, 183, 14, 37', 'unv-14': '9', 'unv-15': '1, 2, 3, 4, 5, 4',
+  };
+  for (const [id, answer] of Object.entries(marked)) assert.deepEqual(Array.isArray(answer) ? byId[id].answer : right(id), answer, id);
 });
 
 test('New numbers keep the problem type: same id, same fields, valid answers, different numbers', () => {
@@ -284,7 +293,7 @@ test('Review sets: only theory or only problems, spread over the chosen topics',
 test('Mock exam: 70% calculation, every topic and problem type, new numbers each time', () => {
   const core = TOPICS.filter(t => t.core).map(t => t.id);
   const sources = [...Object.values(CONTENT).flat(2), ...SCHEDULING.flatMap(a => [...a.short, ...a.long])].map(s => s.split(':')[0]);
-  const calcIds = [...EXERCISES, ...QUESTIONS.filter(q => questionType(q.id))].filter(x => core.includes(x.topic)).map(x => x.id);
+  const calcIds = [...EXERCISES, ...QUESTIONS.filter(q => questionType(q.id) && !q.unverified)].filter(x => core.includes(x.topic)).map(x => x.id);
   assert.deepEqual([...new Set(sources)].sort(), calcIds.sort());
   const isLong = x => x.topic === 'scheduling' && Boolean(x.table);
   assert.deepEqual(EXERCISES.filter(isLong).map(e => e.id).sort(), SCHEDULING.flatMap(a => a.long).sort());
@@ -344,14 +353,36 @@ test('Mock exam: theory questions answered longest ago come first', () => {
   for (let run = 1; run <= 6; run++) {
     for (const x of buildMock({ scope: 'core', preset: 'full', answered, seed: run }).items) answered[x.id] = { date: run };
   }
-  const theory = QUESTIONS.filter(q => !q.extra && TOPIC_MAP[q.topic].core && !questionType(q.id) && !LIGHT_TOPICS.includes(q.topic));
+  const theory = QUESTIONS.filter(q => !q.extra && !q.unverified && TOPIC_MAP[q.topic].core && !questionType(q.id) && !LIGHT_TOPICS.includes(q.topic));
   assert.deepEqual(theory.filter(q => !answered[q.id]).map(q => q.id), []);
+});
+
+test('Unverified questions: only in tests when asked for, and in their own mock', () => {
+  const all = QUESTIONS.filter(q => q.unverified);
+  assert.equal(all.length, 88);
+  const ids = TOPICS.map(t => t.id);
+  const pool = opts => topicPool(ids, opts);
+  assert.equal(pool({ unverified: true }).theory.length - pool({}).theory.length, 67);
+  assert.ok(pool({}).theory.every(q => !q.unverified) && pool({}).types.every(t => t.ids.every(id => !id.startsWith('unv-'))));
+  const seen = unverified => Array.from({ length: 10 }, () => buildMock({ scope: 'all', preset: 'full', unverified }).items).flat().some(q => q.unverified);
+  assert.deepEqual([seen(false), seen(true)], [false, true]);
+  const wanted = UNVERIFIED_PAPER.flatMap(({ topic, count }) => Array(count).fill(topic));
+  for (let run = 0; run < 20; run++) {
+    const { items, minutes } = buildMock({ preset: 'unverified', seed: run });
+    assert.equal(minutes, 75);
+    assert.deepEqual(items.map(q => q.topic), wanted);
+    assert.equal(new Set(items.map(q => q.id)).size, 55);
+    assert.ok(items.every(q => q.unverified && q.options));
+    assert.equal(items.filter(q => questionType(q.id)).length, 15);
+    assert.ok(items.filter(q => questionType(q.id)).every(q => q.origin === 'generated' && q.steps.length));
+  }
 });
 
 test('Option length does not give the answer away', () => {
   const originalWording = ['th-q6-2', 'st-q18-4', 'sync-q11-2', 'intro-q1-1'];
-  const english = QUESTIONS.map(q => ({ ...q, options: q.options.map(o => EN[o] ?? o) }));
-  for (const bank of [QUESTIONS, english]) {
+  const own = QUESTIONS.filter(q => !q.unverified);
+  const english = own.map(q => ({ ...q, options: q.options.map(o => EN[o] ?? o) }));
+  for (const bank of [own, english]) {
     const singles = bank.filter(q => q.kind === 'single' && q.options.length > 2);
     let longest = 0;
     for (const q of singles) {

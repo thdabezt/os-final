@@ -14,6 +14,7 @@ import {
   totalLine,
 } from '../solvers.js';
 import { EXTRA_QUESTIONS } from './extra-questions.js';
+import { UNVERIFIED_QUESTIONS } from './unverified-questions.js';
 
 const single = (id, topic, prompt, options, answer, explanation, extra = {}) => ({
   id, topic, kind: 'single', prompt, options, answer, explanation, ...extra,
@@ -759,4 +760,5 @@ export const QUESTIONS = [
     ], 0,
     'Shared Memory chỉ cần system call lúc tạo vùng chung, sau đó truy cập trực tiếp ở tốc độ RAM nên nhanh hơn, nhưng phải tự đồng bộ. Message Passing đơn giản cho dữ liệu nhỏ và hệ phân tán nhưng mỗi lần gửi/nhận đều tốn chi phí system call.'),
   ...EXTRA_QUESTIONS,
+  ...UNVERIFIED_QUESTIONS,
 ];
