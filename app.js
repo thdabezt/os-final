@@ -110,6 +110,7 @@ const ui = {
   mockPreset: 'full',
   reviewTab: 'wrong',
   testCount: {},
+  practiceCount: null,
 };
 
 let toastTimer;
@@ -947,7 +948,7 @@ function renderTopic() {
 }
 
 function renderTestSetup(topic) {
-  const { types, theory, usual, most } = topicPool(topic.id, state.useExtra);
+  const { types, theory, usual, most } = topicPool([topic.id], { extra: state.useExtra });
   const count = ui.testCount[topic.id] ?? usual;
   return `<section class="card card-lg" style="max-width:720px">
     <h2 style="font-size:18px;font-weight:600;margin-bottom:8px">${L('Kiểm tra cả bài', 'Whole-topic test')}</h2>
@@ -1020,9 +1021,40 @@ function workTime(seconds) {
   return L(`${mins} phút ${secs} giây`, `${mins} min ${secs} s`);
 }
 
+const PRACTICE_PARTS = { 'practice-theory': 'theory', 'practice-calc': 'calc' };
+
+function mockScopeLabel() {
+  return ui.mockScope === 'core' ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)');
+}
+
+function practicePool() {
+  const part = PRACTICE_PARTS[ui.mockPreset];
+  const topicIds = TOPICS.filter(t => ui.mockScope === 'all' || t.core).map(t => t.id);
+  const pool = topicPool(topicIds, { extra: state.useExtra, part });
+  const usual = part === 'theory' ? Math.min(50, pool.usual) : pool.usual;
+  return { ...pool, part, topicIds, count: ui.practiceCount ?? usual };
+}
+
+function renderPracticeSetup() {
+  const { part, types, theory, most, count } = practicePool();
+  return `<h2 style="font-size:17px;font-weight:600">${L('Cách ra đề ôn tập', 'How the review set is made')}</h2>
+    <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)">
+      <li>${L('Không tính giờ và không ghi vào lịch sử thi thử. Câu sai vẫn được lưu vào sổ tay.', 'No timer, and it is not added to the mock exam history. Wrong answers are still saved to your mistakes.')}</li>
+      ${part === 'theory'
+        ? `<li>${L(`Có ${theory.length} câu lý thuyết trong phạm vi đã chọn. Câu chưa làm hoặc làm lâu nhất rồi được ra trước, chia đều các bài.`, `There are ${theory.length} theory questions in this scope. Ones you have not answered, or answered longest ago, come first, spread evenly over the topics.`)}</li>`
+        : `<li>${L(`Có ${types.length} dạng bài trong phạm vi đã chọn, lần nào cũng đổi số mới. Từ ${types.length + 1} câu trở lên, một dạng có thể ra 2 lần với số khác.`, `There are ${types.length} problem types in this scope, always with new numbers. From ${types.length + 1} questions up, a type can appear twice with different numbers.`)}</li>
+           <li>${L('Mỗi bài tính là 1 câu; bài có nhiều ô thì chia đều điểm cho các ô.', 'Each problem counts as 1 question; its mark is shared equally by its boxes.')}</li>`}
+    </ul>
+    <div class="field-box" style="width:140px">
+      <label for="practice-count">${L(`Số câu (1–${most})`, `Questions (1–${most})`)}</label>
+      <input id="practice-count" class="field-input" type="number" inputmode="numeric" min="1" max="${most}" value="${Math.min(count, most)}">
+    </div>`;
+}
+
 function renderMock() {
   const m = state.mock;
   if (!m) {
+    const practice = PRACTICE_PARTS[ui.mockPreset];
     const historyHtml = state.examHistory.length ? `<section class="card" style="margin-top:20px">
       <div class="section-head"><h2>${L('Lịch sử thi thử', 'Mock exam history')}</h2></div>
       <div class="table-wrap" style="margin:0"><table>
@@ -1078,11 +1110,19 @@ function renderMock() {
               <strong>${L('Chuyên đề 7 bài tập tính toán · 45 phút', '7 calculation problems · 45 minutes')}</strong>
               <span>${L('7 bài tập điền đáp án — mỗi bài trọng tâm 1 dạng', '7 fill-in problems, one per core topic')}</span>
             </button>
+            <button type="button" class="radio-card ${ui.mockPreset === 'practice-theory' ? 'active' : ''}" data-action="mock-preset" data-val="practice-theory">
+              <strong>${L('Ôn tập chỉ lý thuyết · không tính giờ', 'Theory only review · no timer')}</strong>
+              <span>${L('Tự chọn số câu, thêm được câu bổ sung và 5 bài mở rộng', 'You choose how many; extra questions and the 5 extended topics can be added')}</span>
+            </button>
+            <button type="button" class="radio-card ${ui.mockPreset === 'practice-calc' ? 'active' : ''}" data-action="mock-preset" data-val="practice-calc">
+              <strong>${L('Ôn tập chỉ bài tập · không tính giờ', 'Problems only review · no timer')}</strong>
+              <span>${L('Tự chọn số câu, mọi dạng bài tính toán với số mới', 'You choose how many; every calculation type, with new numbers')}</span>
+            </button>
           </div>
         </section>
 
         <aside class="card card-lg" style="display:flex;flex-direction:column;gap:16px">
-          <h2 style="font-size:17px;font-weight:600">${L('Cách ra đề và chấm', 'How the exam is made and marked')}</h2>
+          ${practice ? renderPracticeSetup() : `<h2 style="font-size:17px;font-weight:600">${L('Cách ra đề và chấm', 'How the exam is made and marked')}</h2>
           <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)">
             <li>${L('Mỗi lần bắt đầu là một đề mới: bài tập đổi số, đáp án trắc nghiệm đảo thứ tự.', 'Every start gives a new exam: problems get new numbers and options are reordered.')}</li>
             <li>${L('70% bài tập, 30% lý thuyết.', '70% calculation, 30% theory.')}</li>
@@ -1091,10 +1131,10 @@ function renderMock() {
           </ul>
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
             ${L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật chưa công bố, 50 câu là ước lượng.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. Its number of questions has not been announced; 50 is an estimate.')}
-          </div>
-          ${renderExtraOption(QUESTIONS.filter(q => q.extra && (ui.mockScope === 'all' || TOPIC_MAP[q.topic].core)).length)}
+          </div>`}
+          ${practice === 'calc' || ui.mockPreset === 'calc-only' ? '' : renderExtraOption(QUESTIONS.filter(q => q.extra && (ui.mockScope === 'all' || TOPIC_MAP[q.topic].core)).length)}
           ${renderInstantOption()}
-          <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">${L('Bắt đầu làm đề thi thử', 'Start the mock exam')}</button>
+          <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">${practice ? L('Bắt đầu ôn tập', 'Start the review') : L('Bắt đầu làm đề thi thử', 'Start the mock exam')}</button>
         </aside>
       </div>
       ${historyHtml}
@@ -1129,20 +1169,20 @@ function renderExam(m) {
     }
     const breakdown = Object.entries(byTopic).map(([tid, v]) => {
       const t = TOPIC_MAP[tid];
-      return `<tr><td>${esc(t.name)}</td><td>${renderTagScope(t)}</td><td class="mono">${v.got} / ${v.total}</td></tr>`;
+      return `<tr><td>${esc(t.name)}</td><td>${renderTagScope(t)}</td><td class="mono">${formatNumber(v.got, 2)} / ${v.total}</td></tr>`;
     }).join('');
     summaryHtml = `<div class="score-summary">
       <div>
-        <div style="font-size:13px;color:var(--ink-2)">${timed ? `${L('Kết quả bài thi thử', 'Mock exam result')} · ${esc(m.scopeLabel)}` : L('Kết quả kiểm tra cả bài', 'Topic test result')}</div>
+        <div style="font-size:13px;color:var(--ink-2)">${m.presetLabel ? `${timed ? L('Kết quả bài thi thử', 'Mock exam result') : L('Kết quả ôn tập', 'Review result')} · ${esc(m.scopeLabel)}` : L('Kết quả kiểm tra cả bài', 'Topic test result')}</div>
         <div class="score-big">${score10} / 10</div>
         <div style="font-size:13px;color:var(--ink-2)">${L(`Đúng ${formatNumber(raw, 2)} / ${total} câu. Bấm từng số ở bảng điều hướng để xem lời giải chi tiết`, `${formatNumber(raw, 2)} / ${total} questions right. Press any number in the question map to see its solution`)}</div>
         ${m.seconds === undefined ? '' : `<div style="font-size:13px;color:var(--ink-2);margin-top:4px">${L('Thời gian làm bài', 'Time taken')}: <strong>${workTime(m.seconds)}</strong> / ${L(`${m.minutes} phút`, `${m.minutes} min`)}</div>`}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn btn-primary" data-action="end-mock">${timed ? L('Tạo đề thi thử mới', 'New mock exam') : L('Tạo bài kiểm tra mới', 'New test')}</button>
+        <button type="button" class="btn btn-primary" data-action="end-mock">${timed ? L('Tạo đề thi thử mới', 'New mock exam') : m.presetLabel ? L('Tạo đề ôn tập mới', 'New review set') : L('Tạo bài kiểm tra mới', 'New test')}</button>
       </div>
     </div>
-    ${timed ? `<div class="card" style="margin-bottom:20px">
+    ${m.presetLabel ? `<div class="card" style="margin-bottom:20px">
       <div class="section-head" style="margin-bottom:8px"><h2>${L('Thống kê theo từng chủ đề', 'Result by topic')}</h2></div>
       <div class="table-wrap" style="margin:0"><table>
         <thead><tr><th>${L('Chủ đề', 'Topic')}</th><th>${L('Nhãn', 'Type')}</th><th>${L('Điểm', 'Score')}</th></tr></thead>
@@ -1219,8 +1259,8 @@ function renderExam(m) {
   return `
     <div class="page-head" style="margin-bottom:16px">
       <div>
-        ${timed ? `<h1>${L('Đề thi thử', 'Mock exam')} · ${esc(m.presetLabel)}</h1>` : `<h2>${L(`Kiểm tra cả bài · ${total} câu`, `Whole-topic test · ${total} questions`)}</h2>`}
-        <p>${timed ? `${esc(m.scopeLabel)} · ` : ''}${L(`Đã trả lời ${answeredCount}/${total} câu`, `${answeredCount}/${total} answered`)}${checked.length ? L(` · Đúng ${formatNumber(mockSum(checked, mockItemScore), 2)}/${mockSum(checked, mockItemSize)} câu đã chấm`, ` · ${formatNumber(mockSum(checked, mockItemScore), 2)}/${mockSum(checked, mockItemSize)} right so far`) : ''}</p>
+        ${m.presetLabel ? `<h1>${timed ? L('Đề thi thử', 'Mock exam') : L('Ôn tập', 'Review')} · ${esc(m.presetLabel)}</h1>` : `<h2>${L(`Kiểm tra cả bài · ${total} câu`, `Whole-topic test · ${total} questions`)}</h2>`}
+        <p>${m.presetLabel ? `${esc(m.scopeLabel)} · ` : ''}${L(`Đã trả lời ${answeredCount}/${total} câu`, `${answeredCount}/${total} answered`)}${checked.length ? L(` · Đúng ${formatNumber(mockSum(checked, mockItemScore), 2)}/${mockSum(checked, mockItemSize)} câu đã chấm`, ` · ${formatNumber(mockSum(checked, mockItemScore), 2)}/${mockSum(checked, mockItemSize)} right so far`) : ''}</p>
       </div>
       <div class="head-actions">
         ${timed && !m.finished ? `<span class="timer-pill ${remainingSec < 300 ? 'urgent' : ''}" id="mock-timer">${mm}:${ss}</span>` : ''}
@@ -1369,7 +1409,7 @@ function submitExam(m) {
 
 function syncMockTimer() {
   clearInterval(mockTimerInterval);
-  if (state.mock && !state.mock.finished) {
+  if (state.mock?.expiresAt && !state.mock.finished) {
     mockTimerInterval = setInterval(() => {
       if (!state.mock || state.mock.finished) {
         clearInterval(mockTimerInterval);
@@ -1519,16 +1559,32 @@ document.addEventListener('click', e => {
     showToast(L('Đã đổi số mới cho dạng này', 'New numbers for this problem type'));
   } else if (action === 'mock-scope') {
     ui.mockScope = btn.dataset.val;
+    ui.practiceCount = null;
     render();
   } else if (action === 'mock-preset') {
     ui.mockPreset = btn.dataset.val;
+    ui.practiceCount = null;
+    render();
+  } else if (action === 'start-mock' && PRACTICE_PARTS[ui.mockPreset]) {
+    const { part, topicIds, most, count } = practicePool();
+    const wanted = Math.round(Number(document.querySelector('#practice-count').value)) || count;
+    ui.practiceCount = Math.min(most, Math.max(1, wanted));
+    const items = buildTopicTest(topicIds, ui.practiceCount, { extra: state.useExtra, part, answered: state.qAnswers });
+    state.mock = {
+      scopeLabel: mockScopeLabel(),
+      presetLabel: part === 'theory' ? bi(`Chỉ lý thuyết, ${items.length} câu`, `Theory only, ${items.length} questions`) : bi(`Chỉ bài tập, ${items.length} câu`, `Problems only, ${items.length} questions`),
+      items: items.map(data => examItem(data, { size: 1 })),
+      index: 0,
+      finished: false,
+    };
+    save();
     render();
   } else if (action === 'start-mock') {
     const { items, minutes } = buildMock({ scope: ui.mockScope, preset: ui.mockPreset, answered: state.qAnswers, extra: state.useExtra });
     const startedAt = Date.now();
     const presetLabels = { full: bi('Đề đầy đủ 50 câu', 'Full exam, 50 questions'), medium: bi('Đề vừa 30 câu', 'Medium, 30 questions'), quick: bi('Đề nhanh 20 câu', 'Quick, 20 questions'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems') };
     state.mock = {
-      scopeLabel: ui.mockScope === 'core' ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)'),
+      scopeLabel: mockScopeLabel(),
       presetLabel: presetLabels[ui.mockPreset],
       items: items.map(data => examItem(data)),
       index: 0,
@@ -1589,11 +1645,11 @@ document.addEventListener('click', e => {
     render();
   } else if (action === 'start-test') {
     const tid = btn.dataset.topic;
-    const { usual, most } = topicPool(tid, state.useExtra);
+    const { usual, most } = topicPool([tid], { extra: state.useExtra });
     const wanted = Math.round(Number(document.querySelector('#test-count').value)) || usual;
     const count = Math.min(most, Math.max(1, wanted));
     ui.testCount[tid] = count;
-    state.topicTests[tid] = { items: buildTopicTest(tid, count, Date.now(), state.useExtra).map(data => examItem(data, { size: 1 })), index: 0, finished: false };
+    state.topicTests[tid] = { items: buildTopicTest([tid], count, { extra: state.useExtra }).map(data => examItem(data, { size: 1 })), index: 0, finished: false };
     save();
     render();
   } else if (action === 'review-tab') {
@@ -1654,7 +1710,7 @@ document.addEventListener('change', e => {
   const { option } = e.target.dataset;
   if (!option) return;
   state[option] = e.target.checked;
-  if (option === 'useExtra') ui.testCount = {};
+  if (option === 'useExtra') Object.assign(ui, { testCount: {}, practiceCount: null });
   save();
   render();
 });

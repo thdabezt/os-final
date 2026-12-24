@@ -181,13 +181,13 @@ test('New calculation questions have distinct options and one clear answer', () 
 
 test('Whole-topic test: every type once by default, twice at most, theory never repeats', () => {
   for (const [t, extra] of TOPICS.flatMap(topic => [[topic, false], [topic, true]])) {
-    const { types, theory, usual, most } = topicPool(t.id, extra);
+    const { types, theory, usual, most } = topicPool([t.id], { extra });
     assert.equal(theory.some(q => q.extra), extra, t.id);
     assert.equal(usual, types.length + theory.length);
     const typeOf = item => (item.options ? questionType(item.id) : item.type);
     for (const count of [1, Math.ceil(usual / 2), usual, usual + 1, most]) {
       if (count > most) continue;
-      const items = buildTopicTest(t.id, count, 7, extra);
+      const items = buildTopicTest([t.id], count, { seed: 7, extra });
       assert.equal(items.length, count, `${t.id} ${count}`);
       const theoryIds = items.filter(x => !typeOf(x)).map(x => x.id);
       assert.equal(new Set(theoryIds).size, theoryIds.length, `${t.id}: theory repeats`);
@@ -202,6 +202,38 @@ test('Whole-topic test: every type once by default, twice at most, theory never 
       assert.equal(new Set(texts).size, texts.length, `${t.id}: same problem twice`);
     }
   }
+});
+
+test('Review sets: only theory or only problems, spread over the chosen topics', () => {
+  const answered = Object.fromEntries(QUESTIONS.filter(q => q.id.startsWith('dl-')).map(q => [q.id, { date: 1 }]));
+  for (const all of [false, true]) {
+    const topicIds = TOPICS.filter(t => all || t.core).map(t => t.id);
+    for (const extra of [false, true]) {
+      const theory = topicPool(topicIds, { extra, part: 'theory' });
+      const calc = topicPool(topicIds, { extra, part: 'calc' });
+      const both = topicPool(topicIds, { extra });
+      assert.equal(theory.types.length + calc.theory.length, 0);
+      assert.deepEqual([theory.usual, calc.usual], [both.theory.length, both.types.length]);
+      for (const count of [topicIds.length, 50, theory.most]) {
+        const items = buildTopicTest(topicIds, count, { part: 'theory', extra, answered });
+        assert.equal(items.length, count);
+        assert.equal(new Set(items.map(x => x.id)).size, count, 'theory repeats');
+        assert.ok(items.every(x => x.options && !questionType(x.id) && (extra || !x.extra)));
+        assert.equal(new Set(items.map(x => x.topic)).size, topicIds.length);
+      }
+      for (const count of [7, calc.usual, calc.most]) {
+        const items = buildTopicTest(topicIds, count, { part: 'calc', extra });
+        assert.equal(items.length, count);
+        assert.ok(items.every(x => x.origin === 'generated' && x.steps.length));
+        const uses = {};
+        for (const x of items) uses[questionType(x.id) ?? x.type] = (uses[questionType(x.id) ?? x.type] ?? 0) + 1;
+        assert.ok(Object.values(uses).every(n => n <= (count > calc.usual ? 2 : 1)));
+        if (count >= calc.usual) assert.equal(Object.keys(uses).length, calc.types.length);
+      }
+    }
+  }
+  const fresh = buildTopicTest(['deadlocks'], 12, { part: 'theory', extra: true, answered: Object.fromEntries(Object.entries(answered).filter(([id]) => !id.includes('-x'))) });
+  assert.ok(fresh.every(x => x.extra), 'answered questions come last');
 });
 
 test('Mock exam: 70% calculation, every topic and problem type, new numbers each time', () => {
