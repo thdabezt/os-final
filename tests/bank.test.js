@@ -207,7 +207,9 @@ test('Mock exam: 70% calculation, every topic and problem type, new numbers each
   const core = TOPICS.filter(t => t.core).map(t => t.id);
   const sources = Object.values(CONTENT).flat(2).map(s => s.split(':')[0]);
   const calcIds = [...EXERCISES, ...QUESTIONS.filter(q => questionType(q.id))].filter(x => core.includes(x.topic)).map(x => x.id);
-  assert.deepEqual([...new Set(sources)].sort(), calcIds.sort());
+  const isLong = x => x.topic === 'scheduling' && Boolean(x.table);
+  const longOnes = EXERCISES.filter(isLong).map(e => e.id);
+  assert.deepEqual(calcIds.filter(id => !sources.includes(id) && !longOnes.includes(id)), []);
   assert.equal(Object.values(CONTENT).flat().length, MOCK_PRESETS.full.problems);
   const isCalc = x => x.fields || (core.includes(x.topic) && questionType(x.id));
   const size = x => x.fields?.length ?? 1;
@@ -224,6 +226,7 @@ test('Mock exam: 70% calculation, every topic and problem type, new numbers each
         const topics = new Set(items.map(x => x.topic));
         for (const t of TOPICS) assert.equal(topics.has(t.id), scope === 'all' || t.core, `${name}: ${t.id}`);
         assert.ok(items.filter(isCalc).every(x => x.origin === 'generated' && x.steps.length), `${name}: old numbers or no solution`);
+        assert.ok(items.filter(isLong).length <= 1, `${name}: more than one long scheduling problem`);
         if (preset !== 'full') continue;
         const asked = new Set(items.flatMap(x => [x.id, ...(x.fields ?? []).map(f => `${x.id}:${f.key}`)]));
         for (const [topic, groups] of Object.entries(CONTENT)) {

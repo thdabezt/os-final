@@ -5,7 +5,7 @@ import { newQuestion, questionType } from './question-variants.js';
 import { TOPICS } from './topics.js';
 
 export const MOCK_PRESETS = {
-  full: { calc: 35, theory: 15, problems: 29, minutes: 75 },
+  full: { calc: 35, theory: 15, problems: 31, minutes: 75 },
   medium: { calc: 21, theory: 9, problems: 15, minutes: 45 },
   quick: { calc: 14, theory: 6, problems: 10, minutes: 30 },
 };
@@ -14,10 +14,10 @@ export const LIGHT_TOPICS = ['scheduling', 'virtual-memory'];
 
 export const CONTENT = {
   scheduling: [
-    ['sched-paper-09', 'ex-sched-q8-fcfs', 'ex-sched-pdf-fcfs'],
-    ['sched-paper-11', 'sched-paper-13', 'ex-sched-q8-sjf', 'ex-sched-pdf-sjf', 'ex-sched-paper-single:tat4'],
-    ['sched-paper-15', 'ex-sched-q8-srtf', 'ex-sched-pdf-srtf', 'ex-sched-paper-srtf'],
-    ['sched-paper-18', 'ex-sched-q8-pri-p', 'ex-sched-q8-pri-np', 'ex-sched-pdf-pri-np', 'ex-sched-paper-prip', 'ex-sched-paper-single:totWt'],
+    ['sched-paper-09'],
+    ['sched-paper-11', 'sched-paper-13', 'ex-sched-paper-single:tat4'],
+    ['sched-paper-15'],
+    ['sched-paper-18', 'ex-sched-paper-single:totWt'],
     ['ex-sched-q8-rr', 'ex-sched-pdf-rr-q5', 'ex-sched-paper-rr'],
   ],
   threads: [
@@ -40,8 +40,10 @@ export const CONTENT = {
   ],
   'virtual-memory': [
     ['ex-vm-q1-2'],
-    ['vm-paper-calc', 'ex-vm-q3-4', 'ex-vm-q5'],
-    ['ex-vm-q6', 'ex-vm-q17-clock'],
+    ['vm-paper-calc', 'ex-vm-q3-4'],
+    ['ex-vm-q5'],
+    ['ex-vm-q6'],
+    ['ex-vm-q17-clock'],
     ['ex-vm-q7-8', 'ex-vm-q9-10'],
   ],
   'file-system': [
@@ -62,7 +64,7 @@ const isLight = topic => LIGHT_TOPICS.includes(topic);
 const byRank = list => shuffle(list).sort((a, b) => a.rank - b.rank);
 
 function pickProblems({ calc, problems }) {
-  const queue = byRank(Object.entries(CONTENT).flatMap(([topic, groups]) => shuffle(groups).map((group, i) => ({ topic, group, rank: isLight(topic) ? i * 2 : i }))));
+  const queue = byRank(Object.entries(CONTENT).flatMap(([topic, groups]) => shuffle(groups).map((group, i) => ({ topic, group, rank: topic === 'scheduling' ? i * 2 : i }))));
   const picked = new Map();
   let left = calc;
   const take = ({ topic, group }) => {
