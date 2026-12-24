@@ -184,6 +184,7 @@ test('Whole-topic test: every type once by default, twice at most, theory never 
     const { types, theory, usual, most } = topicPool([t.id], { extra });
     assert.equal(theory.some(q => q.extra), extra, t.id);
     assert.equal(usual, types.length + theory.length);
+    assert.equal(types.length > 0, t.core, `${t.id}: only core topics have problems`);
     const typeOf = item => (item.options ? questionType(item.id) : item.type);
     for (const count of [1, Math.ceil(usual / 2), usual, usual + 1, most]) {
       if (count > most) continue;
@@ -224,7 +225,7 @@ test('Review sets: only theory or only problems, spread over the chosen topics',
       for (const count of [7, calc.usual, calc.most]) {
         const items = buildTopicTest(topicIds, count, { part: 'calc', extra });
         assert.equal(items.length, count);
-        assert.ok(items.every(x => x.origin === 'generated' && x.steps.length));
+        assert.ok(items.every(x => x.origin === 'generated' && x.steps.length && TOPIC_MAP[x.topic].core));
         const uses = {};
         for (const x of items) uses[questionType(x.id) ?? x.type] = (uses[questionType(x.id) ?? x.type] ?? 0) + 1;
         assert.ok(Object.values(uses).every(n => n <= (count > calc.usual ? 2 : 1)));
@@ -258,7 +259,7 @@ test('Mock exam: 70% calculation, every topic and problem type, new numbers each
   const longSeen = new Set();
   const extraSeen = new Set();
   assert.equal(Object.values(CONTENT).flat().length, MOCK_PRESETS.full.problems);
-  const isCalc = x => x.fields || (core.includes(x.topic) && questionType(x.id));
+  const isCalc = x => x.fields || questionType(x.id);
   const size = x => x.fields?.length ?? 1;
   const count = list => list.reduce((n, x) => n + size(x), 0);
   for (const scope of ['core', 'all']) {
@@ -275,6 +276,7 @@ test('Mock exam: 70% calculation, every topic and problem type, new numbers each
         const topics = new Set(items.map(x => x.topic));
         for (const t of TOPICS) assert.equal(topics.has(t.id), scope === 'all' || t.core, `${name}: ${t.id}`);
         assert.ok(items.filter(isCalc).every(x => x.origin === 'generated' && x.steps.length), `${name}: old numbers or no solution`);
+        assert.ok(items.filter(isCalc).every(x => core.includes(x.topic)), `${name}: problem from an extended topic`);
         const long = items.filter(isLong);
         assert.ok(long.length <= 1, `${name}: more than one long scheduling problem`);
         longSeen.add(!long.length ? 'none' : long[0].id.includes('-rr') ? 'rr' : 'other');

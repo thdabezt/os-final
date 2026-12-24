@@ -2,7 +2,7 @@ import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS } from './data/topics.js';
 import { GUIDES } from './data/guides.js';
 import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
 import { EXERCISES, newNumbers } from './data/exercises.js';
-import { questionType } from './data/question-variants.js';
+import { newQuestion, questionType } from './data/question-variants.js';
 import { buildMock } from './data/mock.js';
 import { buildTopicTest, topicPool } from './data/topic-test.js';
 import { bi, solveRag, numericCorrect, textCorrect, formatNumber, shuffleOptions } from './solvers.js';
@@ -101,6 +101,7 @@ const ui = {
   qSelection: {},
   qChecked: {},
   qShowSteps: {},
+  qVariants: {},
   exIdByTopic: {},
   exVariants: {},
   exValues: {},
@@ -139,7 +140,7 @@ function visibleTopics() {
 }
 
 function topicQuestions(topicId) {
-  return QUESTIONS.filter(q => q.topic === topicId);
+  return QUESTIONS.filter(q => q.topic === topicId).map(q => ui.qVariants[q.id] ?? q);
 }
 
 function topicExercises(topicId) {
@@ -790,6 +791,7 @@ function renderTopic() {
             ${renderTagScope(topic)}
             ${q.kind === 'multi' ? `<span class="tag tag-multi">${L('Nhiều đáp án đúng', 'Several right answers')}</span>` : `<span class="tag">${L('1 đáp án đúng', '1 right answer')}</span>`}
             ${renderExtraTag(q)}
+            ${renderOriginTag(q.origin)}
             <button type="button" class="bookmark-btn ${isSaved ? 'saved' : ''}" data-action="toggle-bookmark" data-qid="${q.id}">
               ${isSaved ? L('Đã đánh dấu', 'Bookmarked') : L('Đánh dấu', 'Bookmark')}
             </button>
@@ -802,6 +804,7 @@ function renderTopic() {
               <button type="button" class="btn btn-secondary" data-action="jump-q" data-idx="${idx + 1}" ${idx === qs.length - 1 ? 'disabled' : ''}>${L('Câu sau', 'Next')}</button>
             </div>
             <div class="q-actions-right">
+              ${questionType(q.id) ? `<button type="button" class="btn btn-secondary" data-action="gen-q" data-qid="${q.id}">${L('Sinh câu mới cùng dạng', 'New question of this type')}</button>` : ''}
               ${q.steps && !checked ? `<button type="button" class="btn btn-secondary" data-action="toggle-q-steps" data-qid="${q.id}">
                 ${showSteps ? L('Ẩn lời giải chi tiết', 'Hide the solution') : L('Xem hướng dẫn từng bước', 'Show the steps')}
               </button>` : ''}
@@ -1025,7 +1028,7 @@ const PRACTICE_PARTS = { 'practice-theory': 'theory', 'practice-calc': 'calc' };
 const PRACTICE_LIMITS = { theory: 50, calc: 30 };
 
 function mockScopeLabel() {
-  return ui.mockScope === 'core' ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)');
+  return ui.mockScope === 'core' || ['calc-only', 'practice-calc'].includes(ui.mockPreset) ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)');
 }
 
 function practicePool() {
@@ -1044,7 +1047,7 @@ function renderPracticeSetup() {
       <li>${L(`Mỗi đề tối đa ${most} câu. Nộp bài rồi tạo đề mới để làm tiếp phần còn lại.`, `Each set has at most ${most} questions. Submit it, then make a new one to continue with the rest.`)}</li>
       ${part === 'theory'
         ? `<li>${L(`Có ${theory.length} câu lý thuyết trong phạm vi đã chọn. Câu chưa làm hoặc làm lâu nhất rồi được ra trước, chia đều các bài.`, `There are ${theory.length} theory questions in this scope. Ones you have not answered, or answered longest ago, come first, spread evenly over the topics.`)}</li>`
-        : `<li>${L(`Có ${types.length} dạng bài trong phạm vi đã chọn, lần nào cũng đổi số mới. Dạng chưa làm hoặc làm lâu nhất rồi được ra trước, chia đều các bài.`, `There are ${types.length} problem types in this scope, always with new numbers. Ones you have not done, or did longest ago, come first, spread evenly over the topics.`)}</li>
+        : `<li>${L(`Có ${types.length} dạng bài, đều thuộc 7 bài trọng tâm (5 bài mở rộng chỉ ra lý thuyết), lần nào cũng đổi số mới. Dạng chưa làm hoặc làm lâu nhất rồi được ra trước, chia đều các bài.`, `There are ${types.length} problem types, all from the 7 core topics (the 5 extended topics are theory only), always with new numbers. Ones you have not done, or did longest ago, come first, spread evenly over the topics.`)}</li>
            <li>${L('Mỗi bài tính là 1 câu; bài có nhiều ô thì chia đều điểm cho các ô.', 'Each problem counts as 1 question; its mark is shared equally by its boxes.')}</li>`}
     </ul>
     <div class="field-box" style="width:140px">
@@ -1118,7 +1121,7 @@ function renderMock() {
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'practice-calc' ? 'active' : ''}" data-action="mock-preset" data-val="practice-calc">
               <strong>${L('Ôn tập chỉ bài tập · không tính giờ', 'Problems only review · no timer')}</strong>
-              <span>${L('Tự chọn số câu, mọi dạng bài tính toán với số mới', 'You choose how many; every calculation type, with new numbers')}</span>
+              <span>${L('Tự chọn số câu, mọi dạng bài tính toán của 7 bài trọng tâm với số mới', 'You choose how many; every calculation type of the 7 core topics, with new numbers')}</span>
             </button>
           </div>
         </section>
@@ -1471,7 +1474,7 @@ document.addEventListener('click', e => {
   } else if (action === 'pick-opt') {
     const qid = btn.dataset.qid;
     const idx = Number(btn.dataset.idx);
-    const q = QUESTIONS.find(x => x.id === qid);
+    const q = topicQuestions(ui.topicId).find(x => x.id === qid);
     if (!q || ui.qChecked[qid]) return;
     if (q.kind === 'multi') {
       const cur = Array.isArray(ui.qSelection[qid]) ? [...ui.qSelection[qid]] : [];
@@ -1485,7 +1488,7 @@ document.addEventListener('click', e => {
     render();
   } else if (action === 'check-q') {
     const qid = btn.dataset.qid;
-    const q = QUESTIONS.find(x => x.id === qid);
+    const q = topicQuestions(ui.topicId).find(x => x.id === qid);
     const sel = ui.qSelection[qid];
     if (!q) return;
     if (q.kind === 'multi' ? !Array.isArray(sel) || sel.length === 0 : sel === undefined || sel === null) {
@@ -1502,6 +1505,17 @@ document.addEventListener('click', e => {
     delete ui.qSelection[qid];
     delete ui.qShowSteps[qid];
     render();
+  } else if (action === 'gen-q') {
+    const qid = btn.dataset.qid;
+    const text = q => q.prompt.vi ?? q.prompt;
+    const shown = topicQuestions(ui.topicId).find(x => x.id === qid);
+    let seed = Date.now();
+    do ui.qVariants[qid] = shuffleOptions(newQuestion(shown, seed++)); while (text(ui.qVariants[qid]) === text(shown));
+    delete ui.qChecked[qid];
+    delete ui.qSelection[qid];
+    delete ui.qShowSteps[qid];
+    render();
+    showToast(L('Đã đổi số mới cho dạng này', 'New numbers for this problem type'));
   } else if (action === 'toggle-q-steps') {
     const qid = btn.dataset.qid;
     ui.qShowSteps[qid] = !ui.qShowSteps[qid];
@@ -1668,6 +1682,7 @@ document.addEventListener('click', e => {
     delete ui.qChecked[qid];
     delete ui.qSelection[qid];
     delete ui.qShowSteps[qid];
+    delete ui.qVariants[qid];
     save();
     location.hash = `#topic/${tid}`;
     render();

@@ -2,6 +2,7 @@ import { shuffle, shuffleOptions } from '../solvers.js';
 import { EXERCISES, newNumbers } from './exercises.js';
 import { QUESTIONS } from './questions.js';
 import { newQuestion, questionType } from './question-variants.js';
+import { TOPIC_MAP } from './topics.js';
 
 export function topicPool(topicIds, { extra = false, part } = {}) {
   const types = new Map();
@@ -11,7 +12,7 @@ export function topicPool(topicIds, { extra = false, part } = {}) {
   };
   const questions = QUESTIONS.filter(q => topicIds.includes(q.topic) && (extra || !q.extra));
   if (part !== 'theory') {
-    for (const q of questions) if (questionType(q.id)) add(questionType(q.id), q, seed => shuffleOptions(newQuestion(q, seed)));
+    for (const q of questions) if (questionType(q.id) && TOPIC_MAP[q.topic].core) add(questionType(q.id), q, seed => shuffleOptions(newQuestion(q, seed)));
     for (const e of EXERCISES) if (topicIds.includes(e.topic)) add(e.type, e, seed => newNumbers(e.id, seed));
   }
   const theory = part === 'calc' ? [] : questions.filter(q => !questionType(q.id));
