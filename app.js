@@ -1038,7 +1038,7 @@ function renderMock() {
           <div class="radio-cards">
             <button type="button" class="radio-card ${ui.mockPreset === 'full' ? 'active' : ''}" data-action="mock-preset" data-val="full">
               <strong>${L('Đề đầy đủ · 50 câu · 75 phút', 'Full exam · 50 questions · 75 minutes')}</strong>
-              <span>${L('35 câu bài tập + 15 câu lý thuyết. Mọi dạng bài có ít nhất 1 câu', '35 calculation + 15 theory questions. Every problem type at least once')}</span>
+              <span>${L('35 câu bài tập + 15 câu lý thuyết. Mọi dạng bài có ít nhất 1 câu, riêng Lập lịch CPU chọn ngẫu nhiên', '35 calculation + 15 theory questions. Every problem type at least once, except CPU Scheduling, which is random')}</span>
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'medium' ? 'active' : ''}" data-action="mock-preset" data-val="medium">
               <strong>${L('Đề vừa · 30 câu · 45 phút', 'Medium · 30 questions · 45 minutes')}</strong>
@@ -1060,7 +1060,7 @@ function renderMock() {
           <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)">
             <li>${L('Mỗi lần bắt đầu là một đề mới: bài tập đổi số, đáp án trắc nghiệm đảo thứ tự.', 'Every start gives a new exam: problems get new numbers and options are reordered.')}</li>
             <li>${L('70% bài tập, 30% lý thuyết.', '70% calculation, 30% theory.')}</li>
-            <li>${L('Lập lịch CPU ra ít hơn: 6 câu trong đề đầy đủ, nhiều nhất 1 bài dài (bảng 7–8 tiến trình).', 'CPU Scheduling gets fewer questions: 6 in the full exam, with at most 1 long problem (a table of 7–8 processes).')}</li>
+            <li>${L('Lập lịch CPU ra ít hơn: 6 câu trong đề đầy đủ. Ngẫu nhiên hoặc toàn câu ngắn, hoặc có 1 bài dài (bảng 7–8 tiến trình) với thuật toán bất kỳ.', 'CPU Scheduling gets fewer questions: 6 in the full exam. At random, either all are short, or 1 is a long problem (a table of 7–8 processes) with any algorithm.')}</li>
             <li>${L('Câu lý thuyết chưa làm hoặc làm lâu nhất rồi được ra trước.', 'Theory questions you have not answered, or answered longest ago, come first.')}</li>
           </ul>
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">

@@ -5,21 +5,22 @@ import { newQuestion, questionType } from './question-variants.js';
 import { TOPICS } from './topics.js';
 
 export const MOCK_PRESETS = {
-  full: { calc: 35, theory: 15, problems: 31, minutes: 75 },
-  medium: { calc: 21, theory: 9, problems: 15, minutes: 45 },
-  quick: { calc: 14, theory: 6, problems: 10, minutes: 30 },
+  full: { calc: 35, theory: 15, scheduling: 5, problems: 26, minutes: 75 },
+  medium: { calc: 21, theory: 9, scheduling: 3, problems: 13, minutes: 45 },
+  quick: { calc: 14, theory: 6, scheduling: 2, problems: 9, minutes: 30 },
 };
 
 export const LIGHT_TOPICS = ['scheduling', 'virtual-memory'];
 
+export const SCHEDULING = [
+  { short: ['sched-paper-09'], long: ['ex-sched-q8-fcfs', 'ex-sched-pdf-fcfs'] },
+  { short: ['sched-paper-11', 'sched-paper-13', 'ex-sched-paper-single:tat4'], long: ['ex-sched-q8-sjf', 'ex-sched-pdf-sjf'] },
+  { short: ['sched-paper-15'], long: ['ex-sched-q8-srtf', 'ex-sched-pdf-srtf', 'ex-sched-paper-srtf'] },
+  { short: ['sched-paper-18', 'ex-sched-paper-single:totWt'], long: ['ex-sched-q8-pri-p', 'ex-sched-q8-pri-np', 'ex-sched-pdf-pri-np', 'ex-sched-paper-prip'] },
+  { short: [], long: ['ex-sched-q8-rr', 'ex-sched-pdf-rr-q5', 'ex-sched-paper-rr'] },
+];
+
 export const CONTENT = {
-  scheduling: [
-    ['sched-paper-09'],
-    ['sched-paper-11', 'sched-paper-13', 'ex-sched-paper-single:tat4'],
-    ['sched-paper-15'],
-    ['sched-paper-18', 'ex-sched-paper-single:totWt'],
-    ['ex-sched-q8-rr', 'ex-sched-pdf-rr-q5', 'ex-sched-paper-rr'],
-  ],
   threads: [
     ['ex-th-q6-7', 'ex-th-paper-23-24:q23'],
     ['ex-th-q6-8', 'ex-th-paper-23-24:q24'],
@@ -63,19 +64,27 @@ export const CONTENT = {
 const isLight = topic => LIGHT_TOPICS.includes(topic);
 const byRank = list => shuffle(list).sort((a, b) => a.rank - b.rank);
 
-function pickProblems({ calc, problems }) {
-  const queue = byRank(Object.entries(CONTENT).flatMap(([topic, groups]) => shuffle(groups).map((group, i) => ({ topic, group, rank: topic === 'scheduling' ? i * 2 : i }))));
+function pickProblems({ calc, scheduling, problems }) {
   const picked = new Map();
   let left = calc;
-  const take = ({ topic, group }) => {
-    const [id, key] = shuffle(group)[0].split(':');
+  const ask = (source, topic, count = 1) => {
+    const [id, key] = source.split(':');
     const all = EXERCISES.find(e => e.id === id)?.fields.map(f => f.key) ?? [];
     const problem = picked.get(id) ?? { id, topic, all, asked: new Set() };
-    if (all.length) problem.asked.add(key ?? shuffle(all)[0]);
+    const keys = key ? [key] : shuffle(all).slice(0, count);
+    for (const k of keys) problem.asked.add(k);
     picked.set(id, problem);
-    left--;
+    left -= keys.length || 1;
   };
-  queue.splice(0, problems).forEach(take);
+
+  const algorithms = shuffle(SCHEDULING);
+  if (Math.random() < 0.5) ask(shuffle(algorithms.shift().long)[0], 'scheduling', scheduling);
+  const short = byRank(algorithms.flatMap(a => shuffle(a.short).map((source, rank) => ({ source, rank }))));
+  while (left > calc - scheduling) ask(short.shift().source, 'scheduling');
+
+  const queue = byRank(Object.entries(CONTENT).flatMap(([topic, groups]) => shuffle(groups).map((group, rank) => ({ topic, group, rank }))));
+  const next = ({ topic, group }) => ask(shuffle(group)[0], topic);
+  queue.splice(0, problems).forEach(next);
   for (const { topic, all, asked } of shuffle([...picked.values()])) {
     if (isLight(topic)) continue;
     for (const key of all) {
@@ -85,7 +94,7 @@ function pickProblems({ calc, problems }) {
       }
     }
   }
-  while (left && queue.length) take(queue.shift());
+  while (left && queue.length) next(queue.shift());
   return [...picked.values()];
 }
 
@@ -101,7 +110,7 @@ function pickTheory(count, scope, answered) {
 
 export function buildMock({ scope, preset, answered = {}, seed = Date.now() }) {
   if (preset === 'calc-only') {
-    const items = shuffle(Object.keys(CONTENT)).map((topic, i) => newNumbers(shuffle(EXERCISES.filter(e => e.topic === topic))[0].id, `${seed}-${i}`));
+    const items = shuffle(TOPICS.filter(t => t.core)).map(({ id: topic }, i) => newNumbers(shuffle(EXERCISES.filter(e => e.topic === topic))[0].id, `${seed}-${i}`));
     return { items, minutes: 45 };
   }
   const plan = MOCK_PRESETS[preset];
