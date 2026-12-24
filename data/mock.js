@@ -71,10 +71,10 @@ function pickProblems({ calc, scheduling, problems }) {
     const [id, key] = source.split(':');
     const all = EXERCISES.find(e => e.id === id)?.fields.map(f => f.key) ?? [];
     const problem = picked.get(id) ?? { id, topic, all, asked: new Set() };
-    const keys = key ? [key] : shuffle(all).slice(0, count);
+    const keys = (key ? [key] : shuffle(all).slice(0, count)).filter(k => !problem.asked.has(k));
     for (const k of keys) problem.asked.add(k);
     picked.set(id, problem);
-    left -= keys.length || 1;
+    left -= all.length ? keys.length : 1;
   };
 
   const algorithms = shuffle(SCHEDULING);
