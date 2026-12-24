@@ -7,6 +7,7 @@ import { QUESTIONS } from '../data/questions.js';
 import { EXERCISES, newNumbers } from '../data/exercises.js';
 import { newQuestion, questionType } from '../data/question-variants.js';
 import { buildTopicTest, topicPool } from '../data/topic-test.js';
+import { CONTENT, LIGHT_TOPICS, MOCK_PRESETS, buildMock } from '../data/mock.js';
 import { EN } from '../data/en.js';
 import { numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
 
@@ -133,8 +134,9 @@ test('Scheduling table B: all 5 algorithms, RR graded requeue-first', () => {
 
 test('Every calculation question explains its steps, and the worked result is the marked answer', () => {
   const byId = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
-  const alsoCalc = ['th-q6-9', 'dl-q12-1', 'dl-q12-2', 'dl-q12-3', 'dl-q12-10', 'dl-09', 'mem-q13-2', 'mem-q14-1', 'mem-08', 'fs-01', 'sync-q11-1'];
-  for (const q of [...QUESTIONS.filter(x => x.calcMcq), ...alsoCalc.map(id => byId[id])]) assert.ok(q.steps?.length >= 2, `steps for ${q.id}`);
+  const calc = QUESTIONS.filter(q => questionType(q.id));
+  assert.equal(calc.length, 20);
+  for (const q of [...calc, byId['mem-q13-2']]) assert.ok(q.steps?.length >= 2, `steps for ${q.id}`);
 
   const right = id => byId[id].options[byId[id].answer];
   const data = id => byId[id].visual.data;
@@ -199,6 +201,50 @@ test('Whole-topic test: every type once by default, twice at most, theory never 
       assert.equal(new Set(texts).size, texts.length, `${t.id}: same problem twice`);
     }
   }
+});
+
+test('Mock exam: 70% calculation, every topic and problem type, new numbers each time', () => {
+  const core = TOPICS.filter(t => t.core).map(t => t.id);
+  const sources = Object.values(CONTENT).flat(2).map(s => s.split(':')[0]);
+  const calcIds = [...EXERCISES, ...QUESTIONS.filter(q => questionType(q.id))].filter(x => core.includes(x.topic)).map(x => x.id);
+  assert.deepEqual([...new Set(sources)].sort(), calcIds.sort());
+  assert.equal(Object.values(CONTENT).flat().length, MOCK_PRESETS.full.problems);
+  const isCalc = x => x.fields || (core.includes(x.topic) && questionType(x.id));
+  const size = x => x.fields?.length ?? 1;
+  const count = list => list.reduce((n, x) => n + size(x), 0);
+  for (const scope of ['core', 'all']) {
+    for (const [preset, plan] of Object.entries(MOCK_PRESETS)) {
+      assert.equal(plan.calc / (plan.calc + plan.theory), 0.7);
+      for (let run = 0; run < 20; run++) {
+        const { items } = buildMock({ scope, preset, seed: run });
+        const name = `${scope} ${preset} ${run}`;
+        assert.equal(count(items.filter(isCalc)), plan.calc, name);
+        assert.equal(count(items.filter(x => !isCalc(x))), plan.theory, name);
+        assert.equal(new Set(items.map(x => x.id)).size, items.length, `${name}: same question twice`);
+        const topics = new Set(items.map(x => x.topic));
+        for (const t of TOPICS) assert.equal(topics.has(t.id), scope === 'all' || t.core, `${name}: ${t.id}`);
+        assert.ok(items.filter(isCalc).every(x => x.origin === 'generated' && x.steps.length), `${name}: old numbers or no solution`);
+        if (preset !== 'full') continue;
+        const asked = new Set(items.flatMap(x => [x.id, ...(x.fields ?? []).map(f => `${x.id}:${f.key}`)]));
+        for (const [topic, groups] of Object.entries(CONTENT)) {
+          for (const group of groups) assert.ok(group.some(s => asked.has(s)), `${name}: ${topic} misses ${group[0]}`);
+          if (LIGHT_TOPICS.includes(topic)) assert.equal(count(items.filter(x => x.topic === topic)), groups.length + 1, `${name}: ${topic}`);
+        }
+      }
+    }
+  }
+  const [a, b] = [1, 2].map(seed => new Map(buildMock({ scope: 'core', preset: 'calc-only', seed }).items.map(x => [x.id, JSON.stringify([x.prompt, x.table])])));
+  assert.equal(a.size, 7);
+  for (const [id, text] of a) assert.notEqual(text, b.get(id));
+});
+
+test('Mock exam: theory questions answered longest ago come first', () => {
+  const answered = {};
+  for (let run = 1; run <= 6; run++) {
+    for (const x of buildMock({ scope: 'core', preset: 'full', answered, seed: run }).items) answered[x.id] = { date: run };
+  }
+  const theory = QUESTIONS.filter(q => TOPIC_MAP[q.topic].core && !questionType(q.id) && !LIGHT_TOPICS.includes(q.topic));
+  assert.deepEqual(theory.filter(q => !answered[q.id]).map(q => q.id), []);
 });
 
 test('Option length does not give the answer away', () => {

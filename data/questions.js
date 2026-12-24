@@ -130,7 +130,6 @@ export const QUESTIONS = [
     'Giả sử hệ thống dùng thuật toán FCFS với thông tin tiến trình (thời điểm đến AT, thời lượng CPU BT): P1(0, 21), P2(30, 10), P3(20, 40), P4(50, 15). Hãy cho biết thứ tự chạy các tiến trình?',
     ['P1, P2, P3, P4', 'P1, P3, P4, P2', 'P1, P2, P4, P3', 'P1, P3, P2, P4'], 3,
     'FCFS chạy theo thứ tự Arrival Time tăng dần: P1 (0) → P3 (20) → P2 (30) → P4 (50).', {
-      calcMcq: true,
       visual: { kind: 'gantt', data: fcfs09 },
       steps: explainSchedule(fcfs09, 'fcfs'),
     }),
@@ -138,7 +137,6 @@ export const QUESTIONS = [
     'Giả sử hệ thống dùng thuật toán SJF (không ngắt) với thông tin tiến trình (thời điểm đến AT, thời lượng CPU BT): P1(0, 21), P2(30, 20), P3(20, 40), P4(35, 15). Hãy cho biết thứ tự chạy các tiến trình?',
     ['P1, P3, P4, P2', 'P1, P3, P2, P4', 'P1, P2, P3, P4', 'P1, P4, P3, P2'], 0,
     'P1 chạy 0–21; tại t = 21 chỉ có P3 (AT = 20) đã đến nên P3 chạy 21–61; tại t = 61 cả P2 (BT = 20) và P4 (BT = 15) đã đến nên chọn P4 ngắn hơn trước, cuối cùng chạy P2 ⇒ P1, P3, P4, P2.', {
-      calcMcq: true,
       visual: { kind: 'gantt', data: sjf11 },
       steps: explainSchedule(sjf11, 'sjf'),
     }),
@@ -146,7 +144,6 @@ export const QUESTIONS = [
     'Giả sử hệ thống dùng SJF không cưỡng chế với thông tin tiến trình (thời điểm đến AT, thời lượng CPU BT): P1(0, 7), P2(2, 4), P3(4, 1), P4(5, 4). Thông lượng (throughput) của hệ thống là bao nhiêu?',
     ['0.65', '0.25', '0.35', '0.45'], 1,
     'Trình tự chạy liên tục từ t = 0 không có idle: tổng makespan = 7 + 4 + 1 + 4 = 16. Có 4 tiến trình hoàn thành ⇒ Throughput = 4 / 16 = 0,25.', {
-      calcMcq: true,
       visual: { kind: 'gantt', data: sjf13 },
       steps: [
         ...explainSchedule(sjf13, 'sjf'),
@@ -157,7 +154,6 @@ export const QUESTIONS = [
     'Giả sử hệ thống dùng thuật toán SRTF với thông tin tiến trình (thời điểm đến AT, thời lượng CPU BT): P1(0, 12), P2(4, 5), P3(6, 8), P4(7, 3). Nếu thời gian còn lại bằng nhau thì chọn tiến trình đến trước. Chọn thứ tự các đoạn tiến trình được chạy?',
     ['P1, P3, P2, P4, P1', 'P1, P2, P4, P1, P3', 'P1, P2, P4, P3, P1', 'P1, P2, P4, P2, P3, P1'], 1,
     'P1 chạy 0–4 (còn 8) → P2 đến (5 < 8) chạy liền 4–9 (ở t=7 P2 còn 2 < P4 còn 3 nên không bị ngắt) → tại t=9 chọn P4 (3) chạy 9–12 → còn P1 (8, AT=0) và P3 (8, AT=6), hòa burst chọn AT nhỏ hơn là P1 (12–20) rồi P3 (20–28) ⇒ P1, P2, P4, P1, P3.', {
-      calcMcq: true,
       visual: { kind: 'gantt', data: srtf15 },
       steps: explainSchedule(srtf15, 'srtf'),
     }),
@@ -165,7 +161,6 @@ export const QUESTIONS = [
     'Giả sử hệ thống dùng lập lịch ưu tiên có ngắt (số nhỏ = ưu tiên cao, bằng ưu tiên thì không ngắt) với (thời điểm đến AT, thời lượng CPU BT, độ ưu tiên): P1(0, 18, 3), P2(2, 5, 1), P3(4, 7, 2), P4(6, 3, 1). Tổng thời gian chờ (Total waiting time) của tất cả tiến trình là bao nhiêu?',
     ['16', '19', '22', '25'], 2,
     'Gantt: P1[0–2] → P2[2–7] → P4[7–10] → P3[10–17] → P1[17–33]. WT từng tiến trình: P1 = 15, P2 = 0, P3 = 6, P4 = 1 ⇒ Tổng WT = 15 + 0 + 6 + 1 = 22.', {
-      calcMcq: true,
       visual: { kind: 'gantt', data: priority18 },
       steps: [
         ...explainSchedule(priority18, 'priority-preemptive'),
@@ -300,7 +295,6 @@ export const QUESTIONS = [
     'Hệ thống 3 loại tài nguyên (A, B, C) có Available = (3, 3, 2); Allocation: P0(0,1,0), P1(2,0,0), P2(3,0,2), P3(2,1,1), P4(0,0,2); Need: P0(7,4,3), P1(1,2,2), P2(6,0,0), P3(0,1,1), P4(4,3,1). Chuỗi nào sau đây là một thứ tự an toàn hợp lệ?',
     ['<P0, P1, P2, P3, P4>', '<P1, P3, P4, P2, P0>', '<P2, P1, P3, P4, P0>', '<P4, P3, P1, P2, P0>'], 1,
     'Với Work = (3,3,2), chỉ P1 (1,2,2) hoặc P3 (0,1,1) chạy được trước. Chọn P1 → Work (5,3,2) → P3 → Work (7,4,3) → P4 → Work (7,4,5) → P2 → Work (10,4,7) → P0 ⇒ <P1, P3, P4, P2, P0> là chuỗi an toàn hợp lệ.', {
-      calcMcq: true,
       steps: [
         bi('Thử từng chuỗi, bắt đầu với Work = (3, 3, 2). Tiến trình kế tiếp phải có Need ≤ Work ở cả 3 loại; xong thì Work cộng thêm Allocation của nó.', 'Try each sequence, starting with Work = (3, 3, 2). The next process needs Need ≤ Work in all 3 types; when it finishes, add its Allocation to Work.'),
         bi('Bắt đầu bằng P0: Need (7, 4, 3), loại A cần 7 > 3 ⇒ loại.', 'Starting with P0: Need (7, 4, 3), type A needs 7 > 3 ⇒ out.'),
@@ -379,7 +373,6 @@ export const QUESTIONS = [
     'Hệ thống phân trang có Page size = 2 KB (2048 bytes) và bảng trang: Page 0→Frame 3, Page 1→Frame 6, Page 2→Frame 1, Page 3→Frame 4. Địa chỉ logic thập phân 4196 tương ứng với địa chỉ vật lý nào?',
     ['2148', '4196', '6244', '8292'], 0,
     'p = ⌊4196 / 2048⌋ = 2, d = 4196 mod 2048 = 100. Tra bảng trang: Page 2 → Frame 1 ⇒ Địa chỉ vật lý = 1 × 2048 + 100 = 2148.', {
-      calcMcq: true,
       steps: [
         bi('Số hiệu trang p = ⌊4196 / 2048⌋ = 2, vì 2 × 2048 = 4096 ≤ 4196.', 'Page number p = ⌊4196 / 2048⌋ = 2, because 2 × 2048 = 4096 ≤ 4196.'),
         bi('Offset d = 4196 − 4096 = 100.', 'Offset d = 4196 − 4096 = 100.'),
@@ -460,7 +453,6 @@ export const QUESTIONS = [
     'Cho chuỗi tham chiếu 12 trang: 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5 với 3 frame ban đầu rỗng. Sử dụng thuật toán FIFO, số page fault là bao nhiêu?',
     ['7', '8', '9', '10'], 2,
     'Theo FIFO với 3 frame: chỉ có 3 bước page hit (bước 8 trang 1, bước 9 trang 2, bước 12 trang 5) ⇒ tổng 9 page fault (khi tăng lên 4 frame lại tăng thành 10 page fault — ví dụ kinh điển về nghịch lý Belady).', {
-      calcMcq: true,
       visual: { kind: 'page-replacement', data: { algorithm: 'fifo', frameCount: 3, refs: beladyRefs, ...fifo3 } },
       steps: explainPages(beladyRefs, 'fifo', fifo3),
     }),
@@ -540,7 +532,6 @@ export const QUESTIONS = [
     'Lệnh chmod nào thiết lập quyền đọc/ghi/thực thi (rwx) cho chủ tệp, đọc/thực thi (r-x) cho nhóm và chỉ thực thi (--x) cho người dùng khác?',
     ['chmod 751', 'chmod 761', 'chmod 754', 'chmod 651'], 0,
     'Owner rwx = 4+2+1 = 7; Group r-x = 4+0+1 = 5; Public --x = 0+0+1 = 1 ⇒ chmod 751.', {
-      calcMcq: true,
       visual: { kind: 'unix-perm', data: perm751 },
       steps: [
         bi('Mỗi nhóm cộng r = 4, w = 2, x = 1; quyền không có thì tính 0.', 'For each group add r = 4, w = 2, x = 1; a missing permission counts 0.'),
@@ -594,7 +585,6 @@ export const QUESTIONS = [
       '50 → 35 → 10 → 0 → 160 → 130 → 90 → 70',
     ], 1,
     'SCAN quét chiều giảm qua 35, 10 tới tận biên 0 rồi đổi chiều tăng qua 70, 90, 130, 160 (tổng quãng đường 50 + 160 = 210 cylinder).', {
-      calcMcq: true,
       visual: { kind: 'disk', data: { ...scan50, algorithm: 'SCAN (giảm)' } },
       steps: explainDisk(scan50, 'scan'),
     }),

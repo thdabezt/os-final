@@ -2,8 +2,10 @@ import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS } from './data/topics.js';
 import { GUIDES } from './data/guides.js';
 import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
 import { EXERCISES, newNumbers } from './data/exercises.js';
+import { questionType } from './data/question-variants.js';
+import { buildMock } from './data/mock.js';
 import { buildTopicTest, topicPool } from './data/topic-test.js';
-import { bi, solveRag, numericCorrect, textCorrect, formatNumber, shuffle, shuffleOptions } from './solvers.js';
+import { bi, solveRag, numericCorrect, textCorrect, formatNumber, shuffleOptions } from './solvers.js';
 
 const QUESTIONS = QUESTION_BANK.map(shuffleOptions);
 
@@ -104,7 +106,6 @@ const ui = {
   exShowSteps: {},
   mockScope: 'core',
   mockPreset: 'full',
-  mockUseGenerated: false,
   reviewTab: 'wrong',
   testCount: {},
 };
@@ -947,47 +948,6 @@ function renderTestSetup(topic) {
   </section>`;
 }
 
-const MOCK_PRESETS = {
-  full: { singles: 15, several: 5, quick: 8, boxes: 22, minutes: 75 },
-  medium: { singles: 9, several: 3, quick: 5, boxes: 13, minutes: 45 },
-  quick: { singles: 6, several: 2, quick: 3, boxes: 9, minutes: 30 },
-};
-
-function buildMockItems({ scope, preset, useGenerated }) {
-  const poolQ = QUESTIONS.filter(q => scope === 'all' || CORE_TOPIC_IDS.has(q.topic)).map(shuffleOptions);
-  const theorySingles = shuffle(poolQ.filter(q => q.kind === 'single' && !q.calcMcq));
-  const calcMcqs = shuffle(poolQ.filter(q => q.kind === 'single' && q.calcMcq));
-  const multis = shuffle(poolQ.filter(q => q.kind === 'multi'));
-
-  const coreIds = TOPICS.filter(t => t.core).map(t => t.id);
-  const pickExercises = count => {
-    const selectedTopics = shuffle(coreIds).slice(0, count);
-    return selectedTopics.map((tid, idx) => {
-      const [ex] = shuffle(EXERCISES.filter(e => e.topic === tid));
-      return useGenerated ? newNumbers(ex.id, Date.now() + idx) : ex;
-    });
-  };
-  const fillBoxes = total => {
-    const picked = [];
-    let left = total;
-    for (let round = 0; left > 0 && round < 20; round++) {
-      for (const tid of shuffle(coreIds)) {
-        const ex = shuffle(EXERCISES.filter(e => e.topic === tid && !picked.includes(e))).find(e => e.fields.length <= left);
-        if (!ex) continue;
-        picked.push(ex);
-        left -= ex.fields.length;
-      }
-    }
-    return useGenerated ? picked.map((ex, i) => newNumbers(ex.id, Date.now() + i)) : picked;
-  };
-
-  if (preset === 'calc-only') return { items: pickExercises(7).map(data => examItem(data)), minutes: 45 };
-
-  const { singles, several, quick, boxes, minutes } = MOCK_PRESETS[preset];
-  const items = [...theorySingles.slice(0, singles), ...multis.slice(0, several), ...calcMcqs.slice(0, quick)];
-  return { items: [...items, ...fillBoxes(boxes)].map(data => examItem(data)), minutes };
-}
-
 function examItem(data, extra = {}) {
   const own = data.fields ? { type: 'exercise', values: {} } : { type: 'question', selection: data.kind === 'multi' ? [] : null };
   return { id: data.id, data, flagged: false, ...own, ...extra };
@@ -1028,19 +988,26 @@ function mockNumber(items, index) {
   return last > first ? `${first}–${last}` : String(first);
 }
 
+function workTime(seconds) {
+  if (seconds === undefined) return '—';
+  const [mins, secs] = [Math.floor(seconds / 60), seconds % 60];
+  return L(`${mins} phút ${secs} giây`, `${mins} min ${secs} s`);
+}
+
 function renderMock() {
   const m = state.mock;
   if (!m) {
     const historyHtml = state.examHistory.length ? `<section class="card" style="margin-top:20px">
       <div class="section-head"><h2>${L('Lịch sử thi thử', 'Mock exam history')}</h2></div>
       <div class="table-wrap" style="margin:0"><table>
-        <thead><tr><th>${L('Thời điểm', 'Date')}</th><th>${L('Phạm vi', 'Scope')}</th><th>${L('Cấu trúc', 'Format')}</th><th>${L('Kết quả', 'Result')}</th><th>${L('Quy đổi 10', 'Out of 10')}</th></tr></thead>
+        <thead><tr><th>${L('Thời điểm', 'Date')}</th><th>${L('Phạm vi', 'Scope')}</th><th>${L('Cấu trúc', 'Format')}</th><th>${L('Kết quả', 'Result')}</th><th>${L('Quy đổi 10', 'Out of 10')}</th><th>${L('Thời gian làm', 'Time taken')}</th></tr></thead>
         <tbody>${state.examHistory.slice(-8).reverse().map(h => `<tr>
           <td>${esc(h.dateLabel)}</td>
           <td>${esc(h.scopeLabel)}</td>
           <td>${esc(h.presetLabel)}</td>
           <td class="mono">${h.rawScore} / ${h.total}</td>
           <td class="mono" style="font-weight:600">${h.score10}</td>
+          <td>${workTime(h.seconds)}</td>
         </tr>`).join('')}</tbody>
       </table></div>
     </section>` : '';
@@ -1071,15 +1038,15 @@ function renderMock() {
           <div class="radio-cards">
             <button type="button" class="radio-card ${ui.mockPreset === 'full' ? 'active' : ''}" data-action="mock-preset" data-val="full">
               <strong>${L('Đề đầy đủ · 50 câu · 75 phút', 'Full exam · 50 questions · 75 minutes')}</strong>
-              <span>${L('15 lý thuyết 1 đáp án + 5 nhiều đáp án + 8 trắc nghiệm tính nhanh + 22 ô điền đáp án', '15 single-answer theory + 5 multiple-answer + 8 quick-calculation + 22 answer boxes')}</span>
+              <span>${L('35 câu bài tập + 15 câu lý thuyết. Mọi dạng bài có ít nhất 1 câu; riêng 4 thuật toán thay thế trang mỗi đề ra 2', '35 calculation + 15 theory questions. Every problem type at least once; of the 4 page replacement algorithms, each exam has 2')}</span>
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'medium' ? 'active' : ''}" data-action="mock-preset" data-val="medium">
               <strong>${L('Đề vừa · 30 câu · 45 phút', 'Medium · 30 questions · 45 minutes')}</strong>
-              <span>${L('9 lý thuyết 1 đáp án + 3 nhiều đáp án + 5 trắc nghiệm tính nhanh + 13 ô điền đáp án', '9 single-answer theory + 3 multiple-answer + 5 quick-calculation + 13 answer boxes')}</span>
+              <span>${L('21 câu bài tập + 9 câu lý thuyết. Đủ các bài, mỗi bài chọn ngẫu nhiên vài dạng', '21 calculation + 9 theory questions. Every topic, with a random few of its problem types')}</span>
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'quick' ? 'active' : ''}" data-action="mock-preset" data-val="quick">
               <strong>${L('Đề nhanh · 20 câu · 30 phút', 'Quick · 20 questions · 30 minutes')}</strong>
-              <span>${L('6 lý thuyết 1 đáp án + 2 nhiều đáp án + 3 trắc nghiệm tính nhanh + 9 ô điền đáp án', '6 single-answer theory + 2 multiple-answer + 3 quick-calculation + 9 answer boxes')}</span>
+              <span>${L('14 câu bài tập + 6 câu lý thuyết. Đủ các bài, mỗi bài chọn ngẫu nhiên 1–2 dạng', '14 calculation + 6 theory questions. Every topic, with a random 1–2 of its problem types')}</span>
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'calc-only' ? 'active' : ''}" data-action="mock-preset" data-val="calc-only">
               <strong>${L('Chuyên đề 7 bài tập tính toán · 45 phút', '7 calculation problems · 45 minutes')}</strong>
@@ -1089,11 +1056,13 @@ function renderMock() {
         </section>
 
         <aside class="card card-lg" style="display:flex;flex-direction:column;gap:16px">
-          <h2 style="font-size:17px;font-weight:600">${L('Tùy chọn đề bài tập', 'Problem options')}</h2>
-          <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-2);cursor:pointer">
-            <input type="checkbox" id="mock-gen-check" ${ui.mockUseGenerated ? 'checked' : ''} style="margin-top:3px">
-            <span>${L('Dùng số liệu sinh mới ngẫu nhiên cho phần bài tập điền đáp án (thay vì lấy đề có sẵn trên trang)', 'Use freshly generated numbers for the fill-in problems (instead of the ones already on this site)')}</span>
-          </label>
+          <h2 style="font-size:17px;font-weight:600">${L('Cách ra đề và chấm', 'How the exam is made and marked')}</h2>
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)">
+            <li>${L('Mỗi lần bắt đầu là một đề mới: bài tập đổi số, đáp án trắc nghiệm đảo thứ tự.', 'Every start gives a new exam: problems get new numbers and options are reordered.')}</li>
+            <li>${L('70% bài tập, 30% lý thuyết.', '70% calculation, 30% theory.')}</li>
+            <li>${L('Lập lịch CPU và Bộ nhớ ảo ra ít hơn: 6 và 5 câu trong đề đầy đủ.', 'CPU Scheduling and Virtual Memory get fewer questions: 6 and 5 in the full exam.')}</li>
+            <li>${L('Câu lý thuyết chưa làm hoặc làm lâu nhất rồi được ra trước.', 'Theory questions you have not answered, or answered longest ago, come first.')}</li>
+          </ul>
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
             ${L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật chưa công bố, 50 câu là ước lượng.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. Its number of questions has not been announced; 50 is an estimate.')}
           </div>
@@ -1137,6 +1106,7 @@ function renderExam(m) {
         <div style="font-size:13px;color:var(--ink-2)">${timed ? `${L('Kết quả bài thi thử', 'Mock exam result')} · ${esc(m.scopeLabel)}` : L('Kết quả kiểm tra cả bài', 'Topic test result')}</div>
         <div class="score-big">${score10} / 10</div>
         <div style="font-size:13px;color:var(--ink-2)">${L(`Đúng ${formatNumber(raw, 2)} / ${total} câu. Bấm từng số ở bảng điều hướng để xem lời giải chi tiết`, `${formatNumber(raw, 2)} / ${total} questions right. Press any number in the question map to see its solution`)}</div>
+        ${m.seconds === undefined ? '' : `<div style="font-size:13px;color:var(--ink-2);margin-top:4px">${L('Thời gian làm bài', 'Time taken')}: <strong>${workTime(m.seconds)}</strong> / ${L(`${m.minutes} phút`, `${m.minutes} min`)}</div>`}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn btn-primary" data-action="end-mock">${timed ? L('Tạo đề thi thử mới', 'New mock exam') : L('Tạo bài kiểm tra mới', 'New test')}</button>
@@ -1199,6 +1169,7 @@ function renderExam(m) {
       <h2 style="font-size:17px;font-weight:600;margin-bottom:8px">${esc(ex.title)}</h2>
       <div class="q-prompt" style="font-size:14px;font-weight:400;color:var(--ink-2)">${esc(ex.prompt)}</div>
       ${tbl}
+      ${ex.partial ? `<p style="font-size:13px;font-weight:500;margin:12px 0">${L('Câu này chỉ hỏi:', 'This question asks only for:')}</p>` : ''}
       <div class="field-grid">${fields}</div>
       ${m.finished ? `<div class="feedback">
         <div class="feedback-title">${L('Lời giải chi tiết', 'Detailed solution')} (${rightParts(item)}/${itemParts(item)})</div>
@@ -1239,7 +1210,7 @@ function renderExam(m) {
           <span class="tag">${esc(topic.name)}</span>
           ${item.type === 'exercise'
             ? `<span class="tag tag-core">${L('Điền đáp án', 'Fill in')}</span>`
-            : item.data.kind === 'multi' ? `<span class="tag tag-multi">${L('Nhiều đáp án', 'Several answers')}</span>` : item.data.calcMcq ? `<span class="tag tag-core">${L('Trắc nghiệm tính nhanh', 'Quick calculation')}</span>` : `<span class="tag">${L('1 đáp án', '1 answer')}</span>`}
+            : item.data.kind === 'multi' ? `<span class="tag tag-multi">${L('Nhiều đáp án', 'Several answers')}</span>` : questionType(item.id) ? `<span class="tag tag-core">${L('Trắc nghiệm tính nhanh', 'Quick calculation')}</span>` : `<span class="tag">${L('1 đáp án', '1 answer')}</span>`}
           ${!m.finished ? `<button type="button" class="bookmark-btn ${item.flagged ? 'saved' : ''}" data-action="mock-flag">${item.flagged ? L('Đã gắn cờ', 'Flagged') : L('Xem lại sau', 'Review later')}</button>` : ''}
         </div>
         ${bodyHtml}
@@ -1336,6 +1307,7 @@ function activeExam() {
 function submitExam(m) {
   if (!m || m.finished) return;
   m.finished = true;
+  if (m.startedAt) m.seconds = Math.round((Math.min(Date.now(), m.expiresAt) - m.startedAt) / 1000);
   const raw = mockSum(m.items, mockItemScore);
   const total = mockSum(m.items, mockItemSize);
   for (const it of m.items) {
@@ -1352,6 +1324,7 @@ function submitExam(m) {
     rawScore: raw,
     total,
     score10,
+    seconds: m.seconds,
   });
   save();
   render();
@@ -1516,17 +1489,18 @@ document.addEventListener('click', e => {
     ui.mockPreset = btn.dataset.val;
     render();
   } else if (action === 'start-mock') {
-    const useGen = Boolean(document.querySelector('#mock-gen-check')?.checked);
-    ui.mockUseGenerated = useGen;
-    const { items, minutes } = buildMockItems({ scope: ui.mockScope, preset: ui.mockPreset, useGenerated: useGen });
+    const { items, minutes } = buildMock({ scope: ui.mockScope, preset: ui.mockPreset, answered: state.qAnswers });
+    const startedAt = Date.now();
     const presetLabels = { full: bi('Đề đầy đủ 50 câu', 'Full exam, 50 questions'), medium: bi('Đề vừa 30 câu', 'Medium, 30 questions'), quick: bi('Đề nhanh 20 câu', 'Quick, 20 questions'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems') };
     state.mock = {
       scopeLabel: ui.mockScope === 'core' ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)'),
       presetLabel: presetLabels[ui.mockPreset],
-      items,
+      items: items.map(data => examItem(data)),
       index: 0,
       finished: false,
-      expiresAt: Date.now() + minutes * 60000,
+      minutes,
+      startedAt,
+      expiresAt: startedAt + minutes * 60000,
     };
     save();
     render();
