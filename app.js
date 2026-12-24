@@ -1234,10 +1234,6 @@ function renderMock() {
               <strong>${L('Đề đầy đủ · 60 câu · 75 phút', 'Full exam · 60 questions · 75 minutes')}</strong>
               <span>${L('42 câu bài tập + 18 câu lý thuyết. Mọi dạng bài có ít nhất 1 câu, riêng Lập lịch CPU chọn ngẫu nhiên', '42 calculation + 18 theory questions. Every problem type at least once, except CPU Scheduling, which is random')}</span>
             </button>
-            <button type="button" class="radio-card ${ui.mockPreset === 'unverified' ? 'active' : ''}" data-action="mock-preset" data-val="unverified">
-              <strong>${L('Đề chưa kiểm chứng · 55 câu · 75 phút', 'Unverified exam · 55 questions · 75 minutes')}</strong>
-              <span>${L('Theo khuôn đề cũ: 15 câu tính nhanh + 40 câu lý thuyết, toàn trắc nghiệm. Câu hỏi chép lại từ đề cũ, đáp án không chính thức', 'Follows past papers: 15 quick calculation + 40 theory questions, all multiple choice. Questions copied from past papers, answers not official')}</span>
-            </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'medium' ? 'active' : ''}" data-action="mock-preset" data-val="medium">
               <strong>${L('Đề vừa · 30 câu · 45 phút', 'Medium · 30 questions · 45 minutes')}</strong>
               <span>${L('21 câu bài tập + 9 câu lý thuyết. Đủ các bài, mỗi bài chọn ngẫu nhiên vài dạng', '21 calculation + 9 theory questions. Every topic, with a random few of its problem types')}</span>
@@ -1257,6 +1253,9 @@ function renderMock() {
             <button type="button" class="radio-card ${ui.mockPreset === 'practice-calc' ? 'active' : ''}" data-action="mock-preset" data-val="practice-calc">
               <strong>${L('Ôn tập chỉ bài tập · không tính giờ', 'Problems only review · no timer')}</strong>
               <span>${L('Tự chọn số câu, mọi dạng bài tính toán của 7 bài trọng tâm với số mới', 'You choose how many; every calculation type of the 7 core topics, with new numbers')}</span>
+            </button>
+            <button type="button" class="radio-card ${ui.mockPreset === 'unverified' ? 'active' : ''}" data-action="mock-preset" data-val="unverified">
+              <strong>${L('Đề chưa kiểm chứng · 55 câu · 75 phút', 'Unverified exam · 55 questions · 75 minutes')}</strong>
             </button>
           </div>
         </section>
