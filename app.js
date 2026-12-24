@@ -1,5 +1,6 @@
 import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS } from './data/topics.js';
 import { GUIDES } from './data/guides.js';
+import { NOTES } from './data/notes.js';
 import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
 import { EXERCISES, newNumbers } from './data/exercises.js';
 import { newQuestion, questionType } from './data/question-variants.js';
@@ -19,7 +20,7 @@ let dictionary = {};
 const L = (vi, en) => (lang === 'en' ? en : vi);
 const translate = v => (v?.vi !== undefined ? L(v.vi, v.en) : lang === 'en' ? dictionary[v] ?? v : v);
 const esc = v => html(translate(v));
-const rich = v => esc(v).replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+const rich = v => esc(v).replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 
 const SUN_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
 const MOON_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
@@ -227,7 +228,8 @@ function updateChrome() {
     else if (route.view === 'topic') {
       const t = TOPIC_MAP[ui.topicId] || TOPICS[0];
       crumb.textContent = `${L('Ôn từng bài', 'Topics')} / ${t.code} · ${t.name}`;
-    } else if (route.view === 'mock') crumb.textContent = L('Nguyên lý hệ điều hành / Đề thi thử', 'Operating Systems / Mock exam');
+    } else if (route.view === 'theory') crumb.textContent = `${L('Học lý thuyết', 'Theory')} / ${TOPIC_MAP[ui.topicId].code} · ${TOPIC_MAP[ui.topicId].name}`;
+    else if (route.view === 'mock') crumb.textContent = L('Nguyên lý hệ điều hành / Đề thi thử', 'Operating Systems / Mock exam');
     else if (route.view === 'review') crumb.textContent = L('Nguyên lý hệ điều hành / Sổ tay sai & đánh dấu', 'Operating Systems / Mistakes & bookmarks');
   }
 }
@@ -241,6 +243,10 @@ function currentRoute() {
       if (!TOPIC_MAP[id].core && !state.showExtended) state.showExtended = true;
     }
     return { view: 'topic', id: ui.topicId };
+  }
+  if (hash.startsWith('theory')) {
+    if (TOPIC_MAP[hash.slice(7)]) ui.topicId = hash.slice(7);
+    return { view: 'theory' };
   }
   if (hash === 'topics') return { view: 'topic', id: ui.topicId };
   if (hash === 'mock') return { view: 'mock' };
@@ -712,17 +718,56 @@ function renderHome() {
   `;
 }
 
+function renderRail(list, view) {
+  return `<div class="topic-rail">${list.map(t => `<a class="rail-pill ${t.id === ui.topicId ? 'active' : ''}" href="#${view}/${t.id}">
+    <span class="rail-code">${t.code}</span>
+    <span>${esc(t.name)}</span>
+  </a>`).join('')}</div>`;
+}
+
+function renderNotes(topic) {
+  const order = topicQuestions(topic.id).map(q => q.id);
+  const blocks = NOTES[topic.id].map((s, i) => `<details class="card note-block" open>
+    <summary><span class="mono">${String(i + 1).padStart(2, '0')}</span> ${esc(s.title)}</summary>
+    ${s.points.length ? `<ul class="guide-list">${s.points.map(p => `<li>${rich(p)}</li>`).join('')}</ul>` : ''}
+    ${s.table ? `<div class="table-wrap"><table>
+      <thead><tr>${s.table.headers.map(h => `<th>${rich(h)}</th>`).join('')}</tr></thead>
+      <tbody>${s.table.rows.map(r => `<tr>${r.map(c => `<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>` : ''}
+    ${s.covers.length ? `<div class="note-links"><span>${L('Tự kiểm tra với câu trắc nghiệm', 'Test yourself with question')}</span>${s.covers.map(id => order.indexOf(id)).sort((a, b) => a - b).map(n => `<button type="button" class="dot-btn" data-action="open-q-in-topic" data-topic="${topic.id}" data-qid="${order[n]}">${n + 1}</button>`).join('')}</div>` : ''}
+  </details>`).join('');
+  return `<div class="note-head">
+    <span>${L(`${NOTES[topic.id].length} phần, đủ để trả lời mọi câu trắc nghiệm lý thuyết của bài này trên trang. Bấm tiêu đề để ẩn hoặc hiện nội dung.`, `${NOTES[topic.id].length} parts, enough to answer every theory question on this topic here. Press a heading to hide or show its content.`)}</span>
+    <button type="button" class="btn btn-secondary" data-action="toggle-notes">${L('Ẩn / hiện tất cả', 'Hide / show all')}</button>
+  </div>
+  <div class="note-list">${blocks}</div>`;
+}
+
+function renderTheory() {
+  const topic = TOPIC_MAP[ui.topicId];
+  const next = TOPICS[TOPICS.indexOf(topic) + 1];
+  main.innerHTML = `
+    ${renderRail(TOPICS, 'theory')}
+    <div class="page-head" style="margin-bottom:16px">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <span class="mono" style="font-size:13px;color:var(--muted)">${L('Lý thuyết bài', 'Theory, topic')} ${topic.code}</span>
+          ${renderTagScope(topic)}
+        </div>
+        <h1>${esc(topic.name)}${L(` · ${topic.viName}`, '')}</h1>
+      </div>
+    </div>
+    ${renderNotes(topic)}
+    ${next ? `<a class="btn btn-primary" style="margin-top:24px" href="#theory/${next.id}">${L('Bài tiếp theo', 'Next topic')}: ${esc(next.name)}</a>` : ''}
+  `;
+}
+
 function renderTopic() {
   const topic = TOPIC_MAP[ui.topicId] || TOPICS[0];
   if (!topic.hasCalc && ui.topicTab === 'exercises') ui.topicTab = 'guide';
   const guide = GUIDES[topic.id];
   const qs = topicQuestions(topic.id);
   const exs = topic.hasCalc ? topicExercises(topic.id) : [];
-
-  const rail = visibleTopics().map(t => `<a class="rail-pill ${t.id === topic.id ? 'active' : ''}" href="#topic/${t.id}">
-    <span class="rail-code">${t.code}</span>
-    <span>${esc(t.name)}</span>
-  </a>`).join('');
 
   let tabBody = '';
   if (ui.topicTab === 'guide') {
@@ -816,6 +861,8 @@ function renderTopic() {
         ${topic.hasCalc ? `<button type="button" class="btn btn-secondary" data-action="set-tab" data-tab="exercises">${L(`Làm ${exs.length} bài tập điền đáp án`, `Do ${exs.length} fill-in problems`)}</button>` : ''}
       </div>
     `;
+  } else if (ui.topicTab === 'notes') {
+    tabBody = renderNotes(topic);
   } else if (ui.topicTab === 'theory') {
     const idx = Math.min(ui.qIndexByTopic[topic.id] || 0, Math.max(0, qs.length - 1));
     ui.qIndexByTopic[topic.id] = idx;
@@ -993,7 +1040,7 @@ function renderTopic() {
   }
 
   main.innerHTML = `
-    <div class="topic-rail">${rail}</div>
+    ${renderRail(visibleTopics(), 'topic')}
     <div class="page-head" style="margin-bottom:16px">
       <div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
@@ -1009,6 +1056,9 @@ function renderTopic() {
     <div class="tab-bar" role="tablist">
       <button type="button" class="tab-btn ${ui.topicTab === 'guide' ? 'active' : ''}" data-action="set-tab" data-tab="guide">
         ${L('Hướng dẫn & ví dụ', 'Guide & examples')}
+      </button>
+      <button type="button" class="tab-btn ${ui.topicTab === 'notes' ? 'active' : ''}" data-action="set-tab" data-tab="notes">
+        ${L('Lý thuyết', 'Theory')}
       </button>
       <button type="button" class="tab-btn ${ui.topicTab === 'theory' ? 'active' : ''}" data-action="set-tab" data-tab="theory">
         ${L('Trắc nghiệm', 'Multiple choice')} <span class="tab-count">${qs.length}</span>
@@ -1515,6 +1565,7 @@ function render() {
   updateChrome();
   if (route.view === 'home') renderHome();
   else if (route.view === 'topic') renderTopic();
+  else if (route.view === 'theory') renderTheory();
   else if (route.view === 'mock') renderMock();
   else if (route.view === 'review') renderReview();
   syncMockTimer();
@@ -1625,6 +1676,10 @@ document.addEventListener('click', e => {
   if (action === 'set-tab') {
     ui.topicTab = btn.dataset.tab;
     render();
+  } else if (action === 'toggle-notes') {
+    const blocks = [...document.querySelectorAll('.note-block')];
+    const open = !blocks.some(b => b.open);
+    blocks.forEach(b => { b.open = open; });
   } else if (action === 'select-walk') {
     ui.walkIndexByTopic[ui.topicId] = Number(btn.dataset.idx) || 0;
     render();

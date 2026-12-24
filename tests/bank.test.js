@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { TOPICS, TOPIC_MAP } from '../data/topics.js';
 import { GUIDES } from '../data/guides.js';
+import { NOTES } from '../data/notes.js';
 import { QUESTIONS } from '../data/questions.js';
 import { EXERCISES, newNumbers } from '../data/exercises.js';
 import { newQuestion, questionType } from '../data/question-variants.js';
@@ -39,6 +40,18 @@ test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)'
       assert.ok(GUIDES[t.id].walkthroughs.length >= 3, `core topic ${t.id} should have tabbed walkthroughs`);
       assert.ok(GUIDES[t.id].formulas.length >= 1, `formulas for ${t.id}`);
     }
+  }
+});
+
+test('Theory notes: every topic, and every theory question belongs to a part', () => {
+  assert.deepEqual(Object.keys(NOTES).sort(), TOPICS.map(t => t.id).sort());
+  for (const [topic, parts] of Object.entries(NOTES)) {
+    for (const part of parts) {
+      assert.ok(part.title && part.points.length + (part.table?.rows.length ?? 0) > 0, `${topic}: empty part`);
+      for (const row of part.table?.rows ?? []) assert.equal(row.length, part.table.headers.length, `${topic}: ${part.title.vi}`);
+    }
+    const theory = QUESTIONS.filter(q => q.topic === topic && !questionType(q.id)).map(q => q.id);
+    assert.deepEqual([...new Set(parts.flatMap(p => p.covers))].sort(), theory.sort(), topic);
   }
 });
 
@@ -362,6 +375,7 @@ test('Site text stands on its own, without pointing at course files', async () =
   const texts = {
     topics: JSON.stringify(TOPICS),
     guides: JSON.stringify(GUIDES),
+    notes: JSON.stringify(Object.values(NOTES).flat().map(({ covers, ...rest }) => rest)),
     questions: JSON.stringify(noIds(QUESTIONS)),
     exercises: JSON.stringify(noIds(EXERCISES)),
     english: JSON.stringify(Object.values(EN)),
@@ -380,7 +394,7 @@ test('Site text stands on its own, without pointing at course files', async () =
 test('Every text has an English version with the same numbers', () => {
   const vietnamese = /[àáâãèéêìíòóôõùúýăđĩũơưÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯ\u1ea0-\u1ef9]/;
   const digits = text => (text.replace(/(?<=\d)[.,](?=\d)/g, '').match(/\d+/g) ?? []).filter(n => n.length > 1).sort();
-  const skip = new Set(['id', 'topic', 'kind', 'key', 'type', 'viName', 'accepted', 'resourceIds']);
+  const skip = new Set(['covers', 'id', 'topic', 'kind', 'key', 'type', 'viName', 'accepted', 'resourceIds']);
   const check = (value, where) => {
     if (typeof value === 'string') {
       if (!vietnamese.test(value) && !(value in EN)) return;
@@ -397,6 +411,7 @@ test('Every text has an English version with the same numbers', () => {
   };
   check(TOPICS, 'topics');
   check(GUIDES, 'guides');
+  check(NOTES, 'notes');
   check(QUESTIONS, 'questions');
   check(EXERCISES, 'exercises');
   for (const v of variants(40)) check(v, `generated ${v.id}`);

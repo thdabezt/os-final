@@ -1,0 +1,196 @@
+import { bi } from '../../solvers.js';
+
+export default [
+  {
+    title: bi('Tiến trình, chương trình, ứng dụng', 'Process, program, application'),
+    points: [
+      bi('**Tiến trình (process)** là một chương trình đang được thực thi, tức một thể hiện (instance) của chương trình. Hệ điều hành chạy mọi chương trình dưới dạng tiến trình.', 'A **process** is a program in execution, that is, an instance of a program. The operating system runs every program as a process.'),
+      bi('**Chương trình (program)** là thực thể thụ động: tệp thực thi đã biên dịch, nằm trên đĩa. **Tiến trình** là thực thể chủ động. Chương trình trở thành tiến trình khi tệp thực thi được nạp vào bộ nhớ.', 'A **program** is a passive entity: a compiled executable file stored on disk. A **process** is an active entity. A program becomes a process when its executable file is loaded into memory.'),
+      bi('**Quan hệ đúng**: một ứng dụng (application) có thể gồm nhiều chương trình; một chương trình có thể tạo ra nhiều tiến trình. Không có chiều ngược lại "một tiến trình có nhiều chương trình": mỗi lúc một tiến trình chỉ chạy một chương trình.', '**The correct relationship**: one application can consist of several programs; one program can give rise to several processes. The reverse, "one process has several programs", is wrong: at any moment a process runs only one program.'),
+      bi('**Nhiều tiến trình từ cùng một chương trình** (ví dụ nhiều người dùng cùng mở một chương trình) là các tiến trình độc lập, mỗi cái có trạng thái và vùng nhớ riêng.', '**Several processes from the same program** (for example several users running the same program) are independent, each with its own state and memory.'),
+      bi('**Thực thi tuần tự**: trong một tiến trình đơn luồng (single-threaded), các lệnh chạy lần lượt, không có hai lệnh nào chạy song song.', '**Sequential execution**: in a single-threaded process the instructions run one after another; no two of them run in parallel.'),
+      bi('**Cách khởi chạy một chương trình**: nhấp chuột trong GUI, gõ tên trên dòng lệnh, hoặc được một tiến trình khác gọi.', '**Ways to start a program**: a mouse click in the GUI, typing its name on the command line, or being started by another process.'),
+      bi('**Người dùng không tự tay tạo tiến trình**: người dùng chỉ ra lệnh; một tiến trình đang chạy (shell hoặc GUI) gọi lời gọi hệ thống để hệ điều hành tạo tiến trình mới.', '**Users do not create processes by themselves**: they only give the command; a running process (the shell or the GUI) makes the system call and the operating system creates the new process.'),
+    ],
+    covers: ['proc-q4-2'],
+  },
+  {
+    title: bi('Các vùng nhớ của tiến trình', 'Memory sections of a process'),
+    points: [
+      bi('**Thứ tự trong không gian địa chỉ**, từ thấp lên cao: text, data, heap, khoảng trống, stack. Heap lớn dần lên trên, stack lớn dần xuống dưới, hai bên tiến về phía nhau.', '**Order in the address space**, from low to high: text, data, heap, free space, stack. The heap grows upwards and the stack grows downwards, towards each other.'),
+      bi('**Stack khác heap**: stack tự cấp và tự thu hồi theo mỗi lần gọi hàm; heap do chương trình xin lúc chạy (ví dụ `malloc()`) và tồn tại cho tới khi được giải phóng.', '**Stack versus heap**: the stack is allocated and released automatically with each function call; the heap is requested by the program at run time (for example with `malloc()`) and lives until it is freed.'),
+      bi('**Trong chương trình C**, vùng data tách làm hai: dữ liệu đã khởi tạo (`int y = 15;` ở ngoài hàm) và dữ liệu chưa khởi tạo (`int x;` ở ngoài hàm). Tham số dòng lệnh `argc`, `argv` nằm ở phần địa chỉ cao nhất, phía trên stack.', '**In a C program** the data section is split in two: initialized data (`int y = 15;` outside any function) and uninitialized data (`int x;` outside any function). The command-line arguments `argc`, `argv` are at the highest addresses, above the stack.'),
+      bi('**Dễ nhầm con trỏ**: với `int *values = malloc(...)` khai báo trong hàm, biến con trỏ `values` nằm ở stack, còn vùng nhớ mà nó trỏ tới nằm ở heap.', '**Easily confused**: with `int *values = malloc(...)` declared inside a function, the pointer variable `values` is on the stack, while the memory it points to is on the heap.'),
+      bi('**Hoạt động hiện tại** của tiến trình được thể hiện bởi bộ đếm chương trình (program counter, PC) và các thanh ghi của bộ xử lý, không phải bởi một vùng nhớ.', 'The **current activity** of a process is given by the program counter (PC) and the processor registers, not by a memory section.'),
+    ],
+    table: {
+      headers: [bi('Vùng', 'Section'), bi('Chứa', 'Holds'), bi('Kích thước lúc chạy', 'Size at run time')],
+      rows: [
+        ['Text', bi('Mã chương trình', 'Program code'), bi('Cố định', 'Fixed')],
+        ['Data', bi('Biến toàn cục', 'Global variables'), bi('Cố định', 'Fixed')],
+        ['Heap', bi('Bộ nhớ cấp phát động lúc chạy', 'Memory allocated dynamically at run time'), bi('Thay đổi', 'Changes')],
+        ['Stack', bi('Tham số hàm, địa chỉ trả về, biến cục bộ', 'Function parameters, return addresses, local variables'), bi('Thay đổi', 'Changes')],
+      ],
+    },
+    covers: ['proc-04', 'proc-x1'],
+  },
+  {
+    title: bi('Phân loại tiến trình', 'Kinds of processes'),
+    points: [
+      bi('**Tiến trình hệ thống (system process)** do tài khoản hệ thống tạo ra, chạy các dịch vụ thiết yếu.', 'A **system process** is created by system accounts and runs essential system services.'),
+      bi('**Tiến trình người dùng (user process)** do tài khoản người dùng tạo ra, thường là ứng dụng như Word, Excel, Messenger.', 'A **user process** is created by user accounts, usually an application such as Word, Excel or Messenger.'),
+      bi('**Burst** là một khoảng thời gian. Tiến trình chạy luân phiên giữa **CPU burst** (đang tính toán) và **I/O burst** (đang chờ vào/ra).', 'A **burst** is a stretch of time. A process alternates between **CPU bursts** (computing) and **I/O bursts** (waiting for input/output).'),
+      bi('**Tiến trình thiên về CPU (CPU-bound)** dùng phần lớn thời gian để tính toán: ít CPU burst nhưng mỗi burst dài.', 'A **CPU-bound process** spends most of its time computing: few CPU bursts, each one long.'),
+      bi('**Tiến trình thiên về I/O (I/O-bound)** thực hiện nhiều thao tác đọc ghi thiết bị: nhiều CPU burst nhưng rất ngắn, hay chuyển sang waiting. Nó vẫn cần CPU, chỉ là mỗi lần dùng ít.', 'An **I/O-bound process** does many device reads and writes: many CPU bursts that are very short, and it often goes to waiting. It still needs the CPU, only for a short time each turn.'),
+      bi('**Ảnh hưởng tới lập lịch**: trộn hai loại giúp cả CPU lẫn thiết bị đều bận. Toàn tiến trình thiên về I/O thì CPU rỗi; toàn tiến trình thiên về CPU thì thiết bị rỗi.', '**Effect on scheduling**: a mix of both kinds keeps the CPU and the devices busy. With only I/O-bound processes the CPU is idle; with only CPU-bound processes the devices are idle.'),
+    ],
+    covers: ['proc-x7'],
+  },
+  {
+    title: bi('Năm trạng thái của tiến trình', 'The five process states'),
+    points: [
+      bi('**Mỗi lõi CPU chỉ có một tiến trình running** tại một thời điểm; nhiều tiến trình khác có thể cùng ở ready hoặc waiting.', '**Only one process is running on each CPU core** at any moment; many others can be ready or waiting.'),
+      bi('**Ready khác waiting**: ready đã có đủ mọi thứ, chỉ thiếu CPU; waiting đang chờ một sự kiện (I/O xong, tiến trình con kết thúc...), nên dù CPU rỗi cũng chưa chạy được.', '**Ready versus waiting**: a ready process has everything except the CPU; a waiting process is waiting for an event (I/O completion, a child terminating...), so it cannot run even if the CPU is idle.'),
+      bi('**Số trạng thái không giống nhau ở mọi hệ điều hành**: năm trạng thái là mô hình chung, từng hệ có thể đặt tên khác hoặc chia nhỏ hơn.', '**The number of states is not the same in every operating system**: five states is the general model; a given system may use other names or split them further.'),
+    ],
+    table: {
+      headers: [bi('Trạng thái', 'State'), bi('Ý nghĩa', 'Meaning')],
+      rows: [
+        [bi('New (mới)', 'New'), bi('Đang được tạo', 'Being created')],
+        [bi('Ready (sẵn sàng)', 'Ready'), bi('Chờ được cấp CPU', 'Waiting to be given the CPU')],
+        [bi('Running (đang chạy)', 'Running'), bi('Lệnh đang được thực thi', 'Instructions are being executed')],
+        [bi('Waiting (chờ)', 'Waiting'), bi('Chờ một sự kiện xảy ra, ví dụ I/O', 'Waiting for an event, such as I/O')],
+        [bi('Terminated (kết thúc)', 'Terminated'), bi('Đã thực thi xong', 'Has finished execution')],
+      ],
+    },
+    covers: ['proc-03'],
+  },
+  {
+    title: bi('Chuyển trạng thái', 'State transitions'),
+    points: [
+      bi('**Chỉ có một đường vào running, đó là từ ready**, và chỉ bộ lập lịch quyết định. Vì vậy không có Waiting → Running và không có New → Running.', '**The only way into running is from ready**, and only the scheduler decides it. So there is no Waiting → Running and no New → Running.'),
+      bi('**I/O xong thì về ready, không lên thẳng running**: lúc đó CPU đang chạy tiến trình khác, nên tiến trình phải xếp hàng chờ lập lịch.', '**When I/O completes the process goes to ready, not straight to running**: the CPU is busy with another process at that time, so it must queue for scheduling.'),
+      bi('**Running có ba lối ra**: về ready (bị ngắt hoặc hết lượng thời gian), sang waiting (tự yêu cầu I/O hay chờ sự kiện), sang terminated (kết thúc).', '**Running has three exits**: to ready (interrupted or time slice expired), to waiting (it asks for I/O or waits for an event), to terminated (it exits).'),
+      bi('**Không có Ready → Waiting**: muốn chờ I/O thì tiến trình phải đang chạy để phát ra yêu cầu I/O.', '**There is no Ready → Waiting**: to wait for I/O a process must be running in order to issue the I/O request.'),
+    ],
+    table: {
+      headers: [bi('Chuyển', 'Transition'), bi('Nguyên nhân', 'Cause')],
+      rows: [
+        ['New → Ready', bi('Được chấp nhận vào hệ thống (admitted)', 'Admitted')],
+        ['Ready → Running', bi('Bộ lập lịch cấp CPU (scheduler dispatch)', 'Scheduler dispatch')],
+        ['Running → Ready', bi('Bị ngắt (interrupt), hết lượng thời gian', 'Interrupt, time slice expired')],
+        ['Running → Waiting', bi('Yêu cầu I/O hoặc chờ sự kiện', 'I/O or event wait')],
+        ['Waiting → Ready', bi('I/O hoặc sự kiện hoàn tất', 'I/O or event completion')],
+        ['Running → Terminated', bi('Kết thúc (exit)', 'Exit')],
+      ],
+    },
+    covers: ['proc-03', 'proc-q4-1'],
+  },
+  {
+    title: bi('Khối điều khiển tiến trình (PCB)', 'Process control block (PCB)'),
+    points: [
+      bi('**PCB (process control block)**, còn gọi là khối điều khiển tác vụ (task control block), là cấu trúc dữ liệu trong nhân lưu mọi thông tin quản lý của một tiến trình. Mỗi tiến trình có một PCB.', 'The **PCB (process control block)**, also called the task control block, is the kernel data structure that holds all management information of a process. Each process has one PCB.'),
+      bi('**PCB không chứa** toàn bộ mã lệnh của chương trình hay nội dung các trang bộ nhớ. Nó chỉ ghi vùng nhớ nào được cấp cho tiến trình.', 'The **PCB does not contain** the whole program code or the contents of the memory pages. It only records which memory is allocated to the process.'),
+      bi('**Vì sao lưu PC và thanh ghi**: để khi được cấp CPU trở lại, tiến trình chạy tiếp đúng chỗ đã dừng.', '**Why the PC and registers are saved**: so that when the process gets the CPU again, it continues exactly where it stopped.'),
+      bi('**Trong Linux**, PCB là cấu trúc C `task_struct`: `pid` (mã định danh), `state` (trạng thái), `time_slice` (thông tin lập lịch), `parent` (tiến trình cha), `children` (danh sách con), `files` (các tệp đang mở), `mm` (không gian địa chỉ).', '**In Linux** the PCB is the C structure `task_struct`: `pid` (identifier), `state`, `time_slice` (scheduling information), `parent`, `children` (list of children), `files` (open files), `mm` (address space).'),
+    ],
+    table: {
+      headers: [bi('Thông tin trong PCB', 'Information in the PCB'), bi('Nội dung', 'Content')],
+      rows: [
+        [bi('Trạng thái tiến trình', 'Process state'), 'new, ready, running, waiting...'],
+        [bi('Bộ đếm chương trình (PC)', 'Program counter (PC)'), bi('Vị trí lệnh sẽ thực thi tiếp theo', 'Location of the next instruction to execute')],
+        [bi('Thanh ghi CPU', 'CPU registers'), bi('Nội dung mọi thanh ghi của tiến trình', 'Contents of all registers of the process')],
+        [bi('Thông tin lập lịch CPU', 'CPU scheduling information'), bi('Độ ưu tiên, con trỏ tới hàng đợi lập lịch', 'Priority, pointers to scheduling queues')],
+        [bi('Thông tin quản lý bộ nhớ', 'Memory-management information'), bi('Vùng nhớ được cấp cho tiến trình', 'Memory allocated to the process')],
+        [bi('Thông tin thống kê (accounting)', 'Accounting information'), bi('Thời gian CPU đã dùng, thời gian từ khi bắt đầu, giới hạn thời gian', 'CPU time used, elapsed time since start, time limits')],
+        [bi('Trạng thái vào/ra', 'I/O status information'), bi('Thiết bị I/O được cấp, danh sách tệp đang mở', 'I/O devices allocated, list of open files')],
+      ],
+    },
+    covers: ['proc-x2'],
+  },
+  {
+    title: bi('Lập lịch tiến trình và các hàng đợi', 'Process scheduling and queues'),
+    points: [
+      bi('**Bộ lập lịch tiến trình (process scheduler)** chọn một trong các tiến trình sẵn sàng để chạy tiếp trên một lõi CPU.', 'The **process scheduler** selects one of the available processes to run next on a CPU core.'),
+      bi('**Vì sao cần lập lịch**: có nhiều tiến trình nhưng ít CPU; cần tối đa hóa việc sử dụng CPU và tài nguyên, chuyển nhanh tiến trình lên CPU và không để người dùng phải chờ lâu.', '**Why scheduling is needed**: there are many processes but few CPUs; the goals are to maximize the use of the CPU and other resources, switch processes onto the CPU quickly and not keep users waiting.'),
+      bi('**Hàng đợi sẵn sàng (ready queue)**: mọi tiến trình đang ở trong bộ nhớ chính, sẵn sàng và chờ được chạy.', 'The **ready queue** holds all processes that are in main memory, ready and waiting to execute.'),
+      bi('**Hàng đợi chờ (wait queue)**: các tiến trình đang chờ một sự kiện, ví dụ I/O. Có nhiều hàng đợi chờ, mỗi loại sự kiện hoặc thiết bị một hàng.', 'A **wait queue** holds processes waiting for an event, such as I/O. There are several wait queues, one per kind of event or device.'),
+      bi('**Cấu trúc hàng đợi**: danh sách liên kết các PCB. Đầu hàng đợi giữ con trỏ tới PCB đầu (head) và cuối (tail), mỗi PCB trỏ tới PCB kế tiếp. Thứ nằm trong hàng đợi là PCB, không phải cả vùng nhớ của tiến trình.', '**Queue structure**: a linked list of PCBs. The queue header points to the first (head) and last (tail) PCB, and each PCB points to the next. What sits in the queue is the PCB, not the whole memory of the process.'),
+      bi('**Rời CPU rồi đi đâu**: yêu cầu I/O thì vào hàng đợi chờ I/O; hết lượng thời gian (time slice) thì về thẳng ready queue; tạo con rồi chờ con thì vào hàng đợi chờ con kết thúc; chờ ngắt thì vào hàng đợi chờ ngắt. Chờ xong đều quay lại ready queue, vòng này lặp tới khi tiến trình kết thúc.', '**Where a process goes after the CPU**: an I/O request sends it to the I/O wait queue; an expired time slice sends it straight back to the ready queue; creating a child and waiting for it sends it to the child-termination wait queue; waiting for an interrupt sends it to the interrupt wait queue. After waiting it always returns to the ready queue, and the cycle repeats until the process terminates.'),
+      bi('**Ba loại bộ lập lịch theo thời hạn**: dài hạn (long-term) chọn việc nào được nạp vào bộ nhớ; ngắn hạn (short-term, còn gọi là bộ lập lịch CPU) chọn tiến trình ready nào được chạy; trung hạn (medium-term) tạm đưa tiến trình ra đĩa rồi nạp lại (swapping). Không có loại nào tên "quick-term".', '**Three schedulers by time scale**: long-term chooses which jobs are loaded into memory; short-term (the CPU scheduler) chooses which ready process runs; medium-term moves processes out to disk and back (swapping). There is no "quick-term" scheduler.'),
+    ],
+    covers: ['proc-q4-1', 'proc-03'],
+  },
+  {
+    title: bi('Chuyển ngữ cảnh', 'Context switch'),
+    points: [
+      bi('**Chuyển ngữ cảnh (context switch)** xảy ra khi CPU chuyển từ tiến trình này sang tiến trình khác: lưu trạng thái của tiến trình cũ, rồi nạp trạng thái đã lưu của tiến trình mới.', 'A **context switch** happens when the CPU moves from one process to another: the state of the old process is saved, then the saved state of the new process is loaded.'),
+      bi('**Ngữ cảnh (context)** của một tiến trình được biểu diễn trong PCB của nó.', 'The **context** of a process is represented in its PCB.'),
+      bi('**Trình tự**: P0 đang chạy → có ngắt hoặc lời gọi hệ thống → hệ điều hành lưu trạng thái vào PCB0 → nạp trạng thái từ PCB1 → P1 chạy. Khi chuyển ngược lại thì lưu PCB1, nạp PCB0. P0 đứng yên trong suốt lúc P1 chạy.', '**Sequence**: P0 is running → an interrupt or system call occurs → the OS saves the state into PCB0 → loads the state from PCB1 → P1 runs. Switching back saves PCB1 and loads PCB0. P0 is idle all the time P1 is running.'),
+      bi('**Tiến trình bị thay không phải luôn vào hàng đợi waiting**: nếu bị ngắt hoặc hết lượng thời gian thì nó về ready; chỉ khi nó yêu cầu I/O hay chờ sự kiện mới vào waiting.', '**The replaced process does not always go to the waiting queue**: if it was interrupted or its time slice expired it goes to ready; only if it asked for I/O or waits for an event does it go to waiting.'),
+      bi('**Là chi phí phụ (overhead)** vì trong lúc chuyển, hệ thống không làm việc hữu ích nào cho người dùng; hai tiến trình không chạy song song trong lúc đó.', '**It is overhead** because the system does no useful work for users while switching; the two processes do not run in parallel during that time.'),
+      bi('**Sau khi chuyển**, tiến trình cũ vẫn còn PCB và sẽ chạy tiếp từ chỗ dừng, không phải chạy lại từ đầu.', '**After the switch** the old process still has its PCB and will continue from where it stopped, not from the beginning.'),
+      bi('**Thời gian chuyển phụ thuộc vào**: độ phức tạp của hệ điều hành và PCB (càng phức tạp càng lâu) và hỗ trợ phần cứng. CPU có nhiều bộ thanh ghi thì giữ được nhiều ngữ cảnh cùng lúc nên chuyển nhanh hơn.', '**The switch time depends on** the complexity of the OS and the PCB (more complex means longer) and on hardware support. A CPU with several register sets can hold several contexts at once, so it switches faster.'),
+    ],
+    covers: ['proc-q4-1', 'proc-x5'],
+  },
+  {
+    title: bi('Tạo tiến trình', 'Process creation'),
+    points: [
+      bi('**Cây tiến trình**: tiến trình cha (parent) tạo tiến trình con (child), con lại tạo tiến trình khác, thành một cây. Mỗi tiến trình được nhận diện bằng một mã định danh **PID (process identifier)** duy nhất.', '**Process tree**: a parent process creates child processes, which create others, forming a tree. Each process is identified by a unique **PID (process identifier)**.'),
+      bi('**Trong Linux**, gốc của cây là `systemd` với PID bằng 1. Các tiến trình như `logind` và `sshd` là con của nó; đăng nhập xong có shell `bash`; lệnh gõ trong shell như `ps`, `vim` là con của `bash`.', '**In Linux** the root of the tree is `systemd` with PID 1. Processes such as `logind` and `sshd` are its children; after login there is a `bash` shell; commands typed in the shell such as `ps` and `vim` are children of `bash`.'),
+      bi('**Ba lựa chọn chia sẻ tài nguyên**: cha và con chia sẻ toàn bộ; con chỉ dùng một phần tài nguyên của cha; không chia sẻ gì.', '**Three resource-sharing options**: parent and children share everything; children use only part of the resources of the parent; nothing is shared.'),
+      bi('**Hai lựa chọn thực thi**: cha chạy đồng thời với con; hoặc cha chờ đến khi các con kết thúc rồi mới chạy tiếp.', '**Two execution options**: the parent runs concurrently with its children; or the parent waits until the children have terminated.'),
+      bi('**Hai lựa chọn không gian địa chỉ**: con là bản sao của cha (cùng chương trình và dữ liệu); hoặc con được nạp một chương trình mới.', '**Two address-space options**: the child is a duplicate of the parent (same program and data); or the child has a new program loaded into it.'),
+    ],
+    covers: ['proc-x3'],
+  },
+  {
+    title: bi('fork(), exec(), wait(), exit() trong Unix', 'fork(), exec(), wait(), exit() in Unix'),
+    points: [
+      bi('**Giá trị trả về của `fork()`** là cách để cha và con đi hai nhánh khác nhau: con nhận 0, cha nhận PID của con (số dương), số âm nghĩa là tạo thất bại.', 'The **return value of `fork()`** is how parent and child take different branches: the child gets 0, the parent gets the PID of the child (positive), and a negative value means the creation failed.'),
+      bi('**Sau `fork()`** cả hai tiến trình cùng chạy tiếp từ lệnh ngay sau `fork()`. Con có bản sao riêng của biến, nên sửa biến ở con không làm đổi biến ở cha.', '**After `fork()`** both processes continue from the instruction right after it. The child has its own copy of the variables, so changing one in the child does not change it in the parent.'),
+      bi('**`exec()` không tạo tiến trình mới**: nó thay chương trình bên trong tiến trình đang có, PID giữ nguyên. Nếu thành công, mã cũ sau `exec()` không bao giờ chạy.', '**`exec()` does not create a new process**: it replaces the program inside the existing process and the PID stays the same. If it succeeds, the old code after `exec()` never runs.'),
+      bi('**Mẫu thường gặp**: cha gọi `fork()`; con (nhánh `pid == 0`) gọi `execlp()` để chạy chương trình khác, ví dụ `ls`; cha (nhánh `pid > 0`) gọi `wait()` rồi mới làm tiếp.', '**The usual pattern**: the parent calls `fork()`; the child (branch `pid == 0`) calls `execlp()` to run another program, for example `ls`; the parent (branch `pid > 0`) calls `wait()` before going on.'),
+      bi('**Thứ tự chạy**: có `wait()` thì con chạy xong hết, cha mới in tiếp. Không có `wait()` thì thứ tự do bộ lập lịch quyết định: cha trước, con trước hay đan xen đều có thể, chương trình không được giả định gì.', '**Execution order**: with `wait()` the child finishes everything before the parent prints. Without `wait()` the order is up to the scheduler: parent first, child first or interleaved are all possible, and the program must not assume any of them.'),
+      bi('**Cho mỗi bên ngủ một chút trong vòng lặp** (ví dụ `usleep()`) làm nó nhường CPU, nên đầu ra của cha và con thường đan xen nhau.', '**Letting each side sleep briefly inside its loop** (for example with `usleep()`) makes it give up the CPU, so the outputs of parent and child are usually interleaved.'),
+      bi('**Nhiều `fork()` liên tiếp**: mỗi `fork()` được mọi tiến trình đang có thực hiện, nên số tiến trình gấp đôi sau mỗi lần; n lần `fork()` không điều kiện cho 2ⁿ tiến trình kể cả tiến trình ban đầu (hai lần thì có 4).', '**Several `fork()` calls in a row**: each `fork()` is executed by every existing process, so the number doubles each time; n unconditional `fork()` calls give 2ⁿ processes including the original one (two calls give 4).'),
+    ],
+    table: {
+      headers: [bi('Lời gọi', 'Call'), bi('Ai gọi', 'Caller'), bi('Tác dụng', 'Effect')],
+      rows: [
+        ['`fork()`', bi('Cha', 'Parent'), bi('Tạo tiến trình con là bản sao của cha', 'Creates a child that is a copy of the parent')],
+        ['`exec()`', bi('Thường là con', 'Usually the child'), bi('Thay không gian bộ nhớ bằng chương trình mới', 'Replaces the memory space with a new program')],
+        ['`wait()`', bi('Cha', 'Parent'), bi('Chờ con kết thúc, nhận trạng thái và PID', 'Waits for a child to end, gets its status and PID')],
+        ['`exit()`', bi('Tiến trình muốn kết thúc', 'The process that ends'), bi('Kết thúc chính nó, trả tài nguyên', 'Ends itself, gives back resources')],
+        ['`abort()`', bi('Cha', 'Parent'), bi('Buộc một tiến trình con kết thúc (trên Unix thật, cha thường dùng `kill()`)', 'Forces a child to end (on a real Unix the parent usually calls `kill()`)')],
+      ],
+    },
+    covers: ['proc-x3', 'proc-x8'],
+  },
+  {
+    title: bi('Kết thúc tiến trình, zombie, orphan', 'Process termination, zombie, orphan'),
+    points: [
+      bi('**Tự kết thúc**: tiến trình chạy lệnh cuối rồi gọi `exit()` để hệ điều hành xóa nó. Dữ liệu trạng thái được trả cho cha qua `wait()`, tài nguyên được hệ điều hành thu hồi.', '**Normal termination**: a process runs its last statement and calls `exit()` so that the OS deletes it. Status data is returned to the parent through `wait()`, and its resources are deallocated by the OS.'),
+      bi('**Cha kết thúc con** bằng `abort()` vì: con dùng quá tài nguyên được cấp; việc giao cho con không còn cần; hoặc cha sắp kết thúc mà hệ điều hành không cho con chạy tiếp khi không còn cha.', '**A parent terminates a child** with `abort()` because: the child exceeded its allocated resources; the task given to the child is no longer needed; or the parent is exiting and the OS does not let the child continue without a parent.'),
+      bi('**Kết thúc dây chuyền (cascading termination)**: ở một số hệ điều hành, cha kết thúc thì mọi con, cháu cũng bị kết thúc. Việc này do hệ điều hành khởi tạo. Chiều ngược lại không có: con kết thúc không làm cha kết thúc.', '**Cascading termination**: in some operating systems, when a parent terminates, all its children and grandchildren are terminated too. It is initiated by the operating system. The reverse does not happen: a child ending does not end its parent.'),
+      bi('**`pid = wait(&status)`** cho cha chờ một tiến trình con; nó trả về PID của con đã kết thúc, còn trạng thái kết thúc được ghi vào `status`. Nhờ PID, cha biết con nào vừa xong.', '**`pid = wait(&status)`** lets the parent wait for a child; it returns the PID of the terminated child, and the exit status is stored in `status`. The PID tells the parent which child has finished.'),
+      bi('**Zombie**: tiến trình con đã kết thúc nhưng cha chưa gọi `wait()`. Nó không còn chạy, nhưng mục của nó trong bảng tiến trình vẫn được giữ để cha lấy trạng thái kết thúc; cha gọi `wait()` thì mục này mới được xóa.', '**Zombie**: a child that has terminated but whose parent has not yet called `wait()`. It no longer runs, but its entry in the process table is kept so that the parent can read the exit status; the entry is removed when the parent calls `wait()`.'),
+      bi('**Orphan**: tiến trình con còn đó nhưng cha đã kết thúc mà không gọi `wait()`. Trong Unix/Linux, orphan được giao cho một tiến trình khác làm cha (`init` hoặc `systemd`), tiến trình này sẽ gọi `wait()`.', '**Orphan**: a child left behind because its parent terminated without calling `wait()`. In Unix/Linux an orphan is given a new parent (`init` or `systemd`), which will call `wait()`.'),
+      bi('**Phân biệt nhanh**: zombie là con chết trước, cha chưa hỏi tới; orphan là cha chết trước, con mất cha. Zombie không phải là tiến trình chờ I/O lâu hay tiến trình ưu tiên thấp bị bỏ đói (starvation).', '**Quick distinction**: a zombie is a child that died first and was not collected; an orphan is a child whose parent died first. A zombie is not a process waiting long for I/O, nor a low-priority process that suffers starvation.'),
+    ],
+    covers: ['proc-x4', 'proc-x6', 'proc-x3'],
+  },
+  {
+    title: bi('Kiến trúc đa tiến trình: trình duyệt Chrome', 'Multiprocess architecture: the Chrome browser'),
+    points: [
+      bi('**Vấn đề của trình duyệt một tiến trình**: một trang web gây lỗi có thể làm treo hoặc sập cả trình duyệt.', '**Problem of a single-process browser**: one faulty web page can hang or crash the whole browser.'),
+      bi('**Chrome tách thành ba loại tiến trình**: browser, renderer và plug-in. Một trang hỏng chỉ làm hỏng tiến trình của trang đó.', '**Chrome is split into three kinds of processes**: browser, renderer and plug-in. A failing page takes down only its own process.'),
+      bi('**Browser** quản lý giao diện người dùng, đĩa và I/O mạng.', 'The **browser** process manages the user interface, disk and network I/O.'),
+      bi('**Renderer** hiển thị trang web, xử lý HTML và JavaScript; mỗi trang web mở ra tạo một renderer mới. Nó chạy trong **sandbox**, bị hạn chế truy cập đĩa và mạng, để giảm tác hại của lỗ hổng bảo mật.', 'A **renderer** displays web pages and handles HTML and JavaScript; a new renderer is created for each web page opened. It runs in a **sandbox** that restricts disk and network I/O, to limit the effect of security holes.'),
+      bi('**Plug-in**: mỗi loại plug-in chạy trong một tiến trình riêng.', '**Plug-in**: each type of plug-in runs in its own process.'),
+      bi('**Ý nghĩa chung**: đây là ví dụ một ứng dụng có nhiều tiến trình, đổi lấy cô lập lỗi và an toàn bằng cách tốn thêm bộ nhớ.', '**The general point**: this is one application with many processes, gaining fault isolation and security at the cost of more memory.'),
+    ],
+    covers: ['proc-q4-2'],
+  },
+];

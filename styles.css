@@ -242,6 +242,7 @@ h1, h2, h3, h4, p { margin: 0; }
   align-items: center;
   gap: 8px;
   height: 32px;
+  white-space: nowrap;
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--line-strong);
@@ -626,6 +627,16 @@ main {
   color: var(--ink-2);
   font-size: 14px;
 }
+.note-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+.note-list { display: flex; flex-direction: column; gap: 12px; }
+.note-block summary { font-size: 16px; font-weight: 600; cursor: pointer; }
+.note-block summary .mono { margin: 0 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.note-block .guide-list { margin-top: 12px; line-height: 1.6; }
+.note-block strong { font-weight: 600; color: var(--ink); }
+.note-block th, .note-block td { white-space: normal; min-width: 96px; vertical-align: top; }
+.note-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; font-size: 12px; color: var(--muted); }
+.note-links .dot-btn { width: 32px; }
+.note-links span { margin-right: 4px; }
 .formula-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .formula-row {
   padding: 12px 16px;
@@ -886,6 +897,7 @@ main {
 .ex-item-btn.active { border-color: var(--accent); background: var(--accent-soft); }
 .inline-code {
   font-family: var(--mono);
+  font-variant-ligatures: none;
   font-size: 12px;
   background: var(--raised);
   border: 1px solid var(--line);
