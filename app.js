@@ -81,6 +81,7 @@ function freshState() {
     mock: null,
     topicTests: {},
     useExtra: false,
+    instant: false,
   };
 }
 
@@ -258,11 +259,19 @@ function renderExtraTag(q) {
   return q.extra ? `<span class="tag">${L('Câu bổ sung', 'Extra question')}</span>` : '';
 }
 
-function renderExtraOption(count) {
+function renderOption(key, text) {
   return `<label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-2);cursor:pointer">
-    <input type="checkbox" data-extra-option ${state.useExtra ? 'checked' : ''} style="margin-top:3px">
-    <span>${L(`Thêm ${count} câu lý thuyết bổ sung`, `Add ${count} extra theory questions`)}</span>
+    <input type="checkbox" data-option="${key}" ${state[key] ? 'checked' : ''} style="margin-top:3px">
+    <span>${text}</span>
   </label>`;
+}
+
+function renderExtraOption(count) {
+  return renderOption('useExtra', L(`Thêm ${count} câu lý thuyết bổ sung`, `Add ${count} extra theory questions`));
+}
+
+function renderInstantOption() {
+  return renderOption('instant', L('Chấm từng câu ngay khi làm: kiểm tra xong là khóa câu đó và hiện lời giải', 'Check each question as I go: a checked question is locked and shows its solution'));
 }
 
 const ARROW_DEFS = `<defs>
@@ -951,7 +960,10 @@ function renderTestSetup(topic) {
       <li>${L('<strong>Ít hơn</strong>: chọn ngẫu nhiên.', '<strong>Fewer</strong>: a random pick.')}</li>
       <li>${L('Nộp bài xong, câu nào cũng có lời giải.', 'After you submit, every question shows its solution.')}</li>
     </ul>
-    <div style="margin-bottom:16px">${renderExtraOption(QUESTIONS.filter(q => q.extra && q.topic === topic.id).length)}</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
+      ${renderExtraOption(QUESTIONS.filter(q => q.extra && q.topic === topic.id).length)}
+      ${renderInstantOption()}
+    </div>
     <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
       <div class="field-box" style="width:140px">
         <label for="test-count">${L(`Số câu (1–${most})`, `Questions (1–${most})`)}</label>
@@ -1030,7 +1042,7 @@ function renderMock() {
       <div class="page-head">
         <div>
           <h1>${L('Đề thi thử cuối kỳ (Mock)', 'Final mock exam')}</h1>
-          <p>${L('Đề gồm 3 dạng câu hỏi: trắc nghiệm 1 đáp án, trắc nghiệm nhiều đáp án và bài tập điền đáp án. Nộp bài xong mới chấm điểm và mở lời giải chi tiết.', 'Three question types: single-answer, multiple-answer and fill-in problems. Marks and solutions appear only after you submit.')}</p>
+          <p>${L('Đề gồm 3 dạng câu hỏi: trắc nghiệm 1 đáp án, trắc nghiệm nhiều đáp án và bài tập điền đáp án. Điểm và lời giải hiện sau khi nộp bài, hoặc sau từng câu nếu bật chấm ngay.', 'Three question types: single-answer, multiple-answer and fill-in problems. Marks and solutions appear after you submit, or after each question if you turn on instant checking.')}</p>
         </div>
       </div>
 
@@ -1081,6 +1093,7 @@ function renderMock() {
             ${L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật chưa công bố, 50 câu là ước lượng.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. Its number of questions has not been announced; 50 is an estimate.')}
           </div>
           ${renderExtraOption(QUESTIONS.filter(q => q.extra && (ui.mockScope === 'all' || TOPIC_MAP[q.topic].core)).length)}
+          ${renderInstantOption()}
           <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">${L('Bắt đầu làm đề thi thử', 'Start the mock exam')}</button>
         </aside>
       </div>
@@ -1095,6 +1108,8 @@ function renderExam(m) {
   const timed = Boolean(m.expiresAt);
   const item = m.items[m.index];
   const topic = TOPIC_MAP[item.data.topic];
+  const shown = m.finished || item.checked;
+  const checked = m.finished ? [] : m.items.filter(it => it.checked);
   const total = mockSum(m.items, mockItemSize);
   const answeredCount = mockSum(m.items, mockItemAnswered);
   const remainingSec = m.finished ? 0 : Math.max(0, Math.floor((m.expiresAt - Date.now()) / 1000));
@@ -1143,22 +1158,22 @@ function renderExam(m) {
     const isCorr = i => (q.kind === 'multi' ? q.answer.includes(i) : q.answer === i);
     const opts = q.options.map((opt, i) => {
       let cls = 'option-btn';
-      if (m.finished) {
+      if (shown) {
         if (isCorr(i) && isSel(i)) cls += ' correct';
         else if (isSel(i) && !isCorr(i)) cls += ' wrong';
         else if (isCorr(i) && !isSel(i)) cls += ' missed';
       } else if (isSel(i)) cls += ' selected';
       const letter = String.fromCharCode(65 + i);
-      return `<button type="button" class="${cls}" data-action="mock-pick" data-idx="${i}" ${m.finished ? 'disabled' : ''}>
+      return `<button type="button" class="${cls}" data-action="mock-pick" data-idx="${i}" ${shown ? 'disabled' : ''}>
         <span class="opt-ind">${q.kind === 'multi' ? (isSel(i) ? '✓' : letter) : letter}</span>
         <span class="opt-text">${esc(opt)}</span>
       </button>`;
     }).join('');
-    const ok = m.finished ? isQuestionCorrect(q, item.selection) : false;
+    const ok = shown ? isQuestionCorrect(q, item.selection) : false;
     bodyHtml = `
       <div class="q-prompt">${rich(q.prompt)}</div>
       <div class="options">${opts}</div>
-      ${m.finished ? `<div class="feedback ${ok ? 'ok' : 'err'}">
+      ${shown ? `<div class="feedback ${ok ? 'ok' : 'err'}">
         <div class="feedback-title">${ok ? L('Chính xác', 'Correct') : L('Chưa chính xác', 'Not correct')}</div>
         <div class="feedback-body">${rich(q.explanation)}</div>
         ${renderSteps(q)}
@@ -1172,12 +1187,12 @@ function renderExam(m) {
     </table></div>` : '';
     const fields = ex.fields.map(f => {
       const val = item.values[f.key] ?? '';
-      const fOk = m.finished ? isFieldCorrect(f, val) : false;
-      const cls = `field-input ${m.finished ? (fOk ? 'ok' : 'err') : ''}`;
+      const fOk = shown ? isFieldCorrect(f, val) : false;
+      const cls = `field-input ${shown ? (fOk ? 'ok' : 'err') : ''}`;
       return `<div class="field-box">
         <label for="mf-${f.key}">${esc(f.label)}</label>
-        <input id="mf-${f.key}" class="${cls}" type="text" value="${html(val)}" data-mock-field="${f.key}" placeholder="${L('Nhập đáp án', 'Your answer')}" ${m.finished ? 'readonly' : ''}>
-        ${m.finished && !fOk ? `<span class="field-ans">${L('Đáp án', 'Answer')}: ${esc(f.answer)}</span>` : ''}
+        <input id="mf-${f.key}" class="${cls}" type="text" value="${html(val)}" data-mock-field="${f.key}" placeholder="${L('Nhập đáp án', 'Your answer')}" ${shown ? 'readonly' : ''}>
+        ${shown && !fOk ? `<span class="field-ans">${L('Đáp án', 'Answer')}: ${esc(f.answer)}</span>` : ''}
       </div>`;
     }).join('');
     bodyHtml = `
@@ -1186,7 +1201,7 @@ function renderExam(m) {
       ${tbl}
       ${ex.partial ? `<p style="font-size:13px;font-weight:500;margin:12px 0">${L('Câu này chỉ hỏi:', 'This question asks only for:')}</p>` : ''}
       <div class="field-grid">${fields}</div>
-      ${m.finished ? `<div class="feedback">
+      ${shown ? `<div class="feedback">
         <div class="feedback-title">${L('Lời giải chi tiết', 'Detailed solution')} (${rightParts(item)}/${itemParts(item)})</div>
         ${renderSteps(ex)}
       </div>` : ''}
@@ -1196,7 +1211,7 @@ function renderExam(m) {
   const dots = m.items.map((it, i) => {
     let cls = 'dot-btn';
     if (i === m.index) cls += ' current';
-    else if (m.finished) cls += mockItemScore(it) === mockItemSize(it) ? ' ok' : ' err';
+    else if (m.finished || it.checked) cls += mockItemScore(it) === mockItemSize(it) ? ' ok' : ' err';
     else if (mockItemAnswered(it) === mockItemSize(it)) cls += ' answered';
     return `<button type="button" class="${cls}" data-action="mock-jump" data-idx="${i}">${mockNumber(m.items, i)}${it.flagged ? '*' : ''}</button>`;
   }).join('');
@@ -1205,7 +1220,7 @@ function renderExam(m) {
     <div class="page-head" style="margin-bottom:16px">
       <div>
         ${timed ? `<h1>${L('Đề thi thử', 'Mock exam')} · ${esc(m.presetLabel)}</h1>` : `<h2>${L(`Kiểm tra cả bài · ${total} câu`, `Whole-topic test · ${total} questions`)}</h2>`}
-        <p>${timed ? `${esc(m.scopeLabel)} · ` : ''}${L(`Đã trả lời ${answeredCount}/${total} câu`, `${answeredCount}/${total} answered`)}</p>
+        <p>${timed ? `${esc(m.scopeLabel)} · ` : ''}${L(`Đã trả lời ${answeredCount}/${total} câu`, `${answeredCount}/${total} answered`)}${checked.length ? L(` · Đúng ${formatNumber(mockSum(checked, mockItemScore), 2)}/${mockSum(checked, mockItemSize)} câu đã chấm`, ` · ${formatNumber(mockSum(checked, mockItemScore), 2)}/${mockSum(checked, mockItemSize)} right so far`) : ''}</p>
       </div>
       <div class="head-actions">
         ${timed && !m.finished ? `<span class="timer-pill ${remainingSec < 300 ? 'urgent' : ''}" id="mock-timer">${mm}:${ss}</span>` : ''}
@@ -1235,7 +1250,10 @@ function renderExam(m) {
             <button type="button" class="btn btn-secondary" data-action="mock-jump" data-idx="${m.index - 1}" ${m.index === 0 ? 'disabled' : ''}>${L('Câu trước', 'Previous')}</button>
             <button type="button" class="btn btn-secondary" data-action="mock-jump" data-idx="${m.index + 1}" ${m.index === m.items.length - 1 ? 'disabled' : ''}>${L('Câu sau', 'Next')}</button>
           </div>
-          ${!m.finished ? `<button type="button" class="btn btn-ghost" data-action="cancel-mock">${L('Hủy đề này', 'Discard this exam')}</button>` : ''}
+          <div class="q-actions-right">
+            ${state.instant && !shown ? `<button type="button" class="btn btn-primary" data-action="check-mock">${L('Kiểm tra câu này', 'Check this question')}</button>` : ''}
+            ${!m.finished ? `<button type="button" class="btn btn-ghost" data-action="cancel-mock">${L('Hủy đề này', 'Discard this exam')}</button>` : ''}
+          </div>
         </div>
       </section>
 
@@ -1243,6 +1261,7 @@ function renderExam(m) {
         <h3>${L('Phiếu câu hỏi', 'Question map')}</h3>
         <div class="dot-grid">${dots}</div>
         <div style="margin-top:12px;font-size:12px;color:var(--muted)">${L('Dấu * là câu gắn cờ xem lại sau.', '* marks a question flagged for review.')}</div>
+        ${m.finished ? '' : `<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">${renderInstantOption()}</div>`}
       </aside>
     </div>
   `;
@@ -1524,6 +1543,7 @@ document.addEventListener('click', e => {
     const m = activeExam();
     if (!m || m.finished) return;
     const it = m.items[m.index];
+    if (it.checked) return;
     const idx = Number(btn.dataset.idx);
     if (it.data.kind === 'multi') {
       const cur = Array.isArray(it.selection) ? [...it.selection] : [];
@@ -1534,6 +1554,12 @@ document.addEventListener('click', e => {
     } else {
       it.selection = idx;
     }
+    save();
+    render();
+  } else if (action === 'check-mock') {
+    const m = activeExam();
+    if (!m || m.finished) return;
+    m.items[m.index].checked = true;
     save();
     render();
   } else if (action === 'mock-jump') {
@@ -1618,23 +1644,31 @@ document.addEventListener('input', e => {
   }
   const mockInput = e.target.closest('[data-mock-field]');
   const exam = mockInput && activeExam();
-  if (exam && !exam.finished) {
+  if (exam && !exam.finished && !exam.items[exam.index].checked) {
     exam.items[exam.index].values[mockInput.dataset.mockField] = mockInput.value;
     save();
   }
 });
 
 document.addEventListener('change', e => {
-  if (!e.target.closest('[data-extra-option]')) return;
-  state.useExtra = e.target.checked;
-  ui.testCount = {};
+  const { option } = e.target.dataset;
+  if (!option) return;
+  state[option] = e.target.checked;
+  if (option === 'useExtra') ui.testCount = {};
   save();
   render();
 });
 
 document.addEventListener('keydown', e => {
-  if (e.target.closest('input, textarea, select')) return;
   const route = currentRoute();
+  const exam = route.view === 'mock' || (route.view === 'topic' && ui.topicTab === 'test') ? activeExam() : null;
+  if (exam && e.key === 'Enter' && !e.target.closest('button, a, input:not([data-mock-field])')) {
+    const item = exam.items[exam.index];
+    if (exam.finished || item.checked) document.querySelector(`[data-action="mock-jump"][data-idx="${exam.index + 1}"]`)?.click();
+    else if (mockItemAnswered(item) === mockItemSize(item)) document.querySelector('[data-action="check-mock"]')?.click();
+    return;
+  }
+  if (e.target.closest('input, textarea, select')) return;
   if (route.view === 'topic' && ui.topicTab === 'theory') {
     const qs = topicQuestions(ui.topicId);
     const idx = ui.qIndexByTopic[ui.topicId] || 0;
