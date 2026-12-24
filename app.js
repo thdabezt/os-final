@@ -319,31 +319,45 @@ function renderRagGraph({ label, result, instances, holds, requests, at }) {
   </figure>`;
 }
 
-function renderProblemTable({ topic, table }, values, inputAttrs, locked) {
+function renderProblemTable({ topic, table }, values, inputAttrs, locked, part = '') {
   if (!table) return '';
   const draft = topic === 'scheduling' ? ['TAT', 'WT', 'RT'] : table.headers.some(h => String(h).startsWith('Max')) ? ['Need'] : [];
   const [width, mode] = draft[0] === 'Need' ? [88, 'text'] : [52, 'decimal'];
   const draftCell = (id, column) => {
-    const key = `draft-${id}-${column}`;
+    const key = `draft-${part}${id}-${column}`;
     return `<td class="draft-cell"><input class="field-input draft-input" style="width:${width}px" type="text" inputmode="${mode}" autocomplete="off" value="${html(values[key])}" ${inputAttrs(key)} aria-label="${L('Nháp', 'Draft')} ${column} ${html(id)}" ${locked ? 'readonly' : ''}></td>`;
   };
   return `<div class="table-wrap"><table ${draft.length ? 'class="draft-table"' : ''}>
       <thead><tr>${table.headers.map(h => `<th>${esc(h)}</th>`).join('')}${draft.map(h => `<th class="draft-cell">${h}</th>`).join('')}</tr></thead>
       <tbody>${table.rows.map(r => `<tr>${r.map(c => `<td class="mono">${esc(c)}</td>`).join('')}${draft.map(column => draftCell(r[0], column)).join('')}</tr>`).join('')}</tbody>
     </table></div>
-    ${draft.length ? `<p class="draft-note">${L(`Cột ${draft.join(', ')} là chỗ nháp: điền hay để trống đều được, không chấm điểm.`, `Scratch space (${draft.join(', ')}): fill it in or leave it blank, it is not marked.`)}</p>` : ''}`;
+    ${draft.length && !part ? `<p class="draft-note">${L(`Cột ${draft.join(', ')} là chỗ nháp: điền hay để trống đều được, không chấm điểm.`, `Scratch space (${draft.join(', ')}): fill it in or leave it blank, it is not marked.`)}</p>` : ''}`;
 }
 
-function ganttCharts({ visual }) {
-  return [visual].flat().filter(v => v?.kind === 'gantt' && v.data.algorithm).map(v => v.data);
+function ganttCharts({ id, visual }) {
+  const bank = [[...EXERCISES, ...QUESTIONS].find(x => x.id === id)?.visual].flat();
+  return [visual].flat().map((v, i) => v?.kind === 'gantt' && { algorithm: bank[i]?.data.algorithm, ...v.data }).filter(Boolean);
 }
 
 function ganttLeft(blocks, { id, burst }) {
   return burst - blocks.filter(b => b.id === id).reduce((sum, b) => sum + b.time, 0);
 }
 
-function renderGanttDrafts(data, drafts, locked) {
-  return ganttCharts(data).map((_, i) => renderGanttDraft(data, i, drafts?.[i] ?? [], locked)).join('');
+function renderScratchTable({ metrics, algorithm }, title, part, values, inputAttrs, locked) {
+  if (locked && !Object.keys(values).some(key => key.startsWith(`draft-${part}`) && values[key])) return '';
+  const priority = algorithm?.startsWith('priority');
+  const table = {
+    headers: ['Tiến trình', 'Arrival (AT)', 'Burst (BT)', ...(priority ? ['Priority'] : [])],
+    rows: metrics.map(m => [m.id, m.arrival, m.burst, ...(priority ? [m.priority] : [])]),
+  };
+  return `<div class="draft-title">${title}</div>${renderProblemTable({ topic: 'scheduling', table }, values, inputAttrs, locked, part)}`;
+}
+
+function renderScheduleDrafts(data, drafts, values = {}, inputAttrs, locked) {
+  const charts = ganttCharts(data);
+  const asked = i => !data.partial || charts.length === 1 || data.fields.some(f => f.key === EXERCISES.find(e => e.id === data.id).fields[i].key);
+  const title = i => `${L('Bảng nháp', 'Scratch table')}${charts.length > 1 ? ` · ${L('Câu', 'Part')} ${i + 1}` : ''}`;
+  return charts.map((chart, i) => (asked(i) ? `${data.table ? '' : renderScratchTable(chart, title(i), `${i}-`, values, inputAttrs, locked)}${renderGanttDraft(data, i, drafts?.[i] ?? [], locked)}` : '')).join('');
 }
 
 function renderGanttDraft(data, index, blocks, locked) {
@@ -371,7 +385,7 @@ function renderGanttDraft(data, index, blocks, locked) {
   }).join('');
   return `<div class="gantt-draft" data-owner="${data.id}" data-index="${index}">
     <div class="gantt-head">
-      <strong>${L('Gantt nháp', 'Gantt scratch board')}${charts.length > 1 ? ` · ${L('Câu', 'Question')} ${index + 1}` : ''}</strong>
+      <strong>${L('Gantt nháp', 'Gantt scratch board')}${charts.length > 1 ? ` · ${L('Câu', 'Part')} ${index + 1}` : ''}</strong>
       ${blocks.length && !locked ? `<button type="button" class="btn btn-ghost" data-action="gantt-clear">${L('Xóa hết', 'Clear')}</button>` : ''}
     </div>
     ${locked ? '' : `<div class="gantt-chips">${chips}</div>`}
@@ -859,7 +873,7 @@ function renderTopic() {
             </button>
           </div>
           <div class="q-prompt">${rich(q.prompt)}</div>
-          ${renderGanttDrafts(q, ui.gantt[q.id], checked)}
+          ${renderScheduleDrafts(q, ui.gantt[q.id], ui.exValues[q.id], key => `data-ex-input="${q.id}" data-field="${key}"`, checked)}
           <div class="options">${optsHtml}</div>
           <div class="q-actions">
             <div style="display:flex;gap:8px">
@@ -945,7 +959,7 @@ function renderTopic() {
         <h2 style="font-size:18px;font-weight:600;margin-bottom:10px">${esc(ex.title)}</h2>
         <div class="q-prompt" style="font-size:14px;font-weight:400;color:var(--ink-2)">${esc(ex.prompt)}</div>
         ${tableHtml}
-        ${renderGanttDrafts(ex, ui.gantt[ex.id], checked)}
+        ${renderScheduleDrafts(ex, ui.gantt[ex.id], vals, key => `data-ex-input="${ex.id}" data-field="${key}"`, checked)}
         <div class="field-grid">${fieldsHtml}</div>
         <div class="q-actions">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1278,7 +1292,7 @@ function renderExam(m) {
     const ok = shown ? isQuestionCorrect(q, item.selection) : false;
     bodyHtml = `
       <div class="q-prompt">${rich(q.prompt)}</div>
-      ${renderGanttDrafts(q, item.gantt, shown)}
+      ${renderScheduleDrafts(q, item.gantt, item.values, key => `data-mock-field="${key}"`, shown)}
       <div class="options">${opts}</div>
       ${shown ? `<div class="feedback ${ok ? 'ok' : 'err'}">
         <div class="feedback-title">${ok ? L('Chính xác', 'Correct') : L('Chưa chính xác', 'Not correct')}</div>
@@ -1303,7 +1317,7 @@ function renderExam(m) {
       <h2 style="font-size:17px;font-weight:600;margin-bottom:8px">${esc(ex.title)}</h2>
       <div class="q-prompt" style="font-size:14px;font-weight:400;color:var(--ink-2)">${esc(ex.prompt)}</div>
       ${tbl}
-      ${renderGanttDrafts(ex, item.gantt, shown)}
+      ${renderScheduleDrafts(ex, item.gantt, item.values, key => `data-mock-field="${key}"`, shown)}
       ${ex.partial ? `<p style="font-size:13px;font-weight:500;margin:12px 0">${L('Câu này chỉ hỏi:', 'This question asks only for:')}</p>` : ''}
       <div class="field-grid">${fields}</div>
       ${shown ? `<div class="feedback">
@@ -1647,6 +1661,7 @@ document.addEventListener('click', e => {
     delete ui.qChecked[qid];
     delete ui.qSelection[qid];
     delete ui.gantt[qid];
+    delete ui.exValues[qid];
     delete ui.qShowSteps[qid];
     render();
   } else if (action === 'gen-q') {
@@ -1658,6 +1673,7 @@ document.addEventListener('click', e => {
     delete ui.qChecked[qid];
     delete ui.qSelection[qid];
     delete ui.gantt[qid];
+    delete ui.exValues[qid];
     delete ui.qShowSteps[qid];
     render();
     showToast(L('Đã đổi số mới cho dạng này', 'New numbers for this problem type'));
@@ -1835,6 +1851,7 @@ document.addEventListener('click', e => {
     delete ui.qChecked[qid];
     delete ui.qSelection[qid];
     delete ui.gantt[qid];
+    delete ui.exValues[qid];
     delete ui.qShowSteps[qid];
     delete ui.qVariants[qid];
     save();
@@ -1882,7 +1899,7 @@ document.addEventListener('input', e => {
   const mockInput = e.target.closest('[data-mock-field]');
   const exam = mockInput && activeExam();
   if (exam && !exam.finished && !exam.items[exam.index].checked) {
-    exam.items[exam.index].values[mockInput.dataset.mockField] = mockInput.value;
+    (exam.items[exam.index].values ??= {})[mockInput.dataset.mockField] = mockInput.value;
     save();
   }
 });

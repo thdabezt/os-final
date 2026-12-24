@@ -936,6 +936,8 @@ tbody tr.row-warn { background: var(--warn-bg); }
 .draft-input { height: 32px; padding: 0 8px; }
 .draft-table :is(th, td):first-child { position: sticky; left: 0; background: var(--card); }
 .draft-table thead th:first-child { background: var(--bg); }
+.draft-title { margin-top: 16px; font-size: 13px; font-weight: 600; }
+.draft-title + .table-wrap { margin-top: 8px; }
 .draft-note { margin: -8px 0 16px; font-size: 12px; color: var(--muted); }
 
 .diagram-box {
