@@ -318,6 +318,20 @@ function renderRagGraph({ label, result, instances, holds, requests, at }) {
   </figure>`;
 }
 
+function renderProblemTable({ topic, table }, values, inputAttrs, locked) {
+  if (!table) return '';
+  const draft = topic === 'scheduling' ? ['TAT', 'WT', 'RT'] : [];
+  const draftCell = (id, column) => {
+    const key = `draft-${id}-${column}`;
+    return `<td><input class="field-input draft-input" type="text" inputmode="decimal" autocomplete="off" value="${html(values[key])}" ${inputAttrs(key)} aria-label="${L('Nháp', 'Draft')} ${column} ${html(id)}" ${locked ? 'readonly' : ''}></td>`;
+  };
+  return `<div class="table-wrap"><table ${draft.length ? 'class="draft-table"' : ''}>
+      <thead><tr>${[...table.headers, ...draft].map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${table.rows.map(r => `<tr>${r.map(c => `<td class="mono">${esc(c)}</td>`).join('')}${draft.map(column => draftCell(r[0], column)).join('')}</tr>`).join('')}</tbody>
+    </table></div>
+    ${draft.length ? `<p class="draft-note">${L('Cột TAT, WT, RT là chỗ nháp: điền hay để trống đều được, không chấm điểm.', 'The TAT, WT and RT columns are for your own working: fill them in or leave them blank, they are not marked.')}</p>` : ''}`;
+}
+
 function renderSteps({ steps, visual }) {
   return `${steps ? `<ol class="feedback-steps">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}${renderVisual(visual)}`;
 }
@@ -856,10 +870,7 @@ function renderTopic() {
       </button>`;
     }).join('');
 
-    const tableHtml = ex.table ? `<div class="table-wrap"><table>
-      <thead><tr>${ex.table.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-      <tbody>${ex.table.rows.map(r => `<tr>${r.map(c => `<td class="mono">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
-    </table></div>` : '';
+    const tableHtml = renderProblemTable(ex, vals, key => `data-ex-input="${ex.id}" data-field="${key}"`, checked);
 
     const fieldsHtml = ex.fields.map(f => {
       const val = vals[f.key] ?? '';
@@ -1226,10 +1237,7 @@ function renderExam(m) {
     `;
   } else {
     const ex = item.data;
-    const tbl = ex.table ? `<div class="table-wrap"><table>
-      <thead><tr>${ex.table.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-      <tbody>${ex.table.rows.map(r => `<tr>${r.map(c => `<td class="mono">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
-    </table></div>` : '';
+    const tbl = renderProblemTable(ex, item.values, key => `data-mock-field="${key}"`, shown);
     const fields = ex.fields.map(f => {
       const val = item.values[f.key] ?? '';
       const fOk = shown ? isFieldCorrect(f, val) : false;

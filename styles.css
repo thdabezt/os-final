@@ -932,6 +932,11 @@ tbody tr.row-warn { background: var(--warn-bg); }
 .field-input.ok { border-color: var(--ok); background: var(--ok-bg); }
 .field-input.err { border-color: var(--err); background: var(--err-bg); }
 .field-ans { font-family: var(--mono); font-size: 12px; color: var(--ok); }
+.draft-table :is(th, td):nth-last-child(-n+3) { padding: 4px 6px; }
+.draft-input { width: 52px; height: 32px; padding: 0 8px; }
+.draft-table :is(th, td):first-child { position: sticky; left: 0; background: var(--card); }
+.draft-table thead th:first-child { background: var(--bg); }
+.draft-note { margin: -8px 0 16px; font-size: 12px; color: var(--muted); }
 
 .diagram-box {
   margin-top: 16px;
