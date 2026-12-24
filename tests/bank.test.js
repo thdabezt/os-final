@@ -234,6 +234,18 @@ test('Review sets: only theory or only problems, spread over the chosen topics',
   }
   const fresh = buildTopicTest(['deadlocks'], 12, { part: 'theory', extra: true, answered: Object.fromEntries(Object.entries(answered).filter(([id]) => !id.includes('-x'))) });
   assert.ok(fresh.every(x => x.extra), 'answered questions come last');
+
+  const typeOf = x => questionType(x.id) ?? x.type;
+  const done = {};
+  const types = new Set();
+  const { usual } = topicPool(['main-memory'], { part: 'calc' });
+  for (let date = 1; date <= 2; date++) {
+    for (const x of buildTopicTest(['main-memory'], Math.ceil(usual / 2), { part: 'calc', answered: done })) {
+      done[x.id] = { date };
+      types.add(typeOf(x));
+    }
+  }
+  assert.equal(types.size, usual, 'two half sets cover every type');
 });
 
 test('Mock exam: 70% calculation, every topic and problem type, new numbers each time', () => {

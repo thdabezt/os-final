@@ -1022,6 +1022,7 @@ function workTime(seconds) {
 }
 
 const PRACTICE_PARTS = { 'practice-theory': 'theory', 'practice-calc': 'calc' };
+const PRACTICE_LIMITS = { theory: 50, calc: 30 };
 
 function mockScopeLabel() {
   return ui.mockScope === 'core' ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)');
@@ -1031,8 +1032,8 @@ function practicePool() {
   const part = PRACTICE_PARTS[ui.mockPreset];
   const topicIds = TOPICS.filter(t => ui.mockScope === 'all' || t.core).map(t => t.id);
   const pool = topicPool(topicIds, { extra: state.useExtra, part });
-  const usual = part === 'theory' ? Math.min(50, pool.usual) : pool.usual;
-  return { ...pool, part, topicIds, count: ui.practiceCount ?? usual };
+  const most = Math.min(PRACTICE_LIMITS[part], pool.usual);
+  return { ...pool, part, topicIds, most, count: ui.practiceCount ?? most };
 }
 
 function renderPracticeSetup() {
@@ -1040,14 +1041,15 @@ function renderPracticeSetup() {
   return `<h2 style="font-size:17px;font-weight:600">${L('Cách ra đề ôn tập', 'How the review set is made')}</h2>
     <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)">
       <li>${L('Không tính giờ và không ghi vào lịch sử thi thử. Câu sai vẫn được lưu vào sổ tay.', 'No timer, and it is not added to the mock exam history. Wrong answers are still saved to your mistakes.')}</li>
+      <li>${L(`Mỗi đề tối đa ${most} câu. Nộp bài rồi tạo đề mới để làm tiếp phần còn lại.`, `Each set has at most ${most} questions. Submit it, then make a new one to continue with the rest.`)}</li>
       ${part === 'theory'
         ? `<li>${L(`Có ${theory.length} câu lý thuyết trong phạm vi đã chọn. Câu chưa làm hoặc làm lâu nhất rồi được ra trước, chia đều các bài.`, `There are ${theory.length} theory questions in this scope. Ones you have not answered, or answered longest ago, come first, spread evenly over the topics.`)}</li>`
-        : `<li>${L(`Có ${types.length} dạng bài trong phạm vi đã chọn, lần nào cũng đổi số mới. Từ ${types.length + 1} câu trở lên, một dạng có thể ra 2 lần với số khác.`, `There are ${types.length} problem types in this scope, always with new numbers. From ${types.length + 1} questions up, a type can appear twice with different numbers.`)}</li>
+        : `<li>${L(`Có ${types.length} dạng bài trong phạm vi đã chọn, lần nào cũng đổi số mới. Dạng chưa làm hoặc làm lâu nhất rồi được ra trước, chia đều các bài.`, `There are ${types.length} problem types in this scope, always with new numbers. Ones you have not done, or did longest ago, come first, spread evenly over the topics.`)}</li>
            <li>${L('Mỗi bài tính là 1 câu; bài có nhiều ô thì chia đều điểm cho các ô.', 'Each problem counts as 1 question; its mark is shared equally by its boxes.')}</li>`}
     </ul>
     <div class="field-box" style="width:140px">
       <label for="practice-count">${L(`Số câu (1–${most})`, `Questions (1–${most})`)}</label>
-      <input id="practice-count" class="field-input" type="number" inputmode="numeric" min="1" max="${most}" value="${Math.min(count, most)}">
+      <input id="practice-count" class="field-input" type="number" inputmode="numeric" min="1" max="${most}" value="${count}">
     </div>`;
 }
 
@@ -1569,7 +1571,7 @@ document.addEventListener('click', e => {
     const { part, topicIds, most, count } = practicePool();
     const wanted = Math.round(Number(document.querySelector('#practice-count').value)) || count;
     ui.practiceCount = Math.min(most, Math.max(1, wanted));
-    const items = buildTopicTest(topicIds, ui.practiceCount, { extra: state.useExtra, part, answered: state.qAnswers });
+    const items = buildTopicTest(topicIds, ui.practiceCount, { extra: state.useExtra, part, answered: { ...state.qAnswers, ...state.exDone } });
     state.mock = {
       scopeLabel: mockScopeLabel(),
       presetLabel: part === 'theory' ? bi(`Chỉ lý thuyết, ${items.length} câu`, `Theory only, ${items.length} questions`) : bi(`Chỉ bài tập, ${items.length} câu`, `Problems only, ${items.length} questions`),
