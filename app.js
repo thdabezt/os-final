@@ -1175,8 +1175,8 @@ function renderMock() {
           <h2 style="font-size:17px;font-weight:600;margin-top:24px">${L('2. Chọn cấu trúc đề', '2. Choose the format')}</h2>
           <div class="radio-cards">
             <button type="button" class="radio-card ${ui.mockPreset === 'full' ? 'active' : ''}" data-action="mock-preset" data-val="full">
-              <strong>${L('Đề đầy đủ · 50 câu · 75 phút', 'Full exam · 50 questions · 75 minutes')}</strong>
-              <span>${L('35 câu bài tập + 15 câu lý thuyết. Mọi dạng bài có ít nhất 1 câu, riêng Lập lịch CPU chọn ngẫu nhiên', '35 calculation + 15 theory questions. Every problem type at least once, except CPU Scheduling, which is random')}</span>
+              <strong>${L('Đề đầy đủ · 60 câu · 75 phút', 'Full exam · 60 questions · 75 minutes')}</strong>
+              <span>${L('42 câu bài tập + 18 câu lý thuyết. Mọi dạng bài có ít nhất 1 câu, riêng Lập lịch CPU chọn ngẫu nhiên', '42 calculation + 18 theory questions. Every problem type at least once, except CPU Scheduling, which is random')}</span>
             </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'medium' ? 'active' : ''}" data-action="mock-preset" data-val="medium">
               <strong>${L('Đề vừa · 30 câu · 45 phút', 'Medium · 30 questions · 45 minutes')}</strong>
@@ -1206,11 +1206,11 @@ function renderMock() {
           <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)">
             <li>${L('Mỗi lần bắt đầu là một đề mới: bài tập đổi số, đáp án trắc nghiệm đảo thứ tự.', 'Every start gives a new exam: problems get new numbers and options are reordered.')}</li>
             <li>${L('70% bài tập, 30% lý thuyết.', '70% calculation, 30% theory.')}</li>
-            <li>${L('Lập lịch CPU ra ít hơn: 6 câu trong đề đầy đủ. Ngẫu nhiên hoặc toàn câu ngắn, hoặc có 1 bài dài (bảng 7–8 tiến trình) với thuật toán bất kỳ.', 'CPU Scheduling gets fewer questions: 6 in the full exam. At random, either all are short, or 1 is a long problem (a table of 7–8 processes) with any algorithm.')}</li>
+            <li>${L('Lập lịch CPU ra ít hơn: 7 câu trong đề đầy đủ. Ngẫu nhiên hoặc toàn câu ngắn, hoặc có 1 bài dài (bảng 7–8 tiến trình) với thuật toán bất kỳ.', 'CPU Scheduling gets fewer questions: 7 in the full exam. At random, either all are short, or 1 is a long problem (a table of 7–8 processes) with any algorithm.')}</li>
             <li>${L('Câu lý thuyết chưa làm hoặc làm lâu nhất rồi được ra trước.', 'Theory questions you have not answered, or answered longest ago, come first.')}</li>
           </ul>
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
-            ${L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật chưa công bố, 50 câu là ước lượng.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. Its number of questions has not been announced; 50 is an estimate.')}
+            ${L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật có thể khác.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. The real number of questions may differ.')}
           </div>`}
           ${practice === 'calc' || ui.mockPreset === 'calc-only' ? '' : renderExtraOption(QUESTIONS.filter(q => q.extra && (ui.mockScope === 'all' || TOPIC_MAP[q.topic].core)).length)}
           ${renderInstantOption()}
@@ -1767,7 +1767,7 @@ document.addEventListener('click', e => {
   } else if (action === 'start-mock') {
     const { items, minutes } = buildMock({ scope: ui.mockScope, preset: ui.mockPreset, answered: state.qAnswers, extra: state.useExtra });
     const startedAt = Date.now();
-    const presetLabels = { full: bi('Đề đầy đủ 50 câu', 'Full exam, 50 questions'), medium: bi('Đề vừa 30 câu', 'Medium, 30 questions'), quick: bi('Đề nhanh 20 câu', 'Quick, 20 questions'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems') };
+    const presetLabels = { full: bi('Đề đầy đủ 60 câu', 'Full exam, 60 questions'), medium: bi('Đề vừa 30 câu', 'Medium, 30 questions'), quick: bi('Đề nhanh 20 câu', 'Quick, 20 questions'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems') };
     state.mock = {
       scopeLabel: mockScopeLabel(),
       presetLabel: presetLabels[ui.mockPreset],

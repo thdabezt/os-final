@@ -7,7 +7,7 @@ import { QUESTIONS } from '../data/questions.js';
 import { EXERCISES, newNumbers } from '../data/exercises.js';
 import { newQuestion, questionType } from '../data/question-variants.js';
 import { buildTopicTest, topicPool } from '../data/topic-test.js';
-import { CONTENT, LIGHT_TOPICS, MOCK_PRESETS, SCHEDULING, buildMock } from '../data/mock.js';
+import { CONTENT, LIGHT_TOPICS, MOCK_PRESETS, SCHEDULING, buildMock, pickProblems } from '../data/mock.js';
 import { EN } from '../data/en.js';
 import { layoutGantt, numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
 
@@ -314,6 +314,16 @@ test('Mock exam: 70% calculation, every topic and problem type, new numbers each
   const [a, b] = [1, 2].map(seed => new Map(buildMock({ scope: 'core', preset: 'calc-only', seed }).items.map(x => [x.id, JSON.stringify([x.prompt, x.table])])));
   assert.equal(a.size, 7);
   for (const [id, text] of a) assert.notEqual(text, b.get(id));
+});
+
+test('Mock exam: the number of calculation questions is always exact', () => {
+  for (const [preset, plan] of Object.entries(MOCK_PRESETS)) {
+    for (let run = 0; run < 3000; run++) {
+      const problems = pickProblems(plan);
+      assert.equal(problems.reduce((n, p) => n + (p.all.length ? p.asked.size : 1), 0), plan.calc, preset);
+      assert.equal(new Set(problems.map(p => p.id)).size, problems.length, preset);
+    }
+  }
 });
 
 test('Mock exam: theory questions answered longest ago come first', () => {

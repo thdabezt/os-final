@@ -5,7 +5,7 @@ import { newQuestion, questionType } from './question-variants.js';
 import { TOPICS } from './topics.js';
 
 export const MOCK_PRESETS = {
-  full: { calc: 35, theory: 15, scheduling: 5, problems: 26, minutes: 75 },
+  full: { calc: 42, theory: 18, scheduling: 6, problems: 26, minutes: 75 },
   medium: { calc: 21, theory: 9, scheduling: 3, problems: 13, minutes: 45 },
   quick: { calc: 14, theory: 6, scheduling: 2, problems: 9, minutes: 30 },
 };
@@ -64,7 +64,7 @@ export const CONTENT = {
 const isLight = topic => LIGHT_TOPICS.includes(topic);
 const byRank = list => shuffle(list).sort((a, b) => a.rank - b.rank);
 
-function pickProblems({ calc, scheduling, problems }) {
+export function pickProblems({ calc, scheduling, problems }) {
   const picked = new Map();
   let left = calc;
   const ask = (source, topic, count = 1) => {
@@ -95,6 +95,11 @@ function pickProblems({ calc, scheduling, problems }) {
     }
   }
   while (left && queue.length) next(queue.shift());
+  const spare = shuffle(Object.entries(CONTENT).flatMap(([topic, groups]) => (isLight(topic) ? [] : groups.flat().map(source => ({ topic, source })))));
+  while (left) {
+    const { topic, source } = spare.pop();
+    if (!picked.has(source.split(':')[0])) ask(source, topic);
+  }
   return [...picked.values()];
 }
 
