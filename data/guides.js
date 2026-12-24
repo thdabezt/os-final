@@ -72,6 +72,7 @@ const exWaitFor = solveWaitForGraph({
   requests: { P1: ['R2'], P2: ['R3'], P3: ['R1'], P4: ['R2'] },
 });
 
+const exFifo3 = solvePageReplacement([2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6], 3, 'fifo');
 const exFifo4 = solvePageReplacement([2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6], 4, 'fifo');
 const exLru = solvePageReplacement([3, 1, 2, 3, 4, 1, 3, 5, 1, 2, 4, 3], 3, 'lru');
 const exOpt = solvePageReplacement([2, 1, 3, 2, 4, 1, 5, 2, 3, 4, 1, 5], 3, 'optimal');
@@ -83,6 +84,7 @@ const exPerm = solveUnixPerm('761');
 const exDiskFcfs = solveDiskScheduling({ requests: [90, 10, 70, 130, 35, 160], head: 50, algorithm: 'fcfs' });
 const exDiskSstf = solveDiskScheduling({ requests: [98, 183, 37, 122, 14, 124, 65, 67], head: 53, algorithm: 'sstf' });
 const exDiskScan = solveDiskScheduling({ requests: [90, 10, 70, 130, 35, 160], head: 50, algorithm: 'scan', direction: 'down' });
+const exDiskLook = solveDiskScheduling({ requests: [90, 10, 70, 130, 35, 160], head: 50, algorithm: 'look', direction: 'down' });
 const exDiskCscan = solveDiskScheduling({ requests: [98, 183, 37, 122, 14, 124, 65, 67], head: 53, algorithm: 'c-scan', direction: 'up', countWrap: true });
 const exDiskClook = solveDiskScheduling({ requests: [90, 10, 70, 130, 35, 160], head: 50, algorithm: 'c-look', direction: 'up', countWrap: true });
 
@@ -977,7 +979,10 @@ export const GUIDES = {
             'Với 4 frame (bảng dưới): chỉ có 2 hit tại bước 5(2) và bước 6(3) ⇒ tới 10 fault! Tăng frame từ 3 lên 4 lại làm tăng lỗi trang từ 9 lên 10 (Nghịch lý Belady).',
           ],
           answer: '3 frame: 9 page fault · 4 frame: 10 page fault (Belady)',
-          visual: { kind: 'page-replacement', data: { algorithm: 'fifo', frameCount: 4, refs: [2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6], ...exFifo4 } },
+          visual: [
+            { kind: 'page-replacement', data: { algorithm: 'fifo', frameCount: 3, refs: [2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6], ...exFifo3 } },
+            { kind: 'page-replacement', data: { algorithm: 'fifo', frameCount: 4, refs: [2, 3, 4, 5, 2, 3, 6, 2, 3, 4, 5, 6], ...exFifo4 } },
+          ],
         },
       },
       {
@@ -1160,7 +1165,7 @@ export const GUIDES = {
             'Đổi ngược `rwxr-xr-x`: rwx(7), r-x(4+1=5), r-x(5) ⇒ chmod 755.',
           ],
           answer: '761 ↔ rwxrw---x (111 110 001) · rwxr-xr-x ↔ 755',
-          visual: { kind: 'unix-perm', data: exPerm },
+          visual: [{ kind: 'unix-perm', data: exPerm }, { kind: 'unix-perm', data: solveUnixPerm('755') }],
         },
       },
       {
@@ -1339,7 +1344,10 @@ export const GUIDES = {
             'Nếu đề hỏi LOOK (không chạm 0): 50 → 35 → 10 → 70 → ... → 160 ⇒ (50 − 10) + (160 − 10) = 40 + 150 = 190 cylinder.',
           ],
           answer: 'SCAN = 210 cylinder · (Nếu là LOOK = 190 cylinder)',
-          visual: { kind: 'disk', data: { ...exDiskScan, algorithm: 'SCAN (giảm)' } },
+          visual: [
+            { kind: 'disk', data: { ...exDiskScan, algorithm: 'SCAN (giảm)' } },
+            { kind: 'disk', data: { ...exDiskLook, algorithm: bi('LOOK (giảm)', 'LOOK (down)') } },
+          ],
         },
       },
       {
