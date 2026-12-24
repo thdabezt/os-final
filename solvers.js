@@ -225,6 +225,8 @@ export function scheduleCPU(processes, options = {}) {
   const avg = k => metrics.reduce((s, m) => s + m[k], 0) / metrics.length;
   const total = k => metrics.reduce((s, m) => s + m[k], 0);
   return {
+    algorithm,
+    quantum: algorithm === 'rr' ? quantum : undefined,
     segments,
     choices,
     metrics,
@@ -233,6 +235,18 @@ export function scheduleCPU(processes, options = {}) {
     throughput: time > 0 ? metrics.length / time : 0,
     makespan: time,
   };
+}
+
+export function layoutGantt(blocks, processes) {
+  const segments = [];
+  let time = 0;
+  for (const block of blocks) {
+    const start = Math.max(time, processes.find(p => p.id === block.id).arrival);
+    if (start > time) segments.push({ id: 'idle', start: time, end: start });
+    time = start + block.time;
+    segments.push({ id: block.id, start, end: time });
+  }
+  return segments;
 }
 
 const SCHEDULING_IDEAS = {

@@ -9,7 +9,7 @@ import { newQuestion, questionType } from '../data/question-variants.js';
 import { buildTopicTest, topicPool } from '../data/topic-test.js';
 import { CONTENT, LIGHT_TOPICS, MOCK_PRESETS, SCHEDULING, buildMock } from '../data/mock.js';
 import { EN } from '../data/en.js';
-import { numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
+import { layoutGantt, numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
 
 const variants = count => Array.from({ length: count }, (_, seed) => [
   ...EXERCISES.map(e => newNumbers(e.id, seed)),
@@ -177,6 +177,25 @@ test('New calculation questions have distinct options and one clear answer', () 
       assert.ok(v.steps.length >= 2, `${q.id} seed ${seed}`);
     }
   }
+});
+
+test('Gantt scratch board: the right blocks in order rebuild every scheduling chart', () => {
+  const calc = [...EXERCISES, ...QUESTIONS.filter(q => questionType(q.id)), ...variants(20)].filter(x => x.topic === 'scheduling');
+  const seen = new Set();
+  for (const { id, visual } of calc) {
+    for (const { data } of [visual].flat()) {
+      const blocks = data.segments.filter(s => s.id !== 'idle').map(s => ({ id: s.id, time: s.end - s.start }));
+      assert.deepEqual(layoutGantt(blocks, data.metrics), data.segments, id);
+      assert.equal(data.quantum > 0, data.algorithm === 'rr', id);
+      seen.add(data.algorithm);
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['fcfs', 'priority', 'priority-preemptive', 'rr', 'sjf', 'srtf']);
+  assert.deepEqual(layoutGantt([{ id: 'P2', time: 3 }, { id: 'P1', time: 2 }], [{ id: 'P1', arrival: 0 }, { id: 'P2', arrival: 4 }]), [
+    { id: 'idle', start: 0, end: 4 },
+    { id: 'P2', start: 4, end: 7 },
+    { id: 'P1', start: 7, end: 9 },
+  ]);
 });
 
 test('Whole-topic test: every type once by default, twice at most, theory never repeats', () => {

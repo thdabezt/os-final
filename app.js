@@ -5,7 +5,7 @@ import { EXERCISES, newNumbers } from './data/exercises.js';
 import { newQuestion, questionType } from './data/question-variants.js';
 import { buildMock } from './data/mock.js';
 import { buildTopicTest, topicPool } from './data/topic-test.js';
-import { bi, solveRag, numericCorrect, textCorrect, formatNumber, shuffleOptions } from './solvers.js';
+import { bi, solveRag, numericCorrect, textCorrect, formatNumber, shuffleOptions, layoutGantt } from './solvers.js';
 
 const QUESTIONS = QUESTION_BANK.map(shuffleOptions);
 
@@ -107,6 +107,7 @@ const ui = {
   exValues: {},
   exChecked: {},
   exShowSteps: {},
+  gantt: {},
   mockScope: 'core',
   mockPreset: 'full',
   reviewTab: 'wrong',
@@ -320,16 +321,63 @@ function renderRagGraph({ label, result, instances, holds, requests, at }) {
 
 function renderProblemTable({ topic, table }, values, inputAttrs, locked) {
   if (!table) return '';
-  const draft = topic === 'scheduling' ? ['TAT', 'WT', 'RT'] : [];
+  const draft = topic === 'scheduling' ? ['TAT', 'WT', 'RT'] : table.headers.some(h => String(h).startsWith('Max')) ? ['Need'] : [];
+  const [width, mode] = draft[0] === 'Need' ? [88, 'text'] : [52, 'decimal'];
   const draftCell = (id, column) => {
     const key = `draft-${id}-${column}`;
-    return `<td><input class="field-input draft-input" type="text" inputmode="decimal" autocomplete="off" value="${html(values[key])}" ${inputAttrs(key)} aria-label="${L('Nháp', 'Draft')} ${column} ${html(id)}" ${locked ? 'readonly' : ''}></td>`;
+    return `<td class="draft-cell"><input class="field-input draft-input" style="width:${width}px" type="text" inputmode="${mode}" autocomplete="off" value="${html(values[key])}" ${inputAttrs(key)} aria-label="${L('Nháp', 'Draft')} ${column} ${html(id)}" ${locked ? 'readonly' : ''}></td>`;
   };
   return `<div class="table-wrap"><table ${draft.length ? 'class="draft-table"' : ''}>
-      <thead><tr>${[...table.headers, ...draft].map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <thead><tr>${table.headers.map(h => `<th>${esc(h)}</th>`).join('')}${draft.map(h => `<th class="draft-cell">${h}</th>`).join('')}</tr></thead>
       <tbody>${table.rows.map(r => `<tr>${r.map(c => `<td class="mono">${esc(c)}</td>`).join('')}${draft.map(column => draftCell(r[0], column)).join('')}</tr>`).join('')}</tbody>
     </table></div>
-    ${draft.length ? `<p class="draft-note">${L('Cột TAT, WT, RT là chỗ nháp: điền hay để trống đều được, không chấm điểm.', 'The TAT, WT and RT columns are for your own working: fill them in or leave them blank, they are not marked.')}</p>` : ''}`;
+    ${draft.length ? `<p class="draft-note">${L(`Cột ${draft.join(', ')} là chỗ nháp: điền hay để trống đều được, không chấm điểm.`, `Scratch space (${draft.join(', ')}): fill it in or leave it blank, it is not marked.`)}</p>` : ''}`;
+}
+
+function ganttCharts({ visual }) {
+  return [visual].flat().filter(v => v?.kind === 'gantt' && v.data.algorithm).map(v => v.data);
+}
+
+function ganttLeft(blocks, { id, burst }) {
+  return burst - blocks.filter(b => b.id === id).reduce((sum, b) => sum + b.time, 0);
+}
+
+function renderGanttDrafts(data, drafts, locked) {
+  return ganttCharts(data).map((_, i) => renderGanttDraft(data, i, drafts?.[i] ?? [], locked)).join('');
+}
+
+function renderGanttDraft(data, index, blocks, locked) {
+  if (locked && !blocks.length) return '';
+  const charts = ganttCharts(data);
+  const { metrics, algorithm } = charts[index];
+  const custom = ['srtf', 'priority-preemptive', 'rr'].includes(algorithm);
+  const scale = Math.min(12, 600 / metrics.reduce((sum, m) => sum + m.burst, 0));
+  const width = s => `style="width:${Math.round((s.end - s.start) * scale)}px"`;
+  const chips = metrics.map(m => {
+    const left = ganttLeft(blocks, m);
+    return `<button type="button" id="gantt-${index}-add-${m.id}" class="gantt-chip" draggable="${left > 0}" data-action="gantt-add" data-id="${m.id}" ${left > 0 ? '' : 'disabled'}>${m.id} <span>${left === 0 ? '✓' : custom ? L(`còn ${left}`, `${left} left`) : left}</span></button>`;
+  }).join('');
+  let i = -1;
+  const track = layoutGantt(blocks, metrics).map(s => {
+    const range = `<span class="gantt-range">${s.start}–${s.end}</span>`;
+    if (s.id === 'idle') return `<div class="gantt-gap" ${width(s)}>${L('nghỉ', 'idle')}${range}</div>`;
+    i++;
+    return `<div class="gantt-block" ${width(s)} draggable="${!locked}" data-id="${s.id}" data-block="${i}">
+        ${locked ? '' : `<button type="button" id="gantt-${index}-remove-${i}" class="gantt-remove" data-action="gantt-remove" data-idx="${i}" aria-label="${L('Xóa khối', 'Remove block')} ${s.id}">×</button>`}
+        <strong>${s.id}</strong>
+        ${custom && !locked ? `<input id="gantt-${index}-time-${i}" class="field-input" type="text" inputmode="numeric" autocomplete="off" value="${blocks[i].time}" data-gantt-time="${i}" aria-label="${L('Thời gian chạy của', 'Run time of')} ${s.id}">` : `<span>${blocks[i].time}</span>`}
+        ${range}
+      </div>`;
+  }).join('');
+  return `<div class="gantt-draft" data-owner="${data.id}" data-index="${index}">
+    <div class="gantt-head">
+      <strong>${L('Gantt nháp', 'Gantt scratch board')}${charts.length > 1 ? ` · ${L('Câu', 'Question')} ${index + 1}` : ''}</strong>
+      ${blocks.length && !locked ? `<button type="button" class="btn btn-ghost" data-action="gantt-clear">${L('Xóa hết', 'Clear')}</button>` : ''}
+    </div>
+    ${locked ? '' : `<div class="gantt-chips">${chips}</div>`}
+    <div class="gantt-drop">${track || `<span class="gantt-empty">${L('Thả tiến trình vào đây', 'Drop processes here')}</span>`}</div>
+    ${locked ? '' : `<p>${L('Kéo tiến trình vào khung theo thứ tự chạy, hoặc bấm để thêm vào cuối. Kéo khối để đổi chỗ.', 'Drag processes into the box in the order they run, or press one to add it at the end. Drag a block to move it.')}${custom ? ` ${L('Sửa số trong khối để đổi thời gian chạy.', 'Edit the number in a block to change how long it runs.')}` : ''} ${L('Không chấm điểm.', 'Not marked.')}</p>`}
+  </div>`;
 }
 
 function renderSteps({ steps, visual }) {
@@ -811,6 +859,7 @@ function renderTopic() {
             </button>
           </div>
           <div class="q-prompt">${rich(q.prompt)}</div>
+          ${renderGanttDrafts(q, ui.gantt[q.id], checked)}
           <div class="options">${optsHtml}</div>
           <div class="q-actions">
             <div style="display:flex;gap:8px">
@@ -896,6 +945,7 @@ function renderTopic() {
         <h2 style="font-size:18px;font-weight:600;margin-bottom:10px">${esc(ex.title)}</h2>
         <div class="q-prompt" style="font-size:14px;font-weight:400;color:var(--ink-2)">${esc(ex.prompt)}</div>
         ${tableHtml}
+        ${renderGanttDrafts(ex, ui.gantt[ex.id], checked)}
         <div class="field-grid">${fieldsHtml}</div>
         <div class="q-actions">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1228,6 +1278,7 @@ function renderExam(m) {
     const ok = shown ? isQuestionCorrect(q, item.selection) : false;
     bodyHtml = `
       <div class="q-prompt">${rich(q.prompt)}</div>
+      ${renderGanttDrafts(q, item.gantt, shown)}
       <div class="options">${opts}</div>
       ${shown ? `<div class="feedback ${ok ? 'ok' : 'err'}">
         <div class="feedback-title">${ok ? L('Chính xác', 'Correct') : L('Chưa chính xác', 'Not correct')}</div>
@@ -1252,6 +1303,7 @@ function renderExam(m) {
       <h2 style="font-size:17px;font-weight:600;margin-bottom:8px">${esc(ex.title)}</h2>
       <div class="q-prompt" style="font-size:14px;font-weight:400;color:var(--ink-2)">${esc(ex.prompt)}</div>
       ${tbl}
+      ${renderGanttDrafts(ex, item.gantt, shown)}
       ${ex.partial ? `<p style="font-size:13px;font-weight:500;margin:12px 0">${L('Câu này chỉ hỏi:', 'This question asks only for:')}</p>` : ''}
       <div class="field-grid">${fields}</div>
       ${shown ? `<div class="feedback">
@@ -1392,6 +1444,11 @@ function activeExam() {
   return currentRoute().view === 'mock' ? state.mock : state.topicTests[ui.topicId];
 }
 
+function examOnScreen() {
+  const { view } = currentRoute();
+  return view === 'mock' || (view === 'topic' && ui.topicTab === 'test') ? activeExam() : null;
+}
+
 function submitExam(m) {
   if (!m || m.finished) return;
   m.finished = true;
@@ -1449,7 +1506,85 @@ function render() {
   syncMockTimer();
 }
 
+function editGantt(board, edit) {
+  const { owner, index } = board.dataset;
+  const exam = examOnScreen();
+  const item = exam?.items[exam.index];
+  if (item ? exam.finished || item.checked : ui.qChecked[owner] || ui.exChecked[owner]) return;
+  const data = item?.data ?? [...topicQuestions(ui.topicId), ...topicExercises(ui.topicId)].find(x => x.id === owner);
+  const drafts = item ? (item.gantt ??= []) : (ui.gantt[owner] ??= []);
+  const blocks = (drafts[index] ??= []);
+  edit(blocks, ganttCharts(data)[index]);
+  save();
+  const focused = document.activeElement?.id;
+  board.outerHTML = renderGanttDraft(data, Number(index), blocks, false);
+  const el = document.getElementById(focused);
+  el?.focus({ preventScroll: true });
+  el?.setSelectionRange?.(el.value.length, el.value.length);
+}
+
+function addGanttBlock(blocks, { metrics, quantum }, id, at = blocks.length) {
+  const left = ganttLeft(blocks, metrics.find(m => m.id === id));
+  if (left > 0) blocks.splice(at, 0, { id, time: Math.min(quantum ?? left, left) });
+}
+
+let ganttDrag = null;
+
+function ganttDropIndex(e) {
+  const zone = e.target.closest?.('.gantt-drop');
+  if (!zone || zone.parentElement !== ganttDrag?.board) return -1;
+  const blocks = [...zone.querySelectorAll('.gantt-block')];
+  const at = blocks.findIndex(b => {
+    const r = b.getBoundingClientRect();
+    return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < (r.left + r.right) / 2);
+  });
+  return at === -1 ? blocks.length : at;
+}
+
+function markGanttDrop(at) {
+  for (const el of document.querySelectorAll('.drop-over, .drop-before, .drop-after')) el.classList.remove('drop-over', 'drop-before', 'drop-after');
+  if (at < 0) return;
+  const zone = ganttDrag.board.querySelector('.gantt-drop');
+  const blocks = zone.querySelectorAll('.gantt-block');
+  zone.classList.add('drop-over');
+  if (blocks[at]) blocks[at].classList.add('drop-before');
+  else blocks[at - 1]?.classList.add('drop-after');
+}
+
+document.addEventListener('dragstart', e => {
+  const source = e.target.closest?.('.gantt-chip, .gantt-block');
+  if (!source) return;
+  ganttDrag = { board: source.closest('.gantt-draft'), id: source.dataset.id, from: source.dataset.block };
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', source.dataset.id);
+});
+
+document.addEventListener('dragover', e => {
+  if (!ganttDrag) return;
+  const at = ganttDropIndex(e);
+  markGanttDrop(at);
+  if (at >= 0) e.preventDefault();
+});
+
+document.addEventListener('drop', e => {
+  const at = ganttDropIndex(e);
+  if (at < 0) return;
+  e.preventDefault();
+  const { board, id, from } = ganttDrag;
+  ganttDrag = null;
+  editGantt(board, (blocks, chart) => {
+    if (from === undefined) addGanttBlock(blocks, chart, id, at);
+    else blocks.splice(at > from ? at - 1 : at, 0, ...blocks.splice(from, 1));
+  });
+});
+
+document.addEventListener('dragend', () => {
+  markGanttDrop(-1);
+  ganttDrag = null;
+});
+
 document.addEventListener('click', e => {
+  if (e.target.dataset.ganttTime) e.target.select();
   const btn = e.target.closest('[data-action], #global-scope-toggle, #theme-toggle, #lang-toggle');
   if (!btn) return;
   if (btn.id === 'lang-toggle') {
@@ -1511,6 +1646,7 @@ document.addEventListener('click', e => {
     const qid = btn.dataset.qid;
     delete ui.qChecked[qid];
     delete ui.qSelection[qid];
+    delete ui.gantt[qid];
     delete ui.qShowSteps[qid];
     render();
   } else if (action === 'gen-q') {
@@ -1521,9 +1657,16 @@ document.addEventListener('click', e => {
     do ui.qVariants[qid] = shuffleOptions(newQuestion(shown, seed++)); while (text(ui.qVariants[qid]) === text(shown));
     delete ui.qChecked[qid];
     delete ui.qSelection[qid];
+    delete ui.gantt[qid];
     delete ui.qShowSteps[qid];
     render();
     showToast(L('Đã đổi số mới cho dạng này', 'New numbers for this problem type'));
+  } else if (action === 'gantt-add') {
+    editGantt(btn.closest('.gantt-draft'), (blocks, chart) => addGanttBlock(blocks, chart, btn.dataset.id));
+  } else if (action === 'gantt-remove') {
+    editGantt(btn.closest('.gantt-draft'), blocks => blocks.splice(btn.dataset.idx, 1));
+  } else if (action === 'gantt-clear') {
+    editGantt(btn.closest('.gantt-draft'), blocks => blocks.splice(0));
   } else if (action === 'toggle-q-steps') {
     const qid = btn.dataset.qid;
     ui.qShowSteps[qid] = !ui.qShowSteps[qid];
@@ -1565,6 +1708,7 @@ document.addEventListener('click', e => {
     const id = btn.dataset.id;
     delete ui.exChecked[id];
     delete ui.exValues[id];
+    delete ui.gantt[id];
     render();
   } else if (action === 'toggle-ex-steps') {
     const id = btn.dataset.id;
@@ -1577,6 +1721,7 @@ document.addEventListener('click', e => {
     let seed = Date.now();
     do ui.exVariants[id] = newNumbers(id, seed++); while (text(ui.exVariants[id]) === shown);
     delete ui.exValues[id];
+    delete ui.gantt[id];
     delete ui.exChecked[id];
     delete ui.exShowSteps[id];
     render();
@@ -1689,6 +1834,7 @@ document.addEventListener('click', e => {
     ui.qIndexByTopic[tid] = Math.max(0, qs.findIndex(q => q.id === qid));
     delete ui.qChecked[qid];
     delete ui.qSelection[qid];
+    delete ui.gantt[qid];
     delete ui.qShowSteps[qid];
     delete ui.qVariants[qid];
     save();
@@ -1701,6 +1847,7 @@ document.addEventListener('click', e => {
     ui.exIdByTopic[tid] = id;
     delete ui.exChecked[id];
     delete ui.exValues[id];
+    delete ui.gantt[id];
     delete ui.exShowSteps[id];
     delete ui.exVariants[id];
     location.hash = `#topic/${tid}`;
@@ -1715,6 +1862,15 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('input', e => {
+  const { ganttTime } = e.target.dataset;
+  if (ganttTime) {
+    const time = Math.round(Number(e.target.value));
+    if (time >= 1) editGantt(e.target.closest('.gantt-draft'), (blocks, { metrics }) => {
+      const block = blocks[ganttTime];
+      block.time = Math.min(time, block.time + ganttLeft(blocks, metrics.find(m => m.id === block.id)));
+    });
+    return;
+  }
   const exInput = e.target.closest('[data-ex-input]');
   if (exInput) {
     const id = exInput.dataset.exInput;
@@ -1732,7 +1888,8 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('change', e => {
-  const { option } = e.target.dataset;
+  const { option, ganttTime } = e.target.dataset;
+  if (ganttTime) e.target.value = e.target.defaultValue;
   if (!option) return;
   state[option] = e.target.checked;
   if (option === 'useExtra') Object.assign(ui, { testCount: {}, practiceCount: null });
@@ -1742,14 +1899,14 @@ document.addEventListener('change', e => {
 
 document.addEventListener('keydown', e => {
   const route = currentRoute();
-  const exam = route.view === 'mock' || (route.view === 'topic' && ui.topicTab === 'test') ? activeExam() : null;
+  const exam = examOnScreen();
   if (exam && e.key === 'Enter' && !e.target.closest('button, a, input:not([data-mock-field])')) {
     const item = exam.items[exam.index];
     if (exam.finished || item.checked) document.querySelector(`[data-action="mock-jump"][data-idx="${exam.index + 1}"]`)?.click();
     else if (mockItemAnswered(item) === mockItemSize(item)) document.querySelector('[data-action="check-mock"]')?.click();
     return;
   }
-  if (e.target.closest('input, textarea, select')) return;
+  if (e.target.closest('input, textarea, select, .gantt-draft')) return;
   if (route.view === 'topic' && ui.topicTab === 'theory') {
     const qs = topicQuestions(ui.topicId);
     const idx = ui.qIndexByTopic[ui.topicId] || 0;
