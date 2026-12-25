@@ -40,6 +40,7 @@ export default [
         [bi('Khác máy', 'Across machines'), bi('Khó', 'Hard'), bi('Dễ, hợp hệ phân tán', 'Easy, suits distributed systems')],
       ],
     },
+    demo: ['ipc', 2, bi('Bộ nhớ chia sẻ', 'Shared memory')],
     covers: ['ipc-03'],
   },
   {
@@ -62,6 +63,7 @@ export default [
       bi('**Cách này đúng nhưng chỉ chứa được `BUFFER_SIZE - 1` phần tử** (kích thước 10 thì được 9): phải bỏ trống một ô, vì nếu dùng hết thì lúc đầy cũng có `in == out`, không phân biệt được với lúc rỗng.', '**This is correct but holds only `BUFFER_SIZE - 1` items** (9 when the size is 10): one slot must stay empty, because if all were used then a full buffer would also have `in == out` and could not be told apart from an empty one.'),
       bi('**Vòng `while` chờ mà không làm gì** gọi là chờ bận (busy waiting): tiến trình vẫn chiếm CPU trong lúc chờ.', '**The `while` loop that waits and does nothing** is called busy waiting: the process keeps using the CPU while it waits.'),
     ],
+    demo: ['classic-problems', 2, bi('Bộ đệm có giới hạn', 'The bounded buffer')],
     covers: ['ipc-x3', 'ipc-x2'],
   },
   {
@@ -73,6 +75,7 @@ export default [
       bi('**Ví dụ**: `counter` đang là 5, producer và consumer cùng nạp giá trị 5; một bên tính ra 6, một bên tính ra 4, bên ghi sau đè lên bên ghi trước. Kết quả là 4 hoặc 6, trong khi đúng phải là 5.', '**Example**: `counter` is 5 and both producer and consumer load the value 5; one computes 6, the other computes 4, and the later store overwrites the earlier one. The result is 4 or 6, while the correct value is 5.'),
       bi('**Cách tránh**: cập nhật `counter` phải là thao tác không thể bị chen ngang, tức mỗi lúc chỉ một tiến trình được vào đoạn mã đó (loại trừ lẫn nhau, mutual exclusion). Đây là nhiệm vụ của đồng bộ hóa.', '**How to avoid it**: the update of `counter` must not be interrupted midway, so only one process may be in that code at a time (mutual exclusion). This is the job of synchronization.'),
     ],
+    demo: ['race-conditions', 2, bi('counter++ là ba bước', 'counter++ is three steps')],
     covers: ['ipc-x3', 'ipc-03'],
   },
   {
@@ -85,6 +88,7 @@ export default [
       bi('**Mức vật lý** của liên kết: bộ nhớ chia sẻ, bus phần cứng hoặc mạng. **Mức logic**: trực tiếp hay gián tiếp; đồng bộ hay bất đồng bộ; đệm tự động hay đệm tường minh.', 'The **physical level** of a link: shared memory, hardware bus or network. The **logical level**: direct or indirect; synchronous or asynchronous; automatic or explicit buffering.'),
       bi('**Producer-consumer bằng thông điệp rất đơn giản**: producer lặp `send(next_produced)`, consumer lặp `receive(next_consumed)`; không cần bộ đệm chung hay biến đếm vì việc chờ nằm sẵn trong send/receive.', '**Producer-consumer with messages is very simple**: the producer loops on `send(next_produced)` and the consumer loops on `receive(next_consumed)`; no shared buffer or counter is needed because the waiting is built into send/receive.'),
     ],
+    demo: ['ipc', 3, bi('Truyền thông điệp', 'Message passing')],
     covers: ['ipc-03'],
   },
   {
@@ -105,6 +109,7 @@ export default [
         [bi('Chiều', 'Direction'), bi('Có thể một chiều, thường hai chiều', 'May be one-way, usually two-way'), bi('Một chiều hoặc hai chiều', 'One-way or two-way')],
       ],
     },
+    figure: 'mailbox',
     covers: ['ipc-x4'],
   },
   {
@@ -160,6 +165,7 @@ export default [
         [bi('Tên trên Windows', 'Name on Windows'), 'Anonymous pipe', 'Named pipe'],
       ],
     },
+    demo: ['ipc', 4, 'Pipe'],
     covers: ['ipc-x7'],
   },
   {
@@ -173,6 +179,7 @@ export default [
       bi('**Ba loại socket trong Java**: hướng kết nối (connection-oriented, TCP); không kết nối (connectionless, UDP); và lớp `MulticastSocket`, gửi dữ liệu tới nhiều bên nhận.', '**Three kinds of sockets in Java**: connection-oriented (TCP); connectionless (UDP); and the `MulticastSocket` class, which sends data to several recipients.'),
       bi('**Máy chủ TCP trong Java**: tạo `ServerSocket` trên một cổng, gọi `accept()` để chờ kết nối, `accept()` trả về một `Socket` để nói chuyện với máy khách, gửi xong thì đóng rồi quay lại chờ. Máy khách tạo `Socket` với địa chỉ IP và cổng của máy chủ.', '**A TCP server in Java**: create a `ServerSocket` on a port, call `accept()` to wait for a connection, `accept()` returns a `Socket` for talking to the client, then close it and go back to waiting. The client creates a `Socket` with the IP address and port of the server.'),
     ],
+    demo: ['ipc', 5, bi('Socket', 'Sockets')],
     covers: ['ipc-x8', 'ipc-q5-1'],
   },
   {
@@ -187,6 +194,7 @@ export default [
       bi('**Đúng một lần khác tối đa một lần**: tối đa một lần chỉ bảo đảm không làm lặp, thông điệp vẫn có thể mất; đúng một lần còn bảo đảm nó chắc chắn được thực hiện, nhờ server báo nhận (ACK) và client gửi lại khi chưa có ACK.', '**Exactly once versus at most once**: at most once only guarantees no repetition, the message can still be lost; exactly once also guarantees that it is carried out, because the server acknowledges (ACK) and the client resends until it gets the ACK.'),
       bi('**Matchmaker (dịch vụ rendezvous)** của hệ điều hành giúp client tìm server. Trình tự: client hỏi matchmaker cổng của thủ tục X → matchmaker trả về cổng P → client gửi lời gọi tới cổng P → tiến trình nền (daemon) đang nghe ở P xử lý rồi gửi kết quả → nhân phía client trả kết quả cho người dùng.', 'The **matchmaker (rendezvous service)** of the OS helps the client find the server. Sequence: the client asks the matchmaker for the port of procedure X → the matchmaker replies with port P → the client sends the call to port P → the daemon listening on P processes it and sends the output → the client kernel passes the result to the user.'),
     ],
+    figure: 'rpc',
     covers: ['ipc-x9', 'ipc-q5-1'],
   },
 ];

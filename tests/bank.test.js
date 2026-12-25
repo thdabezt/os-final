@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { TOPICS, TOPIC_MAP } from '../data/topics.js';
 import { GUIDES } from '../data/guides.js';
 import { NOTES } from '../data/notes.js';
+import { FIGURES } from '../data/figures.js';
 import { QUESTIONS } from '../data/questions.js';
 import { EXERCISES, newNumbers } from '../data/exercises.js';
 import { newQuestion, questionType } from '../data/question-variants.js';
@@ -53,6 +54,21 @@ test('Theory notes: every topic, and every theory question belongs to a part', (
     const theory = QUESTIONS.filter(q => q.topic === topic && !questionType(q.id)).map(q => q.id);
     assert.deepEqual([...new Set(parts.flatMap(p => p.covers))].sort(), theory.sort(), topic);
   }
+});
+
+test('Theory notes: pictures stay inside their frame, and every one is used', () => {
+  const parts = Object.values(NOTES).flat();
+  assert.deepEqual(parts.flatMap(p => p.figure ?? []).sort(), Object.keys(FIGURES).sort());
+  for (const [name, { height, caption, boxes = [], arrows = [], labels = [] }] of Object.entries(FIGURES)) {
+    assert.ok(caption, name);
+    const points = [
+      ...boxes.flatMap(([x, y, w, h]) => [[x, y], [x + w, y + h]]),
+      ...arrows.flatMap(([p]) => p.flatMap((x, i) => (i % 2 ? [] : [[x, p[i + 1]]]))),
+      ...labels.map(([x, y]) => [x, y]),
+    ];
+    for (const [x, y] of points) assert.ok(x >= 0 && x <= 460 && y >= 0 && y <= height, `${name}: ${x}, ${y}`);
+  }
+  for (const { demo } of parts) if (demo) assert.ok(/^[a-z-]+$/.test(demo[0]) && demo[1] >= 1 && demo[2], String(demo));
 });
 
 test('Every formula explains its own symbols', () => {
@@ -435,6 +451,7 @@ test('Site text stands on its own, without pointing at course files', async () =
   const texts = {
     topics: JSON.stringify(TOPICS),
     guides: JSON.stringify(GUIDES),
+    figures: JSON.stringify(FIGURES),
     notes: JSON.stringify(Object.values(NOTES).flat().map(({ covers, ...rest }) => rest)),
     questions: JSON.stringify(noIds(QUESTIONS)),
     exercises: JSON.stringify(noIds(EXERCISES)),
@@ -472,6 +489,7 @@ test('Every text has an English version with the same numbers', () => {
   check(TOPICS, 'topics');
   check(GUIDES, 'guides');
   check(NOTES, 'notes');
+  check(FIGURES, 'figures');
   check(QUESTIONS, 'questions');
   check(EXERCISES, 'exercises');
   for (const v of variants(40)) check(v, `generated ${v.id}`);

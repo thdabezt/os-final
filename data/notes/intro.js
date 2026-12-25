@@ -25,6 +25,7 @@ export default [
       bi('**Hệ điều hành có ở khắp nơi**: PC, máy trạm, máy chủ, cụm, siêu máy tính, điện thoại, thiết bị đeo, ô tô, máy bay, tàu vũ trụ, máy ATM, thiết bị gia dụng, hệ thống điều khiển công nghiệp, robot.', '**Operating systems are everywhere**: PCs, workstations, servers, clusters, supercomputers, phones, wearables, cars, aircraft, spacecraft, ATMs, home appliances, industrial control systems, robots.'),
       bi('**Lý do nên hiểu hệ điều hành**: hầu hết mã đều chạy trên hệ điều hành, nên biết cách nó hoạt động giúp viết chương trình đúng, hiệu quả và an toàn, kể cả khi không lập trình nhân.', '**Why understand operating systems**: almost all code runs on top of one, so knowing how it works helps to write correct, efficient and safe programs, even if you never program a kernel.'),
     ],
+    demo: ['what-is-an-os', 2, bi('Giữa ứng dụng và phần cứng', 'Between apps and hardware')],
     covers: ['intro-04', 'intro-x1'],
   },
   {
@@ -89,6 +90,7 @@ export default [
       bi('**Đa xử lý (multiprocessing)** dùng nhiều CPU hoặc nhiều lõi nên nhiều tiến trình chạy song song thật; hầu hết hệ điều hành hiện đại đều hỗ trợ. Đa chương trình và đa nhiệm chỉ cần một CPU, các tiến trình thay phiên nhau.', '**Multiprocessing** uses several CPUs or cores, so several processes really run in parallel; most modern operating systems support it. Multiprogramming and multi-tasking need only one CPU, with the processes taking turns.'),
       bi('**Hai kiến trúc đa xử lý**: đa xử lý đối xứng (symmetric multiprocessing, SMP), mỗi CPU có thanh ghi và cache riêng, dùng chung bộ nhớ chính; đa lõi (multicore), nhiều lõi trên một chip, mỗi lõi có thanh ghi và cache L1 riêng, dùng chung cache L2 và bộ nhớ chính.', '**Two multiprocessing architectures**: symmetric multiprocessing (SMP), where each CPU has its own registers and cache and all share main memory; multicore, where several cores sit on one chip, each with its own registers and L1 cache, sharing the L2 cache and main memory.'),
     ],
+    demo: ['what-is-an-os', 4, bi('Thay phiên trên CPU', 'Taking turns on the CPU')],
     covers: ['intro-x3', 'intro-q1-2'],
   },
   {
@@ -147,6 +149,7 @@ export default [
         ['API', 'Application Programming Interface', bi('Giao diện lập trình ứng dụng', 'Functions a programmer can call')],
       ],
     },
+    demo: ['interrupts', 3, bi('Thiết bị ngắt CPU', 'A device interrupts the CPU')],
     covers: ['intro-04'],
   },
   {
@@ -170,6 +173,7 @@ export default [
         [bi('Băng từ (magnetic tape)', 'Magnetic tape'), bi('Cấp ba', 'Tertiary'), bi('Còn dữ liệu', 'Data kept')],
       ],
     },
+    demo: ['inside-the-computer', 4, bi('Phân cấp bộ nhớ', 'The storage hierarchy')],
     covers: [],
   },
   {
@@ -207,6 +211,7 @@ export default [
       bi('**Cơ chế**: không ảo hóa thì các tiến trình chạy trên một nhân, nhân nằm ngay trên phần cứng. Có ảo hóa thì một lớp **quản lý máy ảo (virtual machine manager, VMM, hay hypervisor)** nằm giữa phần cứng và các máy ảo; mỗi máy ảo có nhân và các tiến trình riêng.', '**Mechanism**: without virtualization, processes run on one kernel that sits directly on the hardware. With it, a **virtual machine manager (VMM, or hypervisor)** sits between the hardware and the virtual machines; each virtual machine has its own kernel and processes.'),
       bi('**Hệ chủ và hệ khách**: theo kiểu VMware, lớp ảo hóa chạy trên hệ điều hành chủ (host OS) và cấp CPU ảo, bộ nhớ ảo hóa, thiết bị ảo cho từng hệ điều hành khách (guest OS). Các ứng dụng thông thường, không nằm trong máy ảo, vẫn chạy thẳng trên hệ chủ.', '**Host and guest**: in the VMware style, the virtualization layer runs on a host OS and gives each guest OS a virtual CPU, virtualized memory and virtual devices. Ordinary applications still run directly on the host.'),
     ],
+    demo: ['virtual-machines', 1, bi('Một máy, nhiều hệ điều hành', 'One machine, many systems')],
     covers: ['intro-x4'],
   },
   {
@@ -220,6 +225,7 @@ export default [
       bi('**Ưu điểm của phân lớp**: dễ xây dựng và gỡ lỗi (kiểm tra từng lớp từ dưới lên); thay đổi trong một lớp chỉ ảnh hưởng lớp đó.', '**Advantages of layered**: easy to build and debug (check one layer at a time from the bottom); a change inside one layer affects only that layer.'),
       bi('**Nhược điểm của phân lớp**: hiệu năng kém vì một yêu cầu phải đi qua nhiều lớp mới tới dịch vụ; khó xác định chức năng nào thuộc lớp nào. TCP/IP là ví dụ thiết kế phân lớp.', '**Weaknesses of layered**: poor performance, because a request must pass through many layers to reach the service; it is hard to decide which function belongs to which layer. TCP/IP is an example of a layered design.'),
     ],
+    demo: ['kernel-designs', 2, bi('Cấu trúc phân lớp', 'Layers')],
     covers: ['intro-x5', 'intro-x6'],
   },
   {
@@ -243,6 +249,7 @@ export default [
         [bi('Lai (hybrid)', 'Hybrid'), bi('Kết hợp nhiều cách', 'Combines several approaches'), bi('Phức tạp hơn', 'More complex'), 'Windows, macOS'],
       ],
     },
+    demo: ['kernel-designs', 3, bi('Vi nhân', 'The microkernel')],
     covers: ['intro-03', 'intro-x5', 'intro-x6', 'intro-x7'],
   },
   {
@@ -258,6 +265,7 @@ export default [
       bi('**Android**: do Open Handset Alliance (chủ yếu là Google) phát triển, mã nguồn mở, dựa trên nhân Linux đã sửa đổi (thêm quản lý năng lượng). Ứng dụng viết bằng Java với API Android, chạy trên máy ảo Dalvik (bản mới dùng ART); thư viện có webkit, SQLite, đa phương tiện và một libc nhỏ gọn (Bionic).', '**Android**: developed by the Open Handset Alliance (mostly Google), open source, based on a modified Linux kernel (with power management added). Applications are written in Java with the Android API and run on the Dalvik virtual machine (ART in newer versions); libraries include webkit, SQLite, multimedia and a small libc (Bionic).'),
       bi('**Ngôn ngữ cài đặt hệ điều hành**: ban đầu là Assembly, rồi Algol, PL/1, nay là C, C++. Thực tế dùng kết hợp: phần thấp nhất là Assembly, phần chính là C, chương trình hệ thống dùng C, C++ và ngôn ngữ kịch bản (Perl, Python, shell). Ngôn ngữ bậc cao dễ chuyển sang phần cứng khác nhưng chạy chậm hơn.', '**Languages used to implement an OS**: first Assembly, then Algol and PL/1, now C and C++. In practice a mix: the lowest level in Assembly, the main body in C, system programs in C, C++ and scripting languages (Perl, Python, shell). A higher-level language is easier to port to other hardware but runs slower.'),
     ],
+    demo: ['kernel-designs', 6, bi('Các nhân thật', 'Real kernels')],
     covers: ['intro-x7', 'intro-03'],
   },
   {
@@ -273,6 +281,7 @@ export default [
       bi('**Bảo vệ và bảo mật (protection and security)**: mọi truy cập tài nguyên đều được kiểm soát, các tiến trình đồng thời không can thiệp vào nhau; người ngoài phải xác thực, thiết bị I/O bên ngoài được chặn truy cập không hợp lệ.', '**Protection and security**: all access to resources is controlled and concurrent processes do not interfere with each other; outsiders must authenticate, and external I/O devices are guarded against invalid access.'),
       bi('**Hai nhóm dịch vụ**: từ thực hiện chương trình đến phát hiện lỗi là để giúp người dùng; phân bổ tài nguyên, ghi nhật ký, bảo vệ là để bản thân hệ thống vận hành hiệu quả.', '**Two groups of services**: program execution through error detection help the user; resource allocation, logging and protection keep the system itself running efficiently.'),
     ],
+    demo: ['os-services', 3, bi('Dịch vụ cho chương trình', 'Services for programs')],
     covers: ['intro-04'],
   },
   {
@@ -285,6 +294,7 @@ export default [
       bi('**Nhiều hệ thống có cả hai**: Windows là GUI kèm shell dòng lệnh; macOS có GUI Aqua trên nhân Unix kèm shell; Unix và Linux có CLI với GUI tùy chọn (GNOME, KDE).', '**Many systems have both**: Windows is a GUI with a command shell; macOS has the Aqua GUI on a Unix kernel plus shells; Unix and Linux have a CLI with optional GUIs (GNOME, KDE).'),
       bi('**Giao diện cảm ứng** dùng khi không thể hoặc không cần chuột: thao tác bằng cử chỉ, bàn phím ảo, lệnh thoại (nhận dạng giọng nói tự động ASR, trợ lý ảo như Siri, Alexa, Cortana), camera làm kênh nhập (quét tài liệu, mã QR).', 'A **touch interface** is used when a mouse is impossible or not needed: gestures, a virtual keyboard, voice commands (automatic speech recognition ASR, assistants such as Siri, Alexa, Cortana), and the camera as an input channel (scanning documents, QR codes).'),
     ],
+    demo: ['os-services', 2, bi('Giao diện người dùng', 'User interfaces')],
     covers: ['intro-04'],
   },
   {
@@ -300,6 +310,7 @@ export default [
       bi('**Cài đặt**: mỗi lời gọi hệ thống có một số; giao diện lời gọi hệ thống giữ một bảng đánh chỉ mục theo số đó, tìm đúng hàm trong nhân, gọi nó rồi trả về trạng thái và giá trị kết quả (nếu có).', '**Implementation**: each system call has a number; the system call interface keeps a table indexed by these numbers, finds the right kernel function, calls it, then returns the status and the return value (if any).'),
       bi('**Việc đơn giản cũng cần nhiều lời gọi hệ thống**: chép một tệp phải nhận tên tệp, mở tệp nguồn, tạo tệp đích, lặp đọc và ghi, đóng tệp, báo xong, kết thúc. Ví dụ API `read(fd, buf, count)` trả về số byte đọc được, 0 khi hết tệp, -1 khi lỗi.', '**Even a simple job needs many system calls**: copying a file means getting the file names, opening the source, creating the destination, looping over read and write, closing, reporting, and terminating. As an API example, `read(fd, buf, count)` returns the number of bytes read, 0 at end of file, -1 on error.'),
     ],
+    demo: ['user-kernel-mode', 4, bi('Vượt ranh giới bằng syscall', 'Crossing the line with a syscall')],
     covers: ['intro-04'],
   },
   {
@@ -320,6 +331,7 @@ export default [
         [bi('Bảo vệ (protection)', 'Protection'), bi('Lấy, đặt quyền; cho phép, từ chối truy cập', 'Get and set permissions; allow, deny access'), '`SetFileSecurity()`, `InitializeSecurityDescriptor()`, `SetSecurityDescriptorGroup()`', '`chmod()`, `umask()`, `chown()`'],
       ],
     },
+    demo: ['system-calls', 6, bi('Các loại lời gọi hệ thống', 'Kinds of system calls')],
     covers: ['intro-04'],
   },
   {

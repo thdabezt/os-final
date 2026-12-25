@@ -9,6 +9,7 @@ export default [
       bi('**Tạo tiến trình là nặng, tạo luồng là nhẹ**: tiến trình mới cần không gian địa chỉ và tài nguyên riêng, còn luồng mới dùng luôn của tiến trình chứa nó.', '**Creating a process is heavyweight, creating a thread is lightweight**: a new process needs its own address space and resources, while a new thread uses those of the process it belongs to.'),
       bi('Đa luồng có thể làm mã nguồn đơn giản hơn và tăng hiệu quả. Nhân hệ điều hành nói chung cũng là đa luồng.', 'Multithreading can simplify code and increase efficiency. Operating system kernels are generally multithreaded too.'),
     ],
+    demo: ['threads-vs-processes', 2, bi('Thêm luồng vào tiến trình', 'Adding threads to a process')],
     covers: ['th-q6-1'],
   },
   {
@@ -32,6 +33,7 @@ export default [
         ['Stack', bi('Riêng', 'Private')],
       ],
     },
+    demo: ['threads-vs-processes', 3, bi('Phần dùng chung và phần riêng', 'What is shared, what is private')],
     covers: ['th-08', 'th-q6-1'],
   },
   {
@@ -40,6 +42,7 @@ export default [
       bi('**Ba bước**: (1) client gửi yêu cầu tới server; (2) server tạo một luồng mới để phục vụ yêu cầu đó; (3) server quay lại lắng nghe yêu cầu khác ngay.', '**Three steps**: (1) the client sends a request to the server; (2) the server creates a new thread to serve that request; (3) the server goes straight back to listening for more requests.'),
       bi('Lợi ích: nhiều client được phục vụ cùng lúc, và một yêu cầu chậm không chặn các yêu cầu khác. Tạo luồng cho mỗi yêu cầu cũng rẻ hơn nhiều so với tạo tiến trình.', 'The benefit: many clients are served at once and a slow request does not block the others. A thread per request is also much cheaper than a process per request.'),
     ],
+    demo: ['threads-vs-processes', 4, bi('Máy chủ web đa luồng', 'A multithreaded web server')],
     covers: [],
   },
   {
@@ -85,6 +88,7 @@ export default [
       bi('**Cách phân biệt**: chia **dữ liệu** thì là song song dữ liệu, chia **việc** thì là song song tác vụ. Một chương trình có thể kết hợp cả hai.', '**How to tell them apart**: splitting the **data** is data parallelism, splitting the **work** is task parallelism. A program can combine both.'),
       bi('Nhiều luồng thay phiên nhau trên một lõi là concurrency, và một luồng làm lần lượt mọi phép toán là xử lý tuần tự; cả hai đều không phải song song.', 'Several threads taking turns on one core is concurrency, and one thread doing all operations in order is sequential processing; neither is parallelism.'),
     ],
+    demo: ['multicore-thread-pools', 2, bi('Chia việc cho các lõi', 'Splitting work over cores')],
     covers: ['th-q6-3', 'th-x1'],
   },
   {
@@ -97,6 +101,7 @@ export default [
       bi('**Hệ quả**: phần tuần tự nhỏ cũng ảnh hưởng rất lớn. S càng lớn, đường speedup càng sớm đi ngang; chỉ khi S = 0 mới đạt mức lý tưởng là nhanh gấp N lần.', '**Consequence**: even a small serial part has a very large effect. The larger S is, the sooner the speedup curve flattens; only S = 0 gives the ideal N-fold speedup.'),
       bi('**Hạn chế**: định luật chỉ xét S và N, coi các lõi như nhau và bỏ qua chi phí tạo luồng, đồng bộ hay tranh chấp bộ nhớ. Trên hệ đa lõi hiện đại, các luồng logic (SMT, Hyper-Threading) còn dùng chung một lõi vật lý, nên mức tăng thực tế thường thấp hơn giá trị tính được.', '**Limits**: the law considers only S and N, treats all cores as equal and ignores the cost of thread creation, synchronization and memory contention. On modern multicore systems, logical threads (SMT, Hyper-Threading) also share one physical core, so the real gain is usually below the computed value.'),
     ],
+    demo: ['multicore-thread-pools', 3, bi('Định luật Amdahl', 'Amdahl\'s law')],
     covers: ['th-q6-6'],
   },
   {
@@ -107,6 +112,7 @@ export default [
       bi('**Đối tượng được lập lịch lên CPU là luồng** (luồng nhân), không phải cả tiến trình, chương trình hay thư viện luồng. Luồng người dùng phải được ánh xạ vào một luồng nhân thì mới chạy được.', '**What is scheduled onto the CPU is a thread** (a kernel thread), not the whole process, the program or the thread library. A user thread must be mapped to a kernel thread to run.'),
       bi('**Đánh đổi**: thao tác trên luồng người dùng nhanh vì không cần vào nhân, nhưng nhân không biết đến chúng. Luồng nhân tốn chi phí hơn, bù lại nhân có thể cho mỗi luồng chạy trên một lõi riêng và chỉ chặn đúng luồng cần chờ.', '**Trade-off**: operations on user threads are fast because they need not enter the kernel, but the kernel does not know about them. Kernel threads cost more, but the kernel can run each on its own core and block only the thread that has to wait.'),
     ],
+    demo: ['user-kernel-threads', 1, bi('Hai loại luồng', 'Two kinds of thread')],
     covers: ['th-x9'],
   },
   {
@@ -117,6 +123,7 @@ export default [
       bi('**Không chạy song song trên hệ đa lõi**: mỗi thời điểm chỉ một luồng được ở trong nhân, vì chỉ có một luồng nhân để cấp lõi.', '**No parallel execution on multicore**: only one thread can be in the kernel at a time, because there is only one kernel thread to give a core to.'),
       bi('Ưu điểm là quản lý luồng nhanh, làm ngay ở mức người dùng. Hiện nay rất ít hệ thống dùng. Ví dụ: Solaris Green Threads, GNU Portable Threads.', 'Its advantage is fast thread management, done entirely at user level. Few systems use it today. Examples: Solaris Green Threads, GNU Portable Threads.'),
     ],
+    demo: ['user-kernel-threads', 2, bi('Nhiều – một', 'Many-to-one')],
     covers: ['th-q6-4', 'th-x2'],
   },
   {
@@ -127,6 +134,7 @@ export default [
       bi('**Nhược điểm chính**: mỗi luồng người dùng kéo theo một luồng nhân nên tốn chi phí, vì vậy số luồng của mỗi tiến trình đôi khi bị giới hạn.', '**Main drawback**: every user thread brings a kernel thread with it, which costs overhead, so the number of threads per process is sometimes limited.'),
       bi('Ví dụ: **Windows, Linux**. Đây là mô hình phổ biến nhất hiện nay.', 'Examples: **Windows, Linux**. This is the most common model today.'),
     ],
+    demo: ['user-kernel-threads', 3, bi('Một – một', 'One-to-one')],
     covers: ['th-q6-5', 'th-x3'],
   },
   {
@@ -146,6 +154,7 @@ export default [
         [bi('Hai mức', 'Two-level'), bi('Luồng khác vẫn chạy', 'Others keep running'), bi('Có', 'Yes'), bi('Many-to-many có thêm luồng gắn riêng', 'Many-to-many plus bound threads')],
       ],
     },
+    demo: ['user-kernel-threads', 4, bi('Nhiều – nhiều', 'Many-to-many')],
     covers: ['th-x4', 'th-q6-4', 'th-q6-5'],
   },
   {
@@ -192,6 +201,7 @@ export default [
       bi('**Intel Threading Building Blocks (TBB)**: thư viện C++ để thiết kế chương trình song song.', '**Intel Threading Building Blocks (TBB)**: a C++ library for designing parallel programs.'),
       bi('Đủ **năm phương pháp** là các mục trên. Many-to-one là mô hình ánh xạ luồng, semaphore là công cụ đồng bộ; cả hai không phải đa luồng ẩn.', 'These are all **five methods**. Many-to-one is a thread mapping model and a semaphore is a synchronization tool; neither is implicit threading.'),
     ],
+    demo: ['multicore-thread-pools', 4, bi('Nhóm luồng (thread pool)', 'Thread pools')],
     covers: ['th-x7'],
   },
 ];

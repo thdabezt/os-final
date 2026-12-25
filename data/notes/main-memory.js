@@ -9,6 +9,7 @@ export default [
       bi('**Các bước xử lý**: chương trình nguồn → trình biên dịch (compiler/assembler) → module đối tượng (object module) → trình liên kết (linkage editor) → module nạp (load module) → trình nạp (loader) → ảnh nhị phân trong bộ nhớ.', '**Processing steps**: source program → compiler or assembler → object module → linkage editor → load module → loader → binary image in memory.'),
       bi('**Ba thời điểm**: biên dịch thuộc lúc dịch (compile time); liên kết với các module đối tượng khác và nạp cùng thư viện hệ thống thuộc lúc nạp (load time); thư viện được nạp động thì ghép vào lúc thực hiện (execution time).', '**Three times**: compiling belongs to compile time; linking with other object modules and loading with the system library belong to load time; dynamically loaded libraries are attached at execution time.'),
     ],
+    figure: 'buildPipeline',
     covers: [],
   },
   {
@@ -25,6 +26,7 @@ export default [
         [bi('Lúc thực hiện (execution time)', 'Execution time'), bi('Địa chỉ logic, ánh xạ khi chạy', 'Logical addresses, mapped while running'), bi('Dời được khi đang chạy, cần phần cứng', 'Can move while running, needs hardware'), bi('Khác nhau', 'Different')],
       ],
     },
+    demo: ['address-spaces', 6, bi('Ba thời điểm gắn địa chỉ', 'Three binding times')],
     covers: ['mem-x1'],
   },
   {
@@ -37,6 +39,7 @@ export default [
       bi('**Thanh ghi định vị lại (relocation register)** trong MMU được cộng vào mọi địa chỉ logic: địa chỉ vật lý = relocation + địa chỉ logic.', 'The **relocation register** in the MMU is added to every logical address: physical address = relocation + logical address.'),
       bi('Chương trình của người dùng chỉ làm việc với **địa chỉ logic** và không bao giờ biết địa chỉ vật lý. Nói ngược lại là sai.', 'A user program works only with **logical addresses** and never knows the physical address. The reverse statement is wrong.'),
     ],
+    demo: ['address-spaces', 2, bi('Địa chỉ logic và vật lý', 'Logical and physical addresses')],
     covers: ['mem-q14-18', 'mem-x1', 'mem-x2'],
   },
   {
@@ -82,6 +85,8 @@ export default [
       bi('**Cách kiểm tra**: so sánh địa chỉ logic với limit trước. Nếu địa chỉ logic < limit thì cộng relocation để ra địa chỉ vật lý; nếu không thì sinh trap báo lỗi địa chỉ.', '**How it is checked**: the logical address is compared with the limit first. If logical address < limit, relocation is added to give the physical address; otherwise a trap for an addressing error is raised.'),
       bi('Nhờ đó các tiến trình người dùng được bảo vệ khỏi nhau, và không tiến trình nào sửa được mã hay dữ liệu của hệ điều hành.', 'This protects user processes from each other and stops any of them from changing the code or data of the operating system.'),
     ],
+    figure: 'limitRelocation',
+    demo: ['address-spaces', 5, bi('Vượt giới hạn thì bị chặn', 'Out of bounds is stopped')],
     covers: ['mem-q14-20', 'unv-37'],
   },
   {
@@ -101,6 +106,7 @@ export default [
         [bi('Phân mảnh', 'Fragmentation'), bi('Phân mảnh trong', 'Internal'), bi('Phân mảnh ngoài', 'External')],
       ],
     },
+    figure: 'partitions',
     covers: ['mem-x7', 'unv-40'],
   },
   {
@@ -118,6 +124,7 @@ export default [
         ['Worst-fit', bi('Hole lớn nhất', 'The largest one'), bi('Duyệt toàn bộ', 'Whole list'), bi('Lớn nhất', 'Largest')],
       ],
     },
+    demo: ['contiguous-allocation', 3, 'First, best, worst fit'],
     covers: [],
   },
   {
@@ -129,6 +136,7 @@ export default [
       bi('Compaction **chỉ làm được khi định vị lại động (dynamic relocation)**, tức là địa chỉ được gắn lúc thực hiện, vì tiến trình bị dời đi khi đang chạy. Địa chỉ đã cố định từ lúc dịch hay lúc nạp thì không dời được.', 'Compaction is **possible only with dynamic relocation**, meaning addresses are bound at execution time, because processes are moved while they run. With addresses fixed at compile or load time they cannot be moved.'),
       bi('Tiện ích Defragmentation của Windows dùng cùng ý tưởng dồn khối, áp dụng cho các khối trên đĩa.', 'The Defragmentation tool of Windows uses the same idea of gathering blocks, applied to blocks on disk.'),
     ],
+    demo: ['contiguous-allocation', 5, bi('Dồn bộ nhớ (compaction)', 'Compaction')],
     covers: ['mem-x6', 'mem-07', 'unv-78'],
   },
   {
@@ -141,6 +149,7 @@ export default [
       bi('**Bảng trang (Page table)** ánh xạ trang → frame. Bảng trang do hệ điều hành quản lý chung, nhưng mỗi tiến trình có một bản riêng.', 'The **page table** maps page → frame. Page tables are managed by the operating system, and each process has its own copy.'),
       bi('Phân trang **loại bỏ hoàn toàn phân mảnh ngoài**, nhưng vẫn có **phân mảnh trong** ở trang cuối, khi cỡ tiến trình không chia hết cho cỡ trang.', 'Paging **removes external fragmentation completely**, but **internal fragmentation** remains in the last page when the process size is not a multiple of the page size.'),
     ],
+    demo: ['paging', 3, bi('Bảng trang', 'The page table')],
     covers: ['mem-q13-1', 'mem-07'],
   },
   {
@@ -152,6 +161,7 @@ export default [
       bi('**Trang nhỏ hơn**: giảm phân mảnh trong, nhưng nhiều trang hơn nên bảng trang to hơn và hiệu năng giảm.', '**Smaller pages**: less internal fragmentation, but more pages, so a larger page table and lower performance.'),
       bi('**Trang lớn hơn**: bảng trang nhỏ hơn và hiệu năng tăng, nhưng tăng phân mảnh trong.', '**Larger pages**: a smaller page table and better performance, but more internal fragmentation.'),
     ],
+    demo: ['paging', 4, bi('Tách địa chỉ thành trang và offset', 'Splitting an address')],
     covers: ['mem-07', 'unv-79'],
   },
   {
@@ -164,6 +174,8 @@ export default [
       bi('**Hit ratio (α)** là tỷ lệ số hiệu trang được tìm thấy trong TLB.', '**Hit ratio (α)** is the fraction of page numbers found in the TLB.'),
       bi('**Thời gian truy cập hiệu quả (EAT)** là trung bình có trọng số của hai trường hợp: EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn, với n là thời gian truy cập bộ nhớ, ε là thời gian tìm trong TLB. α càng gần 1 thì EAT càng gần n + ε.', '**Effective access time (EAT)** is the weighted mean of the two cases: EAT = α(n + ε) + (1 − α)(2n + ε) = 2n + ε − αn, where n is the memory access time and ε the TLB lookup time. The closer α is to 1, the closer EAT is to n + ε.'),
     ],
+    figure: 'tlbLookup',
+    demo: ['tlb', 4, bi('Trượt TLB', 'A TLB miss')],
     covers: ['mem-q13-2', 'mem-x8', 'unv-38'],
   },
   {
@@ -177,6 +189,7 @@ export default [
       bi('Mã dùng chung phải nằm ở **cùng một vị trí** trong không gian địa chỉ logic của mọi tiến trình.', 'Shared code must appear at the **same location** in the logical address space of every process.'),
       bi('**Mã và dữ liệu riêng**: mỗi tiến trình có một bản riêng, và các trang này nằm ở vị trí bất kỳ trong không gian địa chỉ logic.', '**Private code and data**: each process keeps its own copy, and these pages may be anywhere in the logical address space.'),
     ],
+    demo: ['paging', 7, bi('Dùng chung trang', 'Sharing pages')],
     covers: ['mem-x9', 'mem-x10'],
   },
   {
@@ -198,6 +211,7 @@ export default [
         [bi('Ngược', 'Inverted'), bi('Một phần tử cho mỗi frame', 'One entry per frame'), bi('Tốn ít bộ nhớ nhất', 'Least memory'), bi('Tìm lâu', 'Slow search')],
       ],
     },
+    demo: ['page-table-structures', 3, bi('Duyệt bảng trang hai mức', 'Walking a two-level table')],
     covers: ['mem-x11', 'mem-x12', 'mem-x13', 'mem-07'],
   },
   {
@@ -213,6 +227,7 @@ export default [
       bi('**Cấp phát**: các đoạn có cỡ khác nhau nên phải tìm vùng rỗi bằng first-fit hoặc best-fit, và gặp **phân mảnh ngoài** như cấp phát liên tục.', '**Allocation**: segments differ in size, so a hole must be found with first-fit or best-fit, and **external fragmentation** appears as in contiguous allocation.'),
       bi('**Kết hợp phân đoạn với phân trang** (chia mỗi đoạn thành các trang) giúp dùng bộ nhớ hiệu quả và dễ cấp phát hơn. Ví dụ: MULTICS, Intel 386.', '**Combining segmentation with paging** (each segment is divided into pages) uses memory better and makes allocation easier. Examples: MULTICS, Intel 386.'),
     ],
+    figure: 'segmentation',
     covers: ['mem-x14', 'mem-07'],
   },
   {

@@ -635,6 +635,15 @@ main {
 .note-block .guide-list { margin-top: 12px; line-height: 1.6; }
 .note-block strong { font-weight: 600; color: var(--ink); }
 .note-block th, .note-block td { white-space: normal; min-width: 96px; vertical-align: top; }
+.note-figure { margin: 16px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.note-figure-scroll { overflow-x: auto; }
+.note-figure svg { display: block; width: 100%; min-width: 400px; max-width: 600px; margin: 0 auto; font-family: inherit; }
+.note-figure figcaption { margin-top: 8px; font-size: 13px; line-height: 1.5; text-align: center; color: var(--ink-2); }
+.note-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; font-size: 12px; scroll-margin-top: 72px; }
+.note-demo .btn { height: auto; min-height: 36px; padding: 6px 14px; white-space: normal; text-align: left; }
+.note-demo p { flex: 1 0 100%; color: var(--muted); }
+.note-demo a { color: var(--muted); text-decoration: underline; }
+.note-demo iframe { flex: 1 0 100%; width: 100%; height: min(640px, 85vh); border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); }
 .note-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; font-size: 12px; color: var(--muted); }
 .note-links .dot-btn { width: 32px; }
 .note-links span { margin-right: 4px; }

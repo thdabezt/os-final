@@ -11,6 +11,7 @@ export default [
       bi('**Thứ tự ánh xạ**: hết các sector của một track, sang track khác trong cùng cylinder, rồi mới sang cylinder kế tiếp, **từ ngoài vào trong**. Không phải từ trong ra, từ giữa ra hay ngẫu nhiên.', '**Mapping order**: all sectors of a track, then the other tracks of the same cylinder, then the next cylinder, **from the outermost to the innermost**. Not from the inside out, from the middle, or at random.'),
       bi('Lý do đi hết cylinder rồi mới sang cylinder khác: đọc các khối liên tiếp thì đầu đọc ít phải di chuyển nhất.', 'Why a cylinder is finished before moving on: reading consecutive blocks then needs the least head movement.'),
     ],
+    demo: ['hdd-ssd', 2, bi('Đĩa, rãnh, sector', 'Platters, tracks, sectors')],
     covers: ['st-x9', 'unv-41', 'unv-42', 'unv-44'],
   },
   {
@@ -21,6 +22,7 @@ export default [
       bi('**Độ trễ quay (rotational latency)**: thời gian chờ đĩa quay để **sector** cần truy cập tới đầu đọc.', '**Rotational latency**: the time spent waiting for the disk to rotate the wanted **sector** to the head.'),
       bi('**Dễ nhầm**: seek là đầu đọc di chuyển, rotational latency là đĩa quay. Thời gian truyền dữ liệu và thời gian yêu cầu nằm trong hàng đợi đĩa là hai khoảng khác nữa, không thuộc hai khái niệm này.', '**Easily confused**: in a seek the head moves, in rotational latency the disk turns. The data transfer time and the time a request waits in the disk queue are separate things, part of neither.'),
     ],
+    demo: ['hdd-ssd', 3, bi('Seek rồi chờ đĩa quay', 'Seek, then rotate')],
     covers: ['st-x1'],
   },
   {
@@ -42,6 +44,7 @@ export default [
       bi('**SSTF có thể gây bỏ đói (starvation)**: nếu yêu cầu gần đầu đọc liên tục xuất hiện, yêu cầu ở xa có thể không bao giờ được phục vụ. FCFS, SCAN và C-SCAN không bị trường hợp này.', '**SSTF can cause starvation**: if requests near the head keep arriving, a distant request may never be served. FCFS, SCAN and C-SCAN do not have this problem.'),
       bi('SSTF giảm quãng đường rất nhiều so với FCFS nhưng **không bảo đảm tối ưu**, vì nó chỉ chọn bước gần nhất trước mắt.', 'SSTF cuts the distance greatly compared with FCFS but is **not guaranteed to be optimal**, because it only looks at the nearest next step.'),
     ],
+    demo: ['disk-scheduling', 3, 'SSTF'],
     covers: ['st-q18-1', 'st-x3', 'st-06'],
   },
   {
@@ -54,6 +57,7 @@ export default [
       bi('**Vì sao cần C-SCAN**: khi SCAN đổi chiều, vùng gần đầu đọc vừa được phục vụ xong nên ít yêu cầu, còn vùng ở đầu kia đã chờ lâu nhất. C-SCAN quay thẳng về đó nên **thời gian chờ đồng đều hơn**.', '**Why C-SCAN exists**: when SCAN reverses, the area near the head has just been served and has few requests, while the far end has waited longest. C-SCAN goes straight back there, so **waiting times are more uniform**.'),
       bi('**Phải biết chiều di chuyển** của đầu đọc mới áp dụng được SCAN, C-SCAN và các biến thể; FCFS và SSTF thì không cần.', '**The direction of head movement must be known** to apply SCAN, C-SCAN and their variants; FCFS and SSTF do not need it.'),
     ],
+    demo: ['disk-scheduling', 4, bi('SCAN như thang máy', 'SCAN, the elevator')],
     covers: ['st-q18-4', 'st-05', 'st-x4', 'st-q18-1'],
   },
   {
@@ -75,6 +79,8 @@ export default [
         ['C-LOOK', bi('Kế tiếp trên đường quét', 'Next along the sweep'), bi('Một chiều', 'One direction'), bi('Không', 'No'), bi('Không', 'No')],
       ],
     },
+    figure: 'scanLook',
+    demo: ['disk-scheduling', 5, bi('C-SCAN và LOOK', 'C-SCAN and LOOK')],
     covers: ['st-03', 'st-q18-1', 'st-q18-4', 'st-05'],
   },
   {
@@ -98,6 +104,7 @@ export default [
       bi('**Bước 3: logical formatting (định dạng logic)** là **tạo hệ thống tệp** trên phân vùng: ghi các cấu trúc dữ liệu ban đầu của hệ thống tệp lên đĩa.', '**Step 3: logical formatting** means **making a file system** on the partition: the initial file system data structures are written to the disk.'),
       bi('**Dễ nhầm**: chia sector là low-level format, nhóm cylinder là partition, tạo hệ thống tệp là logical formatting. Hệ điều hành phải ghi cấu trúc dữ liệu của mình lên đĩa (bước 2 và 3) thì mới lưu được tệp.', '**Easily confused**: making sectors is low-level formatting, grouping cylinders is partitioning, making a file system is logical formatting. The operating system must record its own data structures on the disk (steps 2 and 3) before it can store files.'),
     ],
+    figure: 'diskFormat',
     covers: ['st-x6', 'st-04', 'unv-80', 'unv-82'],
   },
   {
@@ -109,6 +116,7 @@ export default [
       bi('Chia làm hai phần vì ROM khó sửa đổi: phần trong ROM giữ thật nhỏ và cố định, còn phần trên đĩa thay đổi được dễ dàng.', 'It is split in two because ROM is hard to change: the ROM part stays tiny and fixed, while the part on disk is easy to change.'),
       bi('**Ví dụ bootstrap loader**: GRUB và LILO của Linux, NTLDR của Windows.', '**Examples of bootstrap loaders**: GRUB and LILO for Linux, NTLDR for Windows.'),
     ],
+    demo: ['booting', 3, bi('Trình nạp khởi động', 'The bootloader')],
     covers: ['st-04', 'unv-81'],
   },
   {
@@ -137,6 +145,7 @@ export default [
         ['RAID 0+1', bi('Striping rồi mirroring: vừa nhanh vừa tin cậy', 'Striping, then mirroring: both fast and reliable'), bi('Đọc từ bản sao', 'Read from the copy')],
       ],
     },
+    demo: ['raid', 3, 'RAID 1: mirroring'],
     covers: ['unv-46'],
   },
   {

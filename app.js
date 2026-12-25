@@ -1,6 +1,7 @@
 import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS } from './data/topics.js';
 import { GUIDES } from './data/guides.js';
 import { NOTES } from './data/notes.js';
+import { FIGURES } from './data/figures.js';
 import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
 import { EXERCISES, newNumbers } from './data/exercises.js';
 import { newQuestion, questionType } from './data/question-variants.js';
@@ -412,6 +413,56 @@ function renderSteps({ steps, visual }) {
   return `${steps ? `<ol class="feedback-steps">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}${renderVisual(visual)}`;
 }
 
+const FIGURE_WIDTH = 460;
+
+function figureText(x, y, text, anchor = 'middle', color = 'var(--ink-2)', size = 11) {
+  const lines = translate(text).split('\n');
+  const top = y - ((lines.length - 1) * (size + 3)) / 2;
+  return `<text x="${x}" y="${top}" text-anchor="${anchor}" font-size="${size}" fill="${color}">${lines.map((line, i) => `<tspan x="${x}" dy="${i ? size + 3 : 0}">${html(line)}</tspan>`).join('')}</text>`;
+}
+
+function figureArrow([points, text = '', opts = '', at]) {
+  const has = word => opts.split(' ').includes(word);
+  const color = has('hi') ? 'var(--accent)' : 'var(--muted)';
+  const [x1, y1, x2, y2] = points.slice(-4);
+  const turn = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+  const head = has('line') ? '' : `<path d="M0 0L-8 -4L-8 4z" transform="translate(${x2} ${y2}) rotate(${turn.toFixed(1)})" fill="${color}"/>`;
+  const [tx, ty, anchor] = at ?? [(points[0] + points[2]) / 2, (points[1] + points[3]) / 2 - 6];
+  return `<polyline points="${points.join(' ')}" fill="none" stroke="${color}" stroke-width="1.4" ${has('dash') ? 'stroke-dasharray="4 4"' : ''}/>${head}${text ? figureText(tx, ty, text, anchor) : ''}`;
+}
+
+function figureBox([x, y, w, h, text, tone = 'plain', round = false]) {
+  const [fill, stroke] = {
+    plain: ['var(--card)', 'var(--line-strong)'],
+    ghost: ['none', 'var(--line-strong)'],
+    hi: ['var(--accent-soft)', 'var(--accent)'],
+    ok: ['var(--ok-bg)', 'var(--ok)'],
+    warn: ['var(--warn-bg)', 'var(--warn)'],
+    err: ['var(--err-bg)', 'var(--err)'],
+  }[tone];
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${round ? w / 2 : 5}" fill="${fill}" stroke="${stroke}" ${tone === 'ghost' ? 'stroke-dasharray="3 3"' : ''}/>${text ? figureText(x + w / 2, y + h / 2 + 4, text, 'middle', 'var(--ink)', 12) : ''}`;
+}
+
+function renderFigure({ height, caption, boxes = [], arrows = [], paths = [], labels = [] }) {
+  return `<figure class="note-figure">
+    <div class="note-figure-scroll"><svg viewBox="0 0 ${FIGURE_WIDTH} ${height}" role="img" aria-label="${esc(caption)}">
+      ${paths.map(([d]) => `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>`).join('')}
+      ${boxes.map(figureBox).join('')}${arrows.map(figureArrow).join('')}
+      ${labels.map(([x, y, text, anchor]) => figureText(x, y, text, anchor, 'var(--ink)')).join('')}
+    </svg></div>
+    <figcaption>${esc(caption)}</figcaption>
+  </figure>`;
+}
+
+const DEMO_SITE = 'https://os-visualized.vercel.app/#/';
+
+function renderDemo([lesson, step, label]) {
+  return `<div class="note-demo">
+    <button type="button" class="btn btn-secondary" data-action="toggle-demo" data-src="${DEMO_SITE}${lesson}/${step}" aria-expanded="false">${L('Xem minh hoạ động', 'Watch the animation')}: ${esc(label)}</button>
+    <a href="${DEMO_SITE}${lesson}/${step}" target="_blank" rel="noopener noreferrer">${L('Nguồn', 'Source')}: OS Visualized (Dilum Sanjaya) ↗</a>
+  </div>`;
+}
+
 function renderVisual(visual) {
   if (!visual) return '';
   if (Array.isArray(visual)) return visual.map(renderVisual).join('');
@@ -766,6 +817,9 @@ function renderNotes(topic) {
       <thead><tr>${s.table.headers.map(h => `<th>${rich(h)}</th>`).join('')}</tr></thead>
       <tbody>${s.table.rows.map(r => `<tr>${r.map(c => `<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody>
     </table></div>` : ''}
+    ${s.figure ? renderFigure(FIGURES[s.figure]) : ''}
+    ${renderVisual(s.visual)}
+    ${s.demo ? renderDemo(s.demo) : ''}
     ${s.covers.length ? `<div class="note-links"><span>${L('Tự kiểm tra với câu trắc nghiệm', 'Test yourself with question')}</span>${s.covers.map(id => order.indexOf(id)).sort((a, b) => a - b).map(n => `<button type="button" class="dot-btn" data-action="open-q-in-topic" data-topic="${topic.id}" data-qid="${order[n]}">${n + 1}</button>`).join('')}</div>` : ''}
   </details>`).join('');
   if (!parts.length) {
@@ -1793,6 +1847,24 @@ document.addEventListener('click', e => {
   if (action === 'set-tab') {
     ui.topicTab = btn.dataset.tab;
     render();
+  } else if (action === 'toggle-demo') {
+    const box = btn.closest('.note-demo');
+    const open = Boolean(box.querySelector('iframe'));
+    document.querySelectorAll('.note-demo iframe').forEach(frame => {
+      const other = frame.closest('.note-demo');
+      other.querySelector('button').setAttribute('aria-expanded', 'false');
+      other.querySelector('p').remove();
+      frame.remove();
+    });
+    if (open) return;
+    const frame = document.createElement('iframe');
+    Object.assign(frame, { src: btn.dataset.src, title: btn.textContent, referrerPolicy: 'no-referrer' });
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    const hint = document.createElement('p');
+    hint.textContent = L('Khung hiện tiếng Anh thì bấm nút EN trong khung rồi chọn Tiếng Việt. Bấm lại nút trên để đóng.', 'The frame has its own language button. Press the button above again to close it.');
+    box.append(frame, hint);
+    btn.setAttribute('aria-expanded', 'true');
+    box.scrollIntoView({ block: 'start' });
   } else if (action === 'note-filter') {
     const key = btn.dataset.val;
     const on = state.noteFilter;

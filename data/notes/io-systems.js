@@ -10,6 +10,7 @@ export default [
       bi('**Cấu trúc bus của PC**: bus PCI nối CPU, cache và bộ nhớ (qua bridge/memory controller) với các thiết bị nhanh như bộ điều khiển đồ họa, đĩa IDE, SCSI. Thiết bị chậm như bàn phím, cổng nối tiếp, cổng song song nằm trên bus mở rộng (expansion bus). Các đĩa SCSI nối vào bus SCSI riêng.', '**Bus structure of a PC**: the PCI bus connects the CPU, cache and memory (through the bridge/memory controller) to fast devices such as the graphics, IDE disk and SCSI controllers. Slow devices such as the keyboard, serial port and parallel port sit on the expansion bus. SCSI disks are attached to their own SCSI bus.'),
       bi('**Thanh ghi của controller** thường gồm: trạng thái (status), điều khiển (control), dữ liệu vào (data-in) và dữ liệu ra (data-out).', '**Controller registers** are usually: status, control, data-in and data-out.'),
     ],
+    demo: ['inside-the-computer', 2, bi('Bus nối các bộ phận', 'The bus joins the parts')],
     covers: ['io-x5', 'unv-77'],
   },
   {
@@ -26,6 +27,7 @@ export default [
         [bi('Vào/ra ánh xạ bộ nhớ (Memory-mapped I/O)', 'Memory-mapped I/O'), bi('Thanh ghi thiết bị nằm trong không gian địa chỉ bộ nhớ, đọc ghi như một ô nhớ', 'Device registers lie in the memory address space and are read and written like memory cells')],
       ],
     },
+    demo: ['talking-to-devices', 2, bi('Cổng vào/ra và ánh xạ bộ nhớ', 'I/O ports and memory mapping')],
     covers: ['io-x5'],
   },
   {
@@ -38,6 +40,7 @@ export default [
       bi('**Độ ưu tiên ngắt**: các ngắt được xử lý theo mức ưu tiên, ngắt ưu tiên cao có thể chen vào khi đang xử lý ngắt ưu tiên thấp.', '**Interrupt priority**: interrupts are handled by priority level, and a high-priority one can preempt the handling of a low-priority one.'),
       bi('**Cơ chế ngắt còn dùng cho ngoại lệ (exception)** như chia cho 0, lỗi trang (page fault), truy cập bộ nhớ không hợp lệ. Trên bộ xử lý Intel, vector 0 đến 31 dành cho lỗi và ngoại lệ (0 là chia cho 0, 14 là lỗi trang), còn 32 đến 255 là ngắt che được, dùng cho thiết bị.', '**The same mechanism serves exceptions** such as divide by 0, page faults and invalid memory accesses. On Intel processors, vectors 0 to 31 are for errors and exceptions (0 is divide error, 14 is page fault), while 32 to 255 are maskable interrupts used for devices.'),
     ],
+    demo: ['talking-to-devices', 3, 'Polling'],
     covers: ['io-x1', 'io-01', 'io-03'],
   },
   {
@@ -58,6 +61,7 @@ export default [
         ['6', 'CPU', bi('Tiếp tục công việc bị ngắt', 'Resumes the interrupted task')],
       ],
     },
+    demo: ['interrupts', 5, bi('Lưu, xử lý, tiếp tục', 'Save, handle, resume')],
     covers: ['io-x1'],
   },
   {
@@ -79,6 +83,7 @@ export default [
         ['6', bi('C = 0: DMA ngắt CPU để báo đã truyền xong', 'C = 0: DMA interrupts the CPU to signal completion')],
       ],
     },
+    demo: ['talking-to-devices', 5, 'DMA'],
     covers: ['io-01', 'unv-76'],
   },
   {
@@ -89,6 +94,7 @@ export default [
       bi('Driver **không** chọn tiến trình được cấp CPU (việc của bộ lập lịch), không cấp frame bộ nhớ, và không làm cho các thiết bị nhanh bằng nhau.', 'A driver does **not** choose which process gets the CPU (that is the scheduler), does not allocate memory frames, and does not make devices equally fast.'),
       bi('**Các tầng từ trên xuống**: nhân → hệ vào/ra của nhân (kernel I/O subsystem) → các driver (phần mềm) → các bộ điều khiển thiết bị (phần cứng) → thiết bị. Mỗi loại thiết bị (SCSI, bàn phím, chuột, bus PCI, đĩa mềm, ATAPI) có cặp driver và controller riêng.', '**Layers from top to bottom**: kernel → kernel I/O subsystem → device drivers (software) → device controllers (hardware) → devices. Each kind of device (SCSI, keyboard, mouse, PCI bus, floppy, ATAPI) has its own driver and controller pair.'),
     ],
+    demo: ['io-subsystem', 2, bi('Trình điều khiển thiết bị', 'Device drivers')],
     covers: ['io-x2'],
   },
   {
@@ -129,6 +135,7 @@ export default [
         [bi('Ví dụ', 'Examples'), bi('Ổ đĩa cứng', 'Hard disk'), bi('Bàn phím, chuột, cổng COM', 'Keyboard, mouse, COM port')],
       ],
     },
+    demo: ['io-subsystem', 3, bi('Khối, ký tự và mạng', 'Block, character and network')],
     covers: ['io-02', 'unv-34'],
   },
   {
@@ -158,6 +165,7 @@ export default [
         ['Asynchronous', bi('Ngay, vào/ra chạy ngầm', 'At once, the I/O runs in the background'), bi('Hệ vào/ra gửi tín hiệu', 'The I/O system sends a signal')],
       ],
     },
+    demo: ['io-subsystem', 6, bi('Ba cách chờ', 'Three ways to wait')],
     covers: ['io-03', 'io-x3', 'unv-75'],
   },
   {
@@ -169,6 +177,7 @@ export default [
       bi('**Copy semantics**: dữ liệu được ghi ra là dữ liệu tại **thời điểm gọi hệ thống**, dù ứng dụng sửa vùng nhớ của nó ngay sau đó. Muốn vậy, nhân chép dữ liệu vào vùng đệm của nhân trước khi trả về.', '**Copy semantics**: the data written out is the data as of the **moment of the system call**, even if the application changes its memory right afterwards. To do this, the kernel copies the data into a kernel buffer before returning.'),
       bi('**Chênh lệch tốc độ rất lớn**: bàn phím và chuột chậm nhất, rồi modem, máy in laser, mạng ethernet, đĩa cứng, đến các bus hệ thống nhanh nhất, cách nhau nhiều bậc độ lớn. Vì vậy vùng đệm là cần thiết.', '**Speed differences are huge**: the keyboard and mouse are slowest, then modem, laser printer, ethernet and hard disk, up to the system buses, which are fastest, many orders of magnitude apart. That is why buffering is necessary.'),
     ],
+    demo: ['io-subsystem', 4, 'Buffering'],
     covers: ['io-04', 'unv-36'],
   },
   {
@@ -187,6 +196,7 @@ export default [
         ['Spooling', bi('Chia sẻ thiết bị chỉ phục vụ từng yêu cầu một', 'Share a device that serves one request at a time'), bi('Dữ liệu ra đang xếp hàng', 'Queued output')],
       ],
     },
+    demo: ['io-subsystem', 5, 'Caching'],
     covers: ['io-04'],
   },
   {
@@ -207,6 +217,7 @@ export default [
       bi('**Đường đi xuống**: tiến trình gọi hệ thống → hệ vào/ra của nhân xem đã có sẵn dữ liệu chưa (ví dụ trong cache). Có rồi thì trả về ngay, không đụng tới thiết bị. Chưa có thì gửi yêu cầu cho driver và chặn tiến trình nếu cần → driver ra lệnh cho bộ điều khiển thiết bị.', '**The way down**: the process makes a system call → the kernel I/O subsystem checks whether it can already satisfy the request (for example from the cache). If yes, it returns at once without touching the device. If not, it sends the request to the driver and blocks the process if needed → the driver issues commands to the device controller.'),
       bi('**Đường đi lên**: thiết bị xong thì bộ điều khiển phát ngắt → hàm xử lý ngắt nhận, cất dữ liệu vào vùng đệm của driver nếu là đọc và báo cho driver → driver xác định yêu cầu nào đã xong và báo hệ vào/ra → nhân chuyển dữ liệu hoặc mã lỗi cho tiến trình → lời gọi hệ thống trả về.', '**The way up**: when the device finishes, the controller raises an interrupt → the interrupt handler receives it, stores the data in the driver buffer if it is input, and signals the driver → the driver determines which request is done and tells the I/O subsystem → the kernel transfers the data or an error code to the process → the system call returns.'),
     ],
+    demo: ['io-request', 4, bi('Tiến trình ngủ chờ đĩa', 'The process sleeps while the disk works')],
     covers: ['io-x1', 'io-x2'],
   },
   {
@@ -218,6 +229,7 @@ export default [
       bi('**Lợi ích**: có thể thêm hoặc bớt module mà không phải viết lại driver, và cùng một module dùng lại được cho nhiều thiết bị.', '**Benefit**: modules can be added or removed without rewriting the driver, and the same module can be reused for several devices.'),
       bi('STREAMS không phải là thuật toán lập lịch đĩa, cũng không phải bảng trang, và không phải kênh một chiều.', 'STREAMS is not a disk scheduling algorithm, not a page table, and not a one-way channel.'),
     ],
+    figure: 'streams',
     covers: ['io-05', 'unv-35'],
   },
   {

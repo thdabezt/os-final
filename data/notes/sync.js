@@ -10,6 +10,7 @@ export default [
       bi('**Hậu quả**: counter đang là 5, một lần tăng và một lần giảm phải cho 5. Nếu cả hai cùng nạp giá trị 5 trước khi bên nào ghi lại, kết quả là 4 hoặc 6 tùy bên nào ghi sau; một cập nhật bị mất.', '**Consequence**: counter is 5, and one increment plus one decrement should give 5. If both load the value 5 before either stores its result, the outcome is 4 or 6 depending on who stores last; one update is lost.'),
       bi('Lỗi tương tranh khó phát hiện vì chỉ xuất hiện với một số thứ tự xen kẽ; nếu hai bên tình cờ chạy lần lượt thì kết quả vẫn đúng.', 'Race errors are hard to find because they show up only for some interleavings; if the two sides happen to run one after the other, the result is correct.'),
     ],
+    demo: ['race-conditions', 3, bi('Hai luồng xen kẽ, mất một cập nhật', 'Interleaving loses an update')],
     covers: ['sync-x1', 'unv-49'],
   },
   {
@@ -27,6 +28,8 @@ export default [
         [bi('Phần còn lại (Remainder section)', 'Remainder section'), bi('Mã không đụng tới dữ liệu chung', 'Code that does not touch the shared data')],
       ],
     },
+    figure: 'criticalSection',
+    demo: ['race-conditions', 5, bi('Miền găng', 'The critical section')],
     covers: ['sync-q11-2', 'unv-50'],
   },
   {
@@ -38,6 +41,7 @@ export default [
       bi('**Dễ nhầm**: chờ có giới hạn không đòi hỏi được cấp CPU ngay, không đòi hỏi vào theo thứ tự ID, và không phải là việc cấm hai tiến trình cùng vào (đó là loại trừ lẫn nhau).', '**Easily confused**: bounded waiting does not require getting the CPU at once, does not require entering in ID order, and is not the ban on two processes being inside together (that is mutual exclusion).'),
       bi('**Tiến triển khác chờ có giới hạn**: tiến triển nói rằng khi trống thì phải có **ai đó** vào được; chờ có giới hạn nói rằng **từng** tiến trình đang chờ rồi sẽ tới lượt.', '**Progress versus bounded waiting**: progress says that when it is empty **someone** must be able to enter; bounded waiting says that **each** waiting process eventually gets its turn.'),
     ],
+    demo: ['race-conditions', 6, bi('Ba điều kiện', 'The three rules')],
     covers: ['sync-q11-2', 'sync-q10-1', 'unv-84', 'unv-85'],
   },
   {
@@ -82,6 +86,7 @@ export default [
       bi('**Bản đơn giản này** thỏa loại trừ lẫn nhau và tiến triển cho bao nhiêu tiến trình cũng được, nhưng **không** bảo đảm chờ có giới hạn, vì ai giành được khóa là ngẫu nhiên.', '**This simple version** satisfies mutual exclusion and progress for any number of processes, but does **not** guarantee bounded waiting, because who wins the lock is a matter of chance.'),
       bi('**Bản có chờ giới hạn** thêm mảng `waiting[n]`: khi ra, Pi duyệt vòng từ i+1 để tìm tiến trình đang chờ kế tiếp và trao quyền vào bằng cách gán `waiting[j] = false`; không ai chờ thì mới gán `lock = false`. Mỗi tiến trình chờ tối đa n−1 lượt.', '**The bounded-waiting version** adds an array `waiting[n]`: on leaving, Pi scans cyclically from i+1 for the next waiting process and hands over entry by setting `waiting[j] = false`; only if nobody waits does it set `lock = false`. Each process waits at most n−1 turns.'),
     ],
+    demo: ['locks', 4, 'Test-and-set'],
     covers: ['sync-x1'],
   },
   {
@@ -93,6 +98,7 @@ export default [
       bi('**Vì sao phải nguyên tố (atomic)**: nếu không, hai tiến trình cùng sửa S một lúc và gây race condition ngay trên semaphore, giống hệt trường hợp `counter++` và `counter--`. Ví dụ hai tiến trình cùng thấy S = 1 rồi cùng vào.', '**Why they must be atomic**: otherwise two processes change S at the same time and cause a race condition on the semaphore itself, just like `counter++` and `counter--`. For example, both could see S = 1 and both enter.'),
       bi('**Ví dụ S = 1**: P gọi `wait(S)` thì S thành 0 và P vào. Q gọi `wait(S)` thì thấy S ≤ 0 nên quay vòng kiểm tra S mãi, đến khi P gọi `signal(S)`. Q không tự tăng S, và theo cài đặt cổ điển S không bao giờ âm.', '**Example with S = 1**: P calls `wait(S)`, S becomes 0 and P enters. Q calls `wait(S)`, sees S ≤ 0 and keeps checking S until P calls `signal(S)`. Q does not raise S itself, and in the classic version S never becomes negative.'),
     ],
+    demo: ['semaphores', 2, bi('wait() trên semaphore', 'wait() on a semaphore')],
     covers: ['sync-x1', 'sync-q11-4'],
   },
   {
@@ -103,6 +109,7 @@ export default [
       bi('**Nếu synch khởi tạo 1** thì P2 qua `wait` được ngay và O2 có thể chạy trước O1. Nếu đảo vai (P1 gọi `wait`, P2 gọi `signal`) thì O1 lại phải chờ O2.', '**If synch started at 1**, P2 would pass `wait` immediately and O2 could run before O1. If the roles were swapped (P1 calls `wait`, P2 calls `signal`), O1 would have to wait for O2.'),
       bi('**Quy tắc nhớ**: khởi tạo 1 để loại trừ lẫn nhau, 0 để chờ một sự kiện, n để đếm n tài nguyên giống nhau. Bên phải đi sau gọi `wait`, bên đi trước gọi `signal`.', '**Rule of thumb**: start at 1 for mutual exclusion, at 0 to wait for an event, at n to count n identical resources. The side that must come later calls `wait`, the side that comes first calls `signal`.'),
     ],
+    demo: ['semaphores', 5, bi('Ép thứ tự bằng semaphore 0', 'Ordering with a semaphore at 0')],
     covers: ['sync-x4', 'unv-48'],
   },
   {
@@ -123,6 +130,7 @@ export default [
         ['signal: `if (S->value <= 0)`', bi('Vẫn ≤ 0 nghĩa là còn người chờ: lấy P ra khỏi `S->L` rồi `wakeup(P)`', 'Still ≤ 0 means someone is waiting: remove P from `S->L` and call `wakeup(P)`')],
       ],
     },
+    demo: ['locks', 5, bi('Quay vòng hay ngủ', 'Spin or sleep')],
     covers: ['sync-x2', 'sync-x3', 'sync-q11-4'],
   },
   {
@@ -132,6 +140,7 @@ export default [
       bi('**Semaphore đếm (Counting semaphore)**: nhận giá trị nguyên bất kỳ, dùng để quản lý tài nguyên có nhiều thể hiện; khởi tạo bằng số thể hiện, `wait` để lấy một thể hiện và `signal` để trả lại.', '**Counting semaphore**: takes any integer value and manages a resource with several instances; it starts at the number of instances, `wait` takes one and `signal` gives it back.'),
       bi('Tính nguyên tố của `wait` và `signal` cần cho **cả hai** loại; nó không phải là thứ làm cho semaphore chỉ có giá trị 0 hoặc 1.', 'Atomic `wait` and `signal` are needed for **both** kinds; atomicity is not what limits a semaphore to 0 or 1.'),
     ],
+    demo: ['semaphores', 4, bi('Semaphore nhị phân', 'Binary semaphore')],
     covers: ['sync-x1', 'unv-19'],
   },
   {
@@ -151,6 +160,7 @@ export default [
         ['`mutex`', '1', bi('Khóa: mỗi lúc một tiến trình sửa buffer', 'Lock: one process changes the buffer at a time'), bi('Cả hai', 'Both'), bi('Cả hai', 'Both')],
       ],
     },
+    demo: ['classic-problems', 3, bi('Buffer đầy và buffer rỗng', 'Full buffer, empty buffer')],
     covers: ['sync-q11-5'],
   },
   {
@@ -176,6 +186,7 @@ export default [
         ['`signal(mutex);`', bi('Thả khóa của rcount', 'Releases the lock on rcount')],
       ],
     },
+    demo: ['classic-problems', 4, bi('Người đọc và người ghi', 'Readers and writers')],
     covers: ['sync-x6'],
   },
   {
@@ -190,6 +201,7 @@ export default [
       bi('**Cách 3 (bất đối xứng)**: người số lẻ lấy đũa trái trước rồi phải, người số chẵn lấy đũa phải trước rồi trái. Có những cặp cạnh nhau tranh cùng một chiếc đầu tiên, nên không thể có cảnh cả 5 người đều giữ một chiếc và vòng chờ bị phá.', '**Fix 3 (asymmetric)**: odd-numbered philosophers take the left chopstick first and then the right, even-numbered ones the right first and then the left. Some neighbours then compete for the same first chopstick, so it can never happen that all 5 hold one, and the circular wait is broken.'),
       bi('Không bế tắc **chưa có nghĩa** là không đói: một triết gia vẫn có thể chờ mãi nếu hai người bên cạnh thay nhau ăn.', 'Free of deadlock does **not** mean free of starvation: a philosopher may still wait forever if the two neighbours keep taking turns eating.'),
     ],
+    demo: ['classic-problems', 7, bi('Năm triết gia cùng bế tắc', 'Five philosophers in deadlock')],
     covers: ['sync-07'],
   },
   {
@@ -210,6 +222,7 @@ export default [
         [bi('P1: `wait(S); wait(Q);` còn P2: `wait(Q); wait(S);`', 'P1: `wait(S); wait(Q);` while P2: `wait(Q); wait(S);`'), bi('Có thể bế tắc: P1 giữ S chờ Q, P2 giữ Q chờ S', 'Possible deadlock: P1 holds S and waits for Q, P2 holds Q and waits for S')],
       ],
     },
+    demo: ['semaphores', 6, bi('Quên signal', 'A forgotten signal')],
     covers: ['sync-x5'],
   },
   {
@@ -222,6 +235,7 @@ export default [
       bi('Dữ liệu trong monitor là dữ liệu **chung**, không phải mỗi tiến trình có một bản sao riêng.', 'The data in a monitor is **shared**; processes do not get private copies.'),
       bi('**Chưa đủ mạnh**: chỉ loại trừ lẫn nhau thì không diễn tả được việc chờ một điều kiện, như chờ buffer có dữ liệu. Vì vậy cần thêm biến kiểu `condition` để tự xây dựng cách đồng bộ riêng (tailor-made).', '**Not enough on its own**: mutual exclusion alone cannot express waiting for a condition, such as waiting until the buffer has data. That is why variables of type `condition` are added to build custom (tailor-made) synchronization.'),
     ],
+    demo: ['monitors', 1, bi('Monitor: khóa cộng phòng chờ', 'Monitor: a lock plus waiting rooms')],
     covers: ['sync-x7'],
   },
   {
@@ -241,6 +255,7 @@ export default [
         [bi('Nơi dùng', 'Where used'), bi('Bất kỳ đâu', 'Anywhere'), bi('Chỉ trong monitor', 'Only inside a monitor')],
       ],
     },
+    demo: ['monitors', 3, bi('signal() trong monitor', 'signal() in a monitor')],
     covers: ['sync-08', 'unv-83'],
   },
   {

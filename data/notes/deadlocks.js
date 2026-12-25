@@ -1,4 +1,5 @@
 import { bi } from '../../solvers.js';
+import { RAG_GRAPHS } from '../questions.js';
 
 export default [
   {
@@ -9,6 +10,7 @@ export default [
       bi('**Trình tự dùng tài nguyên** của một tiến trình: xin (request) → sử dụng (use) → giải phóng (release). Nếu chưa được cấp ở bước xin, tiến trình phải chờ.', '**Order of using a resource**: request → use → release. If the request cannot be granted, the process has to wait.'),
       bi('**Thể hiện (Instance)**: một đơn vị trong nhiều đơn vị giống hệt nhau của cùng một loại tài nguyên, ví dụ hệ có 3 máy in giống nhau. Tiến trình xin một loại tài nguyên thì nhận thể hiện nào cũng được.', '**Instance**: one of several identical units of the same resource type, for example a system with 3 identical printers. A process that requests a resource type can be given any instance of it.'),
     ],
+    demo: ['deadlock-conditions', 1, bi('Bốn xe kẹt ở ngã tư', 'Four cars stuck at a crossing')],
     covers: ['dl-05'],
   },
   {
@@ -27,6 +29,7 @@ export default [
         [bi('C4: Chờ vòng (Circular wait)', 'C4: Circular wait'), bi('P0 chờ tài nguyên của P1, P1 chờ của P2, ..., Pn chờ của P0', 'P0 waits for a resource of P1, P1 for one of P2, ..., Pn for one of P0')],
       ],
     },
+    demo: ['deadlock-conditions', 6, bi('Chờ vòng, đủ cả bốn điều kiện', 'Circular wait, all four conditions')],
     covers: ['dl-05', 'unv-18'],
   },
   {
@@ -45,6 +48,7 @@ export default [
         ['Rj → Pi', bi('Cung cấp phát (assignment edge): một thể hiện của Rj đã được cấp cho Pi', 'Assignment edge: one instance of Rj has been allocated to Pi')],
       ],
     },
+    demo: ['deadlock-conditions', 2, bi('Vẽ thành đồ thị RAG', 'Drawing it as a RAG')],
     covers: ['dl-x6'],
   },
   {
@@ -63,6 +67,7 @@ export default [
         [bi('Có chu trình, có loại tài nguyên nhiều thể hiện', 'Cycle, some resource type has several instances'), bi('Có thể bế tắc (cần nhưng không đủ)', 'Possible deadlock (necessary but not sufficient)')],
       ],
     },
+    visual: { kind: 'rag', data: Object.entries(RAG_GRAPHS).map(([id, graph]) => ({ label: `(${id})`, ...graph })) },
     covers: ['dl-x6', 'dl-x12', 'unv-63'],
   },
   {
@@ -93,6 +98,7 @@ export default [
       bi('**Cái giá của việc phá C2**: tài nguyên bị giữ lâu mà ít dùng, và tiến trình cần nhiều tài nguyên phổ biến có thể bị đói (starvation).', '**The price of breaking C2**: resources are held for long while hardly used, and a process that needs several popular resources may starve.'),
       bi('**Dễ nhầm**: đánh số tài nguyên là cách phá C4, không phải C2; kiểm tra trạng thái an toàn là tránh bế tắc, không phải ngăn chặn.', '**Easily confused**: numbering the resources breaks C4, not C2; checking for a safe state is avoidance, not prevention.'),
     ],
+    demo: ['deadlock-prevention', 3, bi('Xin mọi thứ cùng lúc', 'Asking for everything at once')],
     covers: ['dl-x3', 'dl-x4'],
   },
   {
@@ -115,6 +121,7 @@ export default [
       bi('**Ưu điểm của ngăn chặn nói chung**: chắc chắn không có bế tắc vì một điều kiện cần luôn bị phá.', '**Advantage of prevention in general**: deadlock is ruled out for certain, because one necessary condition is always broken.'),
       bi('**Nhược điểm của ngăn chặn nói chung**: giảm khả năng tận dụng tài nguyên, giảm thông lượng của hệ thống và không mềm dẻo.', '**Disadvantages of prevention in general**: lower resource utilization, lower system throughput, and little flexibility.'),
     ],
+    demo: ['deadlock-prevention', 2, bi('Đánh số tài nguyên', 'Numbering the resources')],
     covers: ['dl-07', 'dl-x3', 'unv-20'],
   },
   {
@@ -138,6 +145,8 @@ export default [
       bi('**Quan hệ bao hàm**: mọi trạng thái bế tắc đều không an toàn, nên tập bế tắc là tập con của tập không an toàn; tập an toàn và tập bế tắc không giao nhau.', '**Inclusion**: every deadlocked state is unsafe, so the deadlocked states are a subset of the unsafe ones; safe and deadlocked states never overlap.'),
       bi('Một lần cấp phát tưởng như vô hại cũng có thể đưa hệ từ an toàn sang không an toàn; thuật toán tránh bế tắc phải từ chối lần cấp đó và cho tiến trình chờ.', 'One allocation that looks harmless can move the system from safe to unsafe; an avoidance algorithm must refuse it and let the process wait.'),
     ],
+    figure: 'safeStates',
+    demo: ['deadlock-prevention', 4, bi('Trạng thái an toàn', 'Safe states')],
     covers: ['dl-06'],
   },
   {
@@ -151,6 +160,7 @@ export default [
       bi('**Ví dụ**: P1 giữ R1, P2 đang xin R1, và cả hai đều báo trước R2. Nếu cấp R2 đang rỗi cho P2 thì có chu trình P1 → R2 → P2 → R1 → P1, nên hệ không an toàn và không được cấp.', '**Example**: P1 holds R1, P2 is requesting R1, and both have claimed R2. Giving the free R2 to P2 creates the cycle P1 → R2 → P2 → R1 → P1, so the state would be unsafe and the request is refused.'),
       bi('Tìm chu trình với n tiến trình tốn **O(n²)** cho mỗi lần kiểm tra.', 'Looking for a cycle with n processes costs **O(n²)** per check.'),
     ],
+    figure: 'claimEdges',
     covers: ['dl-x7', 'dl-x8'],
   },
   {
@@ -193,6 +203,7 @@ export default [
         ['4', bi('Mọi `Finish[i] == true` thì an toàn, ngược lại không an toàn', 'If all `Finish[i] == true` the state is safe, otherwise unsafe'), bi('Kết luận', 'Conclusion')],
       ],
     },
+    demo: ['deadlock-prevention', 5, bi('Banker tìm chuỗi an toàn', 'The banker finds a safe order')],
     covers: ['dl-08', 'unv-16'],
   },
   {
@@ -210,6 +221,7 @@ export default [
         ['3', bi('Cấp thử: Available giảm, Allocation[i] tăng, Need[i] giảm đúng bằng Request[i]; rồi chạy kiểm tra an toàn', 'Trial: Available decreases, Allocation[i] increases, Need[i] decreases by Request[i]; then run the safety algorithm'), bi('Không an toàn: Pi chờ, khôi phục trạng thái cũ. An toàn: cấp thật', 'Unsafe: Pi waits and the old state is restored. Safe: really granted')],
       ],
     },
+    demo: ['deadlock-prevention', 6, bi('Cấp thì không an toàn, nên phải chờ', 'Granting is unsafe, so wait')],
     covers: ['dl-x9', 'unv-65'],
   },
   {
@@ -222,6 +234,7 @@ export default [
       bi('**Cách vận hành**: hệ thống luôn cập nhật đồ thị chờ và định kỳ chạy thuật toán tìm chu trình, tốn O(n²) với n tiến trình.', '**Operation**: the system keeps the wait-for graph up to date and periodically runs a cycle-detection algorithm, which costs O(n²) for n processes.'),
       bi('Điều kiện này không liên quan tới việc khai báo nhu cầu tối đa, cũng không liên quan tới số tiến trình có bằng số loại tài nguyên hay không.', 'This has nothing to do with declaring maximum demands, nor with whether the number of processes equals the number of resource types.'),
     ],
+    demo: ['deadlock-detection', 3, bi('Tìm chu trình trong đồ thị chờ', 'Finding the cycle in the wait-for graph')],
     covers: ['dl-x12'],
   },
   {
@@ -256,6 +269,7 @@ export default [
       bi('**Thu hồi tài nguyên** phải giải quyết ba vấn đề: (1) chọn nạn nhân, tức lấy tài nguyên nào của tiến trình nào; (2) khôi phục trạng thái (rollback) để tiến trình bị lấy quay về một trạng thái an toàn rồi chạy lại từ đó; (3) tránh đói tài nguyên.', '**Resource preemption** must settle three issues: (1) selecting a victim, meaning which resource of which process to take; (2) rollback, so that the process that lost a resource returns to a safe state and restarts from there; (3) avoiding starvation.'),
       bi('**Đói tài nguyên (Starvation)** ở đây là một tiến trình luôn bị chọn làm nạn nhân nên không bao giờ xong. Cách tránh: tính cả số lần đã bị thu hồi vào chi phí khi chọn. Khác với bế tắc, các tiến trình khác vẫn chạy bình thường.', '**Starvation** here means one process is always picked as the victim and never finishes. To avoid it, include the number of past rollbacks in the cost when choosing. Unlike deadlock, the other processes keep running normally.'),
     ],
+    demo: ['deadlock-detection', 4, bi('Hủy một tiến trình', 'Killing one process')],
     covers: ['dl-x11', 'unv-17'],
   },
 ];

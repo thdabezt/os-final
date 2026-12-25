@@ -12,6 +12,7 @@ export default [
       bi('**Cách khởi chạy một chương trình**: nhấp chuột trong GUI, gõ tên trên dòng lệnh, hoặc được một tiến trình khác gọi.', '**Ways to start a program**: a mouse click in the GUI, typing its name on the command line, or being started by another process.'),
       bi('**Người dùng không tự tay tạo tiến trình**: người dùng chỉ ra lệnh; một tiến trình đang chạy (shell hoặc GUI) gọi lời gọi hệ thống để hệ điều hành tạo tiến trình mới.', '**Users do not create processes by themselves**: they only give the command; a running process (the shell or the GUI) makes the system call and the operating system creates the new process.'),
     ],
+    demo: ['what-is-a-process', 1, bi('Chương trình và tiến trình', 'Program and process')],
     covers: ['proc-q4-2'],
   },
   {
@@ -32,6 +33,7 @@ export default [
         ['Stack', bi('Tham số hàm, địa chỉ trả về, biến cục bộ', 'Function parameters, return addresses, local variables'), bi('Thay đổi', 'Changes')],
       ],
     },
+    demo: ['what-is-a-process', 3, bi('Không gian địa chỉ', 'The address space')],
     covers: ['proc-04', 'proc-x1'],
   },
   {
@@ -63,6 +65,7 @@ export default [
         [bi('Terminated (kết thúc)', 'Terminated'), bi('Đã thực thi xong', 'Has finished execution')],
       ],
     },
+    demo: ['process-states', 1, bi('Cuộc đời một tiến trình', 'The life of a process')],
     covers: ['proc-03'],
   },
   {
@@ -84,6 +87,8 @@ export default [
         ['Running → Terminated', bi('Kết thúc (exit)', 'Exit')],
       ],
     },
+    figure: 'processStates',
+    demo: ['process-states', 5, bi('I/O xong thì về ready', 'I/O done, back to ready')],
     covers: ['proc-03', 'proc-q4-1'],
   },
   {
@@ -106,6 +111,7 @@ export default [
         [bi('Trạng thái vào/ra', 'I/O status information'), bi('Thiết bị I/O được cấp, danh sách tệp đang mở', 'I/O devices allocated, list of open files')],
       ],
     },
+    demo: ['process-states', 6, bi('Bên trong PCB', 'Inside the PCB')],
     covers: ['proc-x2'],
   },
   {
@@ -119,6 +125,7 @@ export default [
       bi('**Rời CPU rồi đi đâu**: yêu cầu I/O thì vào hàng đợi chờ I/O; hết lượng thời gian (time slice) thì về thẳng ready queue; tạo con rồi chờ con thì vào hàng đợi chờ con kết thúc; chờ ngắt thì vào hàng đợi chờ ngắt. Chờ xong đều quay lại ready queue, vòng này lặp tới khi tiến trình kết thúc.', '**Where a process goes after the CPU**: an I/O request sends it to the I/O wait queue; an expired time slice sends it straight back to the ready queue; creating a child and waiting for it sends it to the child-termination wait queue; waiting for an interrupt sends it to the interrupt wait queue. After waiting it always returns to the ready queue, and the cycle repeats until the process terminates.'),
       bi('**Ba loại bộ lập lịch theo thời hạn**: dài hạn (long-term) chọn việc nào được nạp vào bộ nhớ; ngắn hạn (short-term, còn gọi là bộ lập lịch CPU) chọn tiến trình ready nào được chạy; trung hạn (medium-term) tạm đưa tiến trình ra đĩa rồi nạp lại (swapping). Không có loại nào tên "quick-term".', '**Three schedulers by time scale**: long-term chooses which jobs are loaded into memory; short-term (the CPU scheduler) chooses which ready process runs; medium-term moves processes out to disk and back (swapping). There is no "quick-term" scheduler.'),
     ],
+    demo: ['process-states', 2, bi('Hàng đợi ready', 'The ready queue')],
     covers: ['proc-q4-1', 'proc-03'],
   },
   {
@@ -132,6 +139,7 @@ export default [
       bi('**Sau khi chuyển**, tiến trình cũ vẫn còn PCB và sẽ chạy tiếp từ chỗ dừng, không phải chạy lại từ đầu.', '**After the switch** the old process still has its PCB and will continue from where it stopped, not from the beginning.'),
       bi('**Thời gian chuyển phụ thuộc vào**: độ phức tạp của hệ điều hành và PCB (càng phức tạp càng lâu) và hỗ trợ phần cứng. CPU có nhiều bộ thanh ghi thì giữ được nhiều ngữ cảnh cùng lúc nên chuyển nhanh hơn.', '**The switch time depends on** the complexity of the OS and the PCB (more complex means longer) and on hardware support. A CPU with several register sets can hold several contexts at once, so it switches faster.'),
     ],
+    demo: ['context-switching', 2, bi('Lưu ngữ cảnh', 'Saving the context')],
     covers: ['proc-q4-1', 'proc-x5'],
   },
   {
@@ -143,6 +151,7 @@ export default [
       bi('**Hai lựa chọn thực thi**: cha chạy đồng thời với con; hoặc cha chờ đến khi các con kết thúc rồi mới chạy tiếp.', '**Two execution options**: the parent runs concurrently with its children; or the parent waits until the children have terminated.'),
       bi('**Hai lựa chọn không gian địa chỉ**: con là bản sao của cha (cùng chương trình và dữ liệu); hoặc con được nạp một chương trình mới.', '**Two address-space options**: the child is a duplicate of the parent (same program and data); or the child has a new program loaded into it.'),
     ],
+    demo: ['process-lifecycle', 1, bi('Cây tiến trình', 'The process tree')],
     covers: ['proc-x3'],
   },
   {
@@ -166,6 +175,7 @@ export default [
         ['`abort()`', bi('Cha', 'Parent'), bi('Buộc một tiến trình con kết thúc (trên Unix thật, cha thường dùng `kill()`)', 'Forces a child to end (on a real Unix the parent usually calls `kill()`)')],
       ],
     },
+    demo: ['process-lifecycle', 3, bi('exec() sau fork()', 'exec() after fork()')],
     covers: ['proc-x3', 'proc-x8'],
   },
   {
@@ -179,6 +189,7 @@ export default [
       bi('**Orphan**: tiến trình con còn đó nhưng cha đã kết thúc mà không gọi `wait()`. Trong Unix/Linux, orphan được giao cho một tiến trình khác làm cha (`init` hoặc `systemd`), tiến trình này sẽ gọi `wait()`.', '**Orphan**: a child left behind because its parent terminated without calling `wait()`. In Unix/Linux an orphan is given a new parent (`init` or `systemd`), which will call `wait()`.'),
       bi('**Phân biệt nhanh**: zombie là con chết trước, cha chưa hỏi tới; orphan là cha chết trước, con mất cha. Zombie không phải là tiến trình chờ I/O lâu hay tiến trình ưu tiên thấp bị bỏ đói (starvation).', '**Quick distinction**: a zombie is a child that died first and was not collected; an orphan is a child whose parent died first. A zombie is not a process waiting long for I/O, nor a low-priority process that suffers starvation.'),
     ],
+    demo: ['process-lifecycle', 5, bi('Zombie', 'Zombies')],
     covers: ['proc-x4', 'proc-x6', 'proc-x3'],
   },
   {

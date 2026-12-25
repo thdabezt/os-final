@@ -10,6 +10,7 @@ export default [
       bi('Bộ nhớ ảo cũng giúp **tạo tiến trình hiệu quả hơn**, nhờ copy-on-write và tệp ánh xạ bộ nhớ.', 'Virtual memory also makes **process creation more efficient**, through copy-on-write and memory-mapped files.'),
       bi('Có hai cách cài đặt: **phân trang theo yêu cầu (demand paging)** và **phân đoạn theo yêu cầu (demand segmentation)**.', 'It can be implemented in two ways: **demand paging** and **demand segmentation**.'),
     ],
+    demo: ['demand-paging', 1, bi('Chỉ nạp trang được dùng', 'Loading only what is used')],
     covers: ['vm-x12', 'unv-52'],
   },
   {
@@ -31,6 +32,7 @@ export default [
       bi('**Lỗi trang (Page fault)**: khi đổi địa chỉ mà gặp bit bằng 0, phần cứng sinh một trap (page-fault trap) để hệ điều hành xử lý.', '**Page fault**: when address translation meets a bit equal to 0, the hardware raises a trap (page-fault trap) for the operating system to handle.'),
       bi('Page fault không phải lúc nào cũng là lỗi của chương trình: phần lớn chỉ báo rằng trang chưa được nạp.', 'A page fault is not always a program error: most of them only say that the page has not been loaded yet.'),
     ],
+    demo: ['demand-paging', 2, bi('Bit hợp lệ', 'The valid bit')],
     covers: ['vm-x13'],
   },
   {
@@ -44,6 +46,7 @@ export default [
       bi('**Bước 5, chạy lại lệnh** đã gây ra page fault (restart instruction), vì lệnh đó bị ngắt giữa chừng.', '**Step 5, restart the instruction** that caused the page fault, because it was interrupted halfway.'),
       bi('**Vấn đề hiệu năng**: một lệnh có thể cần nhiều trang cùng lúc, ví dụ một trang chứa lệnh và vài trang chứa dữ liệu, nên có thể gây nhiều page fault liên tiếp.', '**Performance issue**: one instruction may need several pages at once, for example one page for the instruction and a few for its data, so it may cause several page faults in a row.'),
     ],
+    demo: ['demand-paging', 4, bi('Xử lý lỗi trang', 'Handling a page fault')],
     covers: ['vm-06', 'vm-x2'],
   },
   {
@@ -54,6 +57,7 @@ export default [
       bi('**Thời gian xử lý page fault** = chi phí xử lý trap + [ghi trang bị thay ra đĩa] + đọc trang cần vào + chi phí chạy lại lệnh. Phần trong ngoặc vuông chỉ có khi trang bị thay đã bị ghi sửa.', '**Page-fault service time** = trap overhead + [swap the replaced page out] + swap the needed page in + restart overhead. The part in square brackets occurs only when the replaced page was modified.'),
       bi('Đĩa chậm hơn bộ nhớ rất nhiều, nên chỉ cần p rất nhỏ cũng làm EAT tăng mạnh. Vì vậy mục tiêu là **giữ p càng thấp càng tốt**.', 'The disk is far slower than memory, so even a very small p raises EAT sharply. The goal is therefore to **keep p as low as possible**.'),
     ],
+    demo: ['demand-paging', 5, bi('Một lỗi trang tốn gì', 'What a fault costs')],
     covers: [],
   },
   {
@@ -67,6 +71,7 @@ export default [
       bi('Ban đầu tệp được đọc bằng demand paging: mỗi lần nạp một phần có cỡ bằng một trang. Các thao tác sau đó là truy cập bộ nhớ thông thường, đơn giản hơn gọi `read()` và `write()`.', 'The file is first read by demand paging: one page-sized part at a time. Later operations are ordinary memory accesses, simpler than calling `read()` and `write()`.'),
       bi('Nhiều tiến trình có thể **ánh xạ chung một tệp**, nhờ đó dùng chung các trang trong bộ nhớ.', 'Several processes can **map the same file**, and so share its pages in memory.'),
     ],
+    demo: ['cow-mmap', 3, bi('Lần ghi đầu tiên mới sao chép', 'The first write copies')],
     covers: ['vm-03', 'vm-x3', 'unv-51'],
   },
   {
@@ -80,6 +85,8 @@ export default [
       bi('Lợi ích của modify bit là **giảm vào/ra**. Nó khác bit valid–invalid (trang có trong bộ nhớ không) và khác bit bảo vệ (được đọc, ghi, thực thi không).', 'The benefit of the modify bit is **less I/O**. It differs from the valid–invalid bit (is the page in memory) and from the protection bits (may it be read, written, executed).'),
       bi('Thay thế trang là yếu tố xóa đi khác biệt giữa bộ nhớ ảo và bộ nhớ thật: nhờ nó, tiến trình lớn hơn bộ nhớ trong vẫn chạy được.', 'Page replacement removes the difference between virtual and real memory: thanks to it a process larger than main memory can run.'),
     ],
+    figure: 'pageReplacement',
+    demo: ['page-replacement', 7, bi('Trang đã bị sửa (dirty)', 'Dirty pages')],
     covers: ['vm-01', 'vm-06', 'unv-53', 'unv-54', 'unv-86'],
   },
   {
@@ -91,6 +98,7 @@ export default [
       bi('**Nghịch lý Belady (Belady’s anomaly)**: tăng số frame nhưng số page fault lại tăng. Xảy ra ở **FIFO**, ví dụ chuỗi 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5 có 9 page fault với 3 frame nhưng 10 page fault với 4 frame.', '**Belady’s anomaly**: more frames but more page faults. It occurs with **FIFO**, for example the string 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5 gives 9 page faults with 3 frames but 10 page faults with 4 frames.'),
       bi('**Optimal và LRU không bị nghịch lý Belady**, vì chúng là thuật toán ngăn xếp (stack algorithms): các trang có mặt với n frame luôn cũng có mặt khi có n + 1 frame.', '**Optimal and LRU never show the Belady anomaly**, because they are stack algorithms: the pages in memory with n frames are always also in memory with n + 1 frames.'),
     ],
+    demo: ['page-replacement', 3, bi('Nghịch lý Belady', 'Belady\'s anomaly')],
     covers: ['vm-02'],
   },
   {
@@ -100,6 +108,7 @@ export default [
       bi('Optimal cho **ít page fault nhất** trong mọi thuật toán.', 'Optimal gives the **fewest page faults** of all algorithms.'),
       bi('Khó dùng trong thực tế vì phải **biết trước các tham chiếu trong tương lai**. Vì vậy nó chủ yếu làm mốc để so sánh các thuật toán khác.', 'It is hard to use in practice because it must **know future references in advance**. So it mainly serves as a yardstick for other algorithms.'),
     ],
+    demo: ['page-replacement', 4, bi('Thuật toán tối ưu', 'Optimal')],
     covers: ['vm-x4', 'vm-08', 'unv-87'],
   },
   {
@@ -118,6 +127,7 @@ export default [
         [bi('Ngăn xếp', 'Stack'), bi('Chuyển trang lên đỉnh', 'Move the page to the top'), bi('Lấy trang ở đáy, không tìm kiếm', 'Take the page at the bottom, no search')],
       ],
     },
+    demo: ['page-replacement', 5, 'LRU'],
     covers: ['vm-x5', 'vm-08'],
   },
   {
@@ -131,6 +141,7 @@ export default [
       bi('**Khi cần thay**: gặp trang có R = 1 thì đặt R = 0 và chuyển con trỏ sang frame kế tiếp; gặp R = 0 thì thay trang đó. Nạp hoặc thay xong, con trỏ chuyển sang frame kế tiếp theo vòng tròn.', '**When replacing**: at a page with R = 1, set R = 0 and move the pointer to the next frame; at R = 0, replace that page. After loading or replacing, the pointer moves to the next frame around the circle.'),
       bi('Nếu mọi trang đều có R = 1, con trỏ đi hết một vòng, xóa mọi bit rồi thay trang đầu tiên: lúc đó Second-Chance giống hệt FIFO.', 'If every page has R = 1, the pointer goes once around, clears all bits and replaces the first page: Second-Chance then behaves exactly like FIFO.'),
     ],
+    demo: ['page-replacement', 6, 'Clock (Second-Chance)'],
     covers: ['vm-x6', 'vm-x7', 'vm-04'],
   },
   {
@@ -190,6 +201,8 @@ export default [
       bi('**Thay thế cục bộ hoặc thay thế theo ưu tiên** chỉ hạn chế được thrashing (cục bộ: không lấy frame của tiến trình khác; theo ưu tiên: chỉ lấy của tiến trình ưu tiên thấp hơn), chưa giải quyết tốt, vì tiến trình thiếu frame vẫn thrashing.', '**Local or priority replacement** only limits thrashing (local: no frames are taken from other processes; priority: only from lower-priority ones); it does not solve it well, because a process short of frames still thrashes.'),
       bi('**Cách xử lý đúng**: cấp đủ frame cho vùng cục bộ của mỗi tiến trình (mô hình working-set) và **tạm dừng một số tiến trình** khi không đủ. Nạp thêm tiến trình thì càng nặng; đổi sang FIFO không giúp được gì.', '**Right remedy**: give each process enough frames for its locality (working-set model) and **suspend some processes** when there are not enough. Loading more processes makes it worse; switching to FIFO does not help.'),
     ],
+    figure: 'thrashingCurve',
+    demo: ['thrashing', 2, 'Thrashing'],
     covers: ['vm-05', 'vm-x10', 'unv-89'],
   },
   {
@@ -209,6 +222,7 @@ export default [
         ['Δ = ∞', bi('Là toàn bộ các trang tiến trình đã dùng', 'Is the set of all pages the process has used')],
       ],
     },
+    demo: ['thrashing', 4, bi('Working set', 'The working set')],
     covers: ['vm-05', 'vm-x11'],
   },
 ];

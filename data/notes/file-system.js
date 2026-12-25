@@ -10,6 +10,7 @@ export default [
       bi('**Thuộc tính tệp**: Name (tên, dạng người đọc được), Type (kiểu, cần cho chương trình và hệ điều hành), Location (vị trí trên thiết bị), Size (cỡ hiện tại), Protection (quyền truy cập), Time, date và user ID (thời gian và người dùng).', '**File attributes**: Name (human-readable), Type (needed by programs and the operating system), Location (position on the device), Size (current size), Protection (access rights), Time, date and user ID.'),
       bi('Thuộc tính của tệp được lưu trong **cấu trúc thư mục** trên đĩa, không nằm trong nội dung của tệp.', 'File attributes are kept in the **directory structure** on disk, not inside the content of the file.'),
     ],
+    demo: ['files-directories', 2, bi('Thuộc tính của tệp', 'File attributes')],
     covers: ['unv-74'],
   },
   {
@@ -52,6 +53,7 @@ export default [
         ['Close(Fi)', bi('Đưa nội dung của Fi trong bộ nhớ ra đĩa', 'Move the content of Fi from memory to disk')],
       ],
     },
+    demo: ['files-directories', 3, 'Open, read, write'],
     covers: ['fs-x1', 'unv-29'],
   },
   {
@@ -106,6 +108,8 @@ export default [
       bi('**Đường dẫn tuyệt đối (absolute path)** bắt đầu từ thư mục gốc; **đường dẫn tương đối (relative path)** bắt đầu từ thư mục hiện hành.', 'An **absolute path** starts from the root directory; a **relative path** starts from the current directory.'),
       bi('Lệnh `rm` kèm tên tệp để xóa tệp; `mkdir` kèm tên thư mục để tạo thư mục con trong thư mục hiện hành. Ví dụ đang ở `/mail`, lệnh `mkdir count` tạo ra `/mail/count`.', 'The command `rm` with a file name deletes that file; `mkdir` with a directory name creates a subdirectory in the current directory. For example, in `/mail`, `mkdir count` creates `/mail/count`.'),
     ],
+    figure: 'directoryKinds',
+    demo: ['files-directories', 5, bi('Cây thư mục', 'The directory tree')],
     covers: ['fs-x4'],
   },
   {
@@ -128,6 +132,8 @@ export default [
         [bi('Đồ thị tổng quát', 'General graph'), bi('Được', 'Yes'), bi('Được', 'Yes'), bi('Được', 'Yes'), bi('Có thể có', 'Possible')],
       ],
     },
+    figure: 'sharedFile',
+    demo: ['files-directories', 6, bi('Đường dẫn và liên kết', 'Paths and links')],
     covers: ['fs-x5', 'fs-x6', 'fs-08', 'unv-73'],
   },
   {
@@ -190,6 +196,8 @@ export default [
         [bi('Điều khiển vào/ra (I/O control)', 'I/O control'), bi('Trình điều khiển thiết bị và xử lý ngắt', 'Device drivers and interrupt handlers')],
       ],
     },
+    figure: 'fileSystemLayers',
+    demo: ['file-system-layout', 3, bi('Inode chứa gì', 'What an inode holds')],
     covers: ['fs-x9', 'unv-24', 'unv-66', 'unv-70'],
   },
   {
@@ -201,6 +209,8 @@ export default [
       bi('VFS cho phép **cùng một bộ hàm hệ thống (API) dùng cho nhiều loại hệ thống tệp**, kể cả hệ thống tệp trên đĩa và hệ thống tệp từ xa qua mạng. API làm việc với giao diện VFS, không làm việc với một hệ thống tệp cụ thể.', 'VFS lets **the same set of system calls (API) work with many types of file system**, both on local disks and remote over the network. The API talks to the VFS interface, not to a particular file system.'),
       bi('Chữ "ảo" ở đây chỉ là lớp trung gian: VFS không thay đĩa bằng RAM, không mã hóa tệp và không gộp các phân vùng.', 'The word "virtual" only means an intermediate layer: VFS does not replace the disk with RAM, encrypt files or merge partitions.'),
     ],
+    figure: 'openTables',
+    demo: ['files-directories', 4, bi('Các bảng mở tệp', 'The open-file tables')],
     covers: ['fs-07', 'unv-22', 'unv-25'],
   },
   {
@@ -228,6 +238,7 @@ export default [
       bi('**Extent** là một dãy khối đĩa **liên tục** được cấp cho tệp. Mỗi tệp có thể có **nhiều extent**, nên tệp lớn thêm được mà không cần một dãy liền duy nhất.', 'An **extent** is a **contiguous** run of disk blocks given to a file. A file can have **several extents**, so it can grow without needing one single run.'),
       bi('Hệ thống tệp dựa trên extent là cấp phát liên tục có sửa đổi. Ví dụ **Veritas**: hệ thống tệp thương mại đầu tiên có nhật ký (journaling, ghi thay đổi vào nhật ký để khôi phục sau sự cố), dùng trên HP-UX với tên JFS.', 'Extent-based file systems use a modified form of contiguous allocation. Example **Veritas**: the first commercial file system with journaling (changes are written to a log so that they can be recovered after a crash), used on HP-UX under the name JFS.'),
     ],
+    demo: ['block-allocation', 2, bi('Cấp phát liên tục', 'Contiguous allocation')],
     covers: ['fs-05', 'fs-x13', 'unv-67', 'unv-69'],
   },
   {
@@ -240,6 +251,7 @@ export default [
       bi('**Cách lần theo FAT**: mục thư mục cho khối đầu tiên; phần tử FAT của một khối cho biết khối kế tiếp; khối cuối có dấu kết thúc tệp (end-of-file).', '**Following the FAT**: the directory entry gives the first block; the FAT entry of a block gives the next block; the last block is marked end-of-file.'),
       bi('FAT giúp truy cập ngẫu nhiên **nhanh hơn** cấp phát liên kết thuần túy, vì bảng FAT giữ được trong RAM (cache), không phải đọc từng khối dữ liệu để lấy con trỏ.', 'FAT makes random access **faster** than pure linked allocation, because the table can be cached in RAM and data blocks need not be read just to get pointers.'),
     ],
+    demo: ['block-allocation', 4, bi('Chuỗi khối trong bảng FAT', 'Chains in the FAT')],
     covers: ['fs-x11', 'fs-06', 'unv-21', 'unv-45'],
   },
   {
@@ -253,6 +265,8 @@ export default [
       bi('**Sơ đồ kết hợp của UNIX (Combined scheme)**: inode chứa quyền (mode), chủ sở hữu, các mốc thời gian, cỡ, biến đếm và các con trỏ khối.', '**UNIX combined scheme**: the inode holds the mode (rights), the owners, the timestamps, the size, a count and the block pointers.'),
       bi('**Con trỏ trực tiếp (direct)** trỏ thẳng tới khối dữ liệu; **gián tiếp đơn, đôi, ba (single, double, triple indirect)** đi qua một, hai, ba cấp khối chỉ số. Nhờ đó tệp nhỏ truy cập nhanh mà tệp rất lớn vẫn lưu được.', '**Direct** pointers point straight to data blocks; **single, double and triple indirect** pointers go through one, two or three levels of index blocks. Small files are thus fast to access while very large files are still possible.'),
     ],
+    figure: 'combinedInode',
+    demo: ['block-allocation', 5, bi('Con trỏ trong inode', 'Pointers in the inode')],
     covers: ['fs-x12', 'fs-06', 'fs-x11', 'unv-23', 'unv-68'],
   },
   {

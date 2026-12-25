@@ -12,6 +12,7 @@ export default [
       bi('**Hàng đợi sẵn sàng (ready queue)** chứa các tiến trình chỉ còn thiếu CPU. **Hàng đợi chờ (wait queue)** chứa các tiến trình đang chờ một sự kiện: I/O xong, tiến trình con kết thúc hoặc một ngắt xảy ra.', 'The **ready queue** holds processes that lack only the CPU. A **wait queue** holds processes waiting for an event: I/O completion, termination of a child process, or an interrupt.'),
       bi('Tiến trình rời CPU vì gửi yêu cầu I/O, hết lát thời gian, tạo tiến trình con rồi chờ nó, hoặc chờ một ngắt. Hết lát thời gian thì về thẳng ready queue; các trường hợp kia phải qua hàng đợi chờ trước rồi mới về ready queue.', 'A process leaves the CPU because it issues an I/O request, uses up its time slice, creates a child and waits for it, or waits for an interrupt. An expired time slice sends it straight back to the ready queue; the other cases go through a wait queue first.'),
     ],
+    demo: ['scheduling-basics', 2, bi('Đợt CPU và đợt I/O', 'CPU and I/O bursts')],
     covers: [],
   },
   {
@@ -23,6 +24,7 @@ export default [
       bi('**Cưỡng chế (có ngắt, preemptive)**: trường hợp 2 và 3, vì hệ điều hành có thể lấy lại CPU giữa chừng. Ví dụ: hết quantum, I/O của tiến trình khác hoàn thành, hoặc tiến trình ưu tiên cao hơn vừa vào ready queue.', '**Preemptive**: cases 2 and 3, because the operating system can take the CPU back midway. Examples: the quantum expires, the I/O of another process completes, or a higher-priority process enters the ready queue.'),
       bi('**Cái giá của cưỡng chế**, ba điều phải xem xét: truy cập dữ liệu dùng chung (bị ngắt khi đang sửa dở thì dữ liệu mất nhất quán), cưỡng chế khi tiến trình đang ở chế độ nhân, và ngắt xảy ra giữa hoạt động quan trọng của hệ điều hành.', '**The cost of preemption**, three things to consider: access to shared data (being interrupted halfway through an update leaves the data inconsistent), preemption while the process is in kernel mode, and interrupts that arrive during crucial operating system activities.'),
     ],
+    demo: ['scheduling-basics', 4, bi('Có và không cưỡng chế', 'Preemptive or not')],
     covers: ['sched-x1', 'sched-08'],
   },
   {
@@ -34,6 +36,7 @@ export default [
       bi('Dispatch latency khác **thời gian chờ** (nằm trong ready queue), khác **thời gian đáp ứng** (đến khi có phản hồi đầu tiên) và khác **quantum** (thời gian tối đa được giữ CPU mỗi lượt).', 'Dispatch latency is not **waiting time** (time in the ready queue), not **response time** (until the first response) and not the **quantum** (the longest a process may hold the CPU per turn).'),
       bi('Linker (liên kết các mô-đun chương trình) và MMU (đổi địa chỉ logic sang địa chỉ vật lý) không tham gia cấp CPU.', 'The linker (joins program modules) and the MMU (maps logical to physical addresses) play no part in giving out the CPU.'),
     ],
+    demo: ['scheduling-basics', 3, bi('Bộ điều phối chuyển tiến trình', 'The dispatcher at work')],
     covers: ['sched-08', 'sched-x2'],
   },
   {
@@ -54,6 +57,7 @@ export default [
         [bi('Thời gian đáp ứng (Response time)', 'Response time'), bi('Từ khi gửi yêu cầu đến khi có phản hồi đầu tiên, không phải khi có kết quả đầu ra; quan trọng với hệ chia sẻ thời gian', 'From the request to the first response, not to the output; important for time-sharing systems'), bi('Tối thiểu', 'Minimize')],
       ],
     },
+    demo: ['scheduling-basics', 5, bi('Các thước đo', 'The measures')],
     covers: ['sched-09', 'sched-paper-07', 'sched-x6'],
   },
   {
@@ -65,6 +69,7 @@ export default [
       bi('Convoy effect có thể xảy ra ở **FCFS** và **lập lịch theo độ ưu tiên** (tiến trình dài nhưng ưu tiên cao giữ CPU). SJF và SRTF cho việc ngắn chạy trước, còn RR ngắt tiến trình dài sau mỗi quantum, nên không bị. MLQ và MLFQ cũng không bị xếp vào nhóm có convoy: việc dài nằm ở hàng đợi thấp, riêng với việc ngắn, dù hàng đợi thấp đó dùng FCFS.', 'The convoy effect can occur in **FCFS** and **priority scheduling** (a long, high-priority process holds the CPU). SJF and SRTF run short jobs first, and RR interrupts a long process after each quantum, so they avoid it.'),
       bi('**Convoy khác starvation**: trong convoy, tiến trình ngắn chờ lâu nhưng chắc chắn sẽ được chạy; FCFS không gây starvation. Convoy cũng khác deadlock, là khi các tiến trình chờ nhau giải phóng tài nguyên theo vòng tròn.', '**Convoy is not starvation**: in a convoy the short processes wait long but will certainly run; FCFS never starves anyone. It is not deadlock either, where processes wait in a circle for each other to release resources.'),
     ],
+    demo: ['fcfs-sjf-srtf', 2, bi('Hiệu ứng đoàn xe', 'The convoy effect')],
     covers: ['sched-x8', 'sched-q7-3', 'sched-q7-1', 'sched-q7-4'],
   },
   {
@@ -77,6 +82,7 @@ export default [
       bi('**Khó khăn**: không biết trước độ dài CPU burst tiếp theo. Có thể hỏi người dùng hoặc dự đoán từ các burst trước, nên SJF tối ưu trên lý thuyết hơn là trong thực tế.', '**The difficulty**: the length of the next CPU burst is not known. One can ask the user or predict it from earlier bursts, so SJF is optimal in theory more than in practice.'),
       bi('**Nhược điểm**: tiến trình dài có thể bị đói CPU nếu tiến trình ngắn liên tục đến.', '**Drawback**: long processes can starve if short ones keep arriving.'),
     ],
+    demo: ['fcfs-sjf-srtf', 5, bi('SRTF chiếm CPU', 'SRTF preempting')],
     covers: ['sched-07', 'sched-q7-1', 'sched-q7-2', 'sched-q7-4'],
   },
   {
@@ -90,6 +96,7 @@ export default [
       bi('**Khai triển công thức**: `τ(n+1) = α·t(n) + (1 − α)·α·t(n−1) + … + (1 − α)^j·α·t(n−j) + … + (1 − α)^(n+1)·τ(0)`. Vì α và (1 − α) đều không lớn hơn 1, burst càng cũ có trọng số càng nhỏ; đây không phải trung bình cộng.', '**Expanded formula**: `τ(n+1) = α·t(n) + (1 − α)·α·t(n−1) + … + (1 − α)^j·α·t(n−j) + … + (1 − α)^(n+1)·τ(0)`. Since α and (1 − α) are both at most 1, older bursts weigh less; this is not a plain average.'),
       bi('Khi độ dài burst thay đổi đột ngột, dự đoán bám theo dần dần chứ không nhảy ngay tới giá trị mới (trừ khi α = 1).', 'When burst lengths change suddenly, the prediction follows gradually instead of jumping to the new value (unless α = 1).'),
     ],
+    demo: ['fcfs-sjf-srtf', 4, bi('Đoán độ dài burst', 'Guessing the burst')],
     covers: ['sched-x5'],
   },
   {
@@ -102,6 +109,7 @@ export default [
       bi('**Lão hóa (aging)** là giải pháp cho starvation: tăng dần độ ưu tiên của tiến trình theo thời gian chờ, nên sớm muộn nó cũng đủ ưu tiên để được cấp CPU.', '**Aging** is the solution to starvation: the priority of a process rises gradually as it waits, so sooner or later it is high enough to get the CPU.'),
       bi('Các cách khác không chữa được starvation: giảm quantum không đổi thứ tự ưu tiên, chuyển sang waiting làm tiến trình rời ready queue, còn tắt ngắt đồng hồ khiến tiến trình đang chạy giữ CPU lâu hơn.', 'Other measures do not cure starvation: a smaller quantum does not change the priority order, moving to waiting takes the process out of the ready queue, and disabling timer interrupts lets the running process hold the CPU longer.'),
     ],
+    demo: ['round-robin-priority', 6, bi('Lão hóa chữa đói CPU', 'Aging against starvation')],
     covers: ['sched-05', 'sched-q7-1', 'sched-q7-2', 'sched-q7-3', 'sched-q7-4'],
   },
   {
@@ -115,6 +123,7 @@ export default [
       bi('**So với SJF**: RR thường có thời gian hoàn tất trung bình **cao hơn** nhưng thời gian đáp ứng **tốt hơn**, nên hợp với hệ tương tác, chia sẻ thời gian.', '**Compared with SJF**: RR usually has a **higher** average turnaround time but a **better** response time, so it suits interactive, time-sharing systems.'),
       bi('Tăng q **không chắc** làm giảm thời gian hoàn tất trung bình: nó có thể lên xuống khi q thay đổi. Nó thường tốt hơn khi đa số tiến trình chạy xong CPU burst trong một quantum.', 'A larger q does **not necessarily** lower the average turnaround time: it can go up and down as q changes. It usually improves when most processes finish their CPU burst within a single quantum.'),
     ],
+    demo: ['round-robin-priority', 3, bi('Quantum quá lớn, quá nhỏ', 'Quantum too big, too small')],
     covers: ['sched-06', 'sched-x3', 'sched-x4', 'sched-q7-2', 'sched-q7-4'],
   },
   {
@@ -127,6 +136,7 @@ export default [
       bi('**Cách 2: lát thời gian (time slice)**. Mỗi hàng đợi nhận một phần thời gian CPU để tự chia cho các tiến trình của nó, ví dụ 80% cho tiền cảnh dùng RR và 20% cho nền dùng FCFS.', '**Option 2: time slice**. Each queue gets a share of CPU time to divide among its own processes, for example 80% for the foreground with RR and 20% for the background with FCFS.'),
       bi('Ví dụ thứ tự ưu tiên từ cao xuống thấp: tiến trình hệ thống, tiến trình tương tác, tiến trình soạn thảo tương tác, tiến trình theo lô, tiến trình của sinh viên.', 'Example priority order from highest to lowest: system processes, interactive processes, interactive editing processes, batch processes, student processes.'),
     ],
+    figure: 'multilevelQueue',
     covers: ['sched-10', 'sched-q7-1', 'sched-q7-2', 'sched-q7-4'],
   },
   {
@@ -140,6 +150,7 @@ export default [
       bi('Hệ quả: công việc cần không quá 8 ms xong ở Q0, trên 8 ms đến 24 ms xong ở Q1, dài hơn thì xong ở Q2. Công việc ngắn được phục vụ nhanh mà không cần biết trước độ dài burst.', 'Consequence: a job needing at most 8 ms finishes in Q0, one needing more than 8 ms and up to 24 ms finishes in Q1, and a longer one finishes in Q2. Short jobs are served fast without knowing burst lengths in advance.'),
       bi('MLFQ bản chất là **cưỡng chế**: hết quantum thì bị ngắt và hạ mức. Đây là thuật toán tổng quát nhất vì chỉnh được cho từng hệ thống, nhưng cũng phức tạp nhất.', 'MLFQ is inherently **preemptive**: when the quantum expires the process is interrupted and demoted. It is the most general algorithm because it can be tuned to each system, but also the most complex.'),
     ],
+    demo: ['mlfq', 3, bi('Dùng hết lượt thì tụt xuống', 'Used the whole turn, move down')],
     covers: ['sched-10', 'sched-x7', 'sched-q7-1', 'sched-q7-2', 'sched-q7-4'],
   },
   {
@@ -188,6 +199,7 @@ export default [
       bi('**Cây đỏ–đen (red-black tree)**: CFS xếp các tác vụ sẵn sàng vào cây tìm kiếm cân bằng theo khóa `vruntime`; nút trái nhất có `vruntime` nhỏ nhất và được chạy tiếp. Tìm nút đó cần O(log N), nhưng Linux lưu sẵn trong `rb_leftmost` nên lấy được ngay. Tác vụ bị chặn được lấy ra khỏi cây.', '**Red-black tree**: CFS keeps runnable tasks in a balanced search tree keyed by `vruntime`; the leftmost node has the smallest `vruntime` and runs next. Finding it takes O(log N), but Linux caches it in `rb_leftmost`, so it is available at once. A blocked task is removed from the tree.'),
       bi('**Thời gian thực theo POSIX.1b**: tác vụ thời gian thực có **độ ưu tiên tĩnh**. Hai loại tác vụ dùng chung một thang ưu tiên toàn cục: thời gian thực 0–99, thông thường 100–139; nice −20 ứng với 100 và nice +19 ứng với 139. Vì vậy mọi tác vụ thời gian thực đều được ưu tiên hơn tác vụ thông thường.', '**Real-time scheduling per POSIX.1b**: real-time tasks have **static priorities**. Both kinds of task share one global priority scale: real-time 0–99, normal 100–139; nice −20 maps to 100 and nice +19 maps to 139. So every real-time task outranks every normal task.'),
     ],
+    demo: ['multicore-realtime-scheduling', 7, 'Linux CFS'],
     covers: [],
   },
   {
