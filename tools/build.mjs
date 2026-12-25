@@ -4,10 +4,11 @@ import { createHash } from 'node:crypto';
 const out = new URL('../dist/', import.meta.url);
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
-for (const file of ['index.html', 'styles.css', 'app.js', 'solvers.js', 'favicon.svg']) {
+for (const file of ['index.html', 'styles.css', 'app.js', 'deck.js', 'solvers.js', 'favicon.svg']) {
   await copyFile(new URL('../' + file, import.meta.url), new URL(file, out));
 }
 await cp(new URL('../data/', import.meta.url), new URL('data/', out), { recursive: true });
+await cp(new URL('../decks/', import.meta.url), new URL('decks/', out), { recursive: true });
 await copyFile(new URL('../.nojekyll', import.meta.url), new URL('.nojekyll', out));
 
 const names = (await readdir(out, { recursive: true })).map(name => name.replaceAll('\\', '/')).filter(name => /\.(js|css|html)$/.test(name)).sort();

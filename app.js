@@ -7,6 +7,7 @@ import { EXERCISES, newNumbers } from './data/exercises.js';
 import { newQuestion, questionType } from './data/question-variants.js';
 import { buildMock, unverifiedPaper } from './data/mock.js';
 import { buildCustom, buildTopicTest, splitCustom, topicPool } from './data/topic-test.js';
+import { deckTab, mountDeck, renderDeck } from './deck.js';
 import { bi, solveRag, numericCorrect, textCorrect, formatNumber, shuffleOptions, layoutGantt } from './solvers.js';
 
 const QUESTIONS = QUESTION_BANK.map(shuffleOptions);
@@ -119,6 +120,7 @@ const ui = {
   reviewTab: 'wrong',
   testCount: {},
   practiceCount: null,
+  theoryDeck: false,
 };
 
 let toastTimer;
@@ -838,9 +840,10 @@ function renderNotes(topic) {
 
 function renderTheory() {
   const topic = TOPIC_MAP[ui.topicId];
-  const next = TOPICS.slice(TOPICS.indexOf(topic) + 1).find(t => noteParts(t.id).length);
+  const shown = t => ui.theoryDeck || noteParts(t.id).length;
+  const next = TOPICS.slice(TOPICS.indexOf(topic) + 1).find(shown);
   main.innerHTML = `
-    ${renderRail(TOPICS.filter(t => t === topic || noteParts(t.id).length), 'theory')}
+    ${renderRail(TOPICS.filter(t => shown(t) || t === topic), 'theory')}
     <div class="page-head" style="margin-bottom:16px">
       <div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
@@ -850,7 +853,11 @@ function renderTheory() {
         <h1>${esc(topic.name)}${L(` · ${topic.viName}`, '')}</h1>
       </div>
     </div>
-    ${renderNotes(topic)}
+    <div class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn ${ui.theoryDeck ? '' : 'active'}" data-action="theory-view">${L('Lý thuyết', 'Theory')}</button>
+      <button type="button" class="tab-btn ${ui.theoryDeck ? 'active' : ''}" data-action="theory-view" data-deck-view="1">${deckTab(topic.id)}</button>
+    </div>
+    ${ui.theoryDeck ? renderDeck(topic.id) : renderNotes(topic)}
     ${next ? `<a class="btn btn-primary" style="margin-top:24px" href="#theory/${next.id}">${L('Bài tiếp theo', 'Next topic')}: ${esc(next.name)}</a>` : ''}
   `;
 }
@@ -956,6 +963,8 @@ function renderTopic() {
     `;
   } else if (ui.topicTab === 'notes') {
     tabBody = renderNotes(topic);
+  } else if (ui.topicTab === 'deck') {
+    tabBody = renderDeck(topic.id);
   } else if (ui.topicTab === 'theory') {
     const idx = Math.min(ui.qIndexByTopic[topic.id] || 0, Math.max(0, qs.length - 1));
     ui.qIndexByTopic[topic.id] = idx;
@@ -1152,6 +1161,9 @@ function renderTopic() {
       </button>
       <button type="button" class="tab-btn ${ui.topicTab === 'notes' ? 'active' : ''}" data-action="set-tab" data-tab="notes">
         ${L('Lý thuyết', 'Theory')}
+      </button>
+      <button type="button" class="tab-btn ${ui.topicTab === 'deck' ? 'active' : ''}" data-action="set-tab" data-tab="deck">
+        ${deckTab(topic.id)}
       </button>
       <button type="button" class="tab-btn ${ui.topicTab === 'theory' ? 'active' : ''}" data-action="set-tab" data-tab="theory">
         ${L('Trắc nghiệm', 'Multiple choice')} <span class="tab-count">${qs.length}</span>
@@ -1741,6 +1753,8 @@ function render() {
   else if (route.view === 'theory') renderTheory();
   else if (route.view === 'mock') renderMock();
   else if (route.view === 'review') renderReview();
+  const deck = document.querySelector('.deck');
+  if (deck) mountDeck(deck, L);
   syncMockTimer();
 }
 
@@ -1848,6 +1862,9 @@ document.addEventListener('click', e => {
   const action = btn.dataset.action;
   if (action === 'set-tab') {
     ui.topicTab = btn.dataset.tab;
+    render();
+  } else if (action === 'theory-view') {
+    ui.theoryDeck = Boolean(btn.dataset.deckView);
     render();
   } else if (action === 'toggle-demo') {
     const box = btn.closest('.note-demo');
