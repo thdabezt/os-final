@@ -83,6 +83,7 @@ function freshState() {
     topicTests: {},
     useExtra: false,
     useUnverified: false,
+    noteFilter: [],
     custom: { count: 60, minutes: 75, calcShare: 30, verified: true, extra: false, unverified: false },
     instant: false,
   };
@@ -732,10 +733,34 @@ function renderRail(list, view) {
   </a>`).join('')}</div>`;
 }
 
+const NOTE_FILTERS = [
+  ['core', bi('Câu trọng tâm', 'Core questions')],
+  ['extra', bi('Câu bổ sung', 'Extra questions')],
+  ['unverified', bi('Câu chưa kiểm chứng', 'Unverified questions')],
+];
+const NOTE_SOURCE = new Map(QUESTIONS.map(q => [q.id, q.unverified ? 'unverified' : q.extra ? 'extra' : 'core']));
+
+function noteParts(topicId, filter = state.noteFilter) {
+  const kept = covers => covers.filter(id => !filter.length || filter.includes(NOTE_SOURCE.get(id)));
+  return NOTES[topicId].map((part, i) => ({ ...part, number: i + 1, covers: kept(part.covers) })).filter(part => !filter.length || part.covers.length);
+}
+
+function renderNoteFilter(topic) {
+  const chip = (key, label, on) => `<button type="button" class="walk-tab ${on ? 'active' : ''}" aria-pressed="${on}" data-action="note-filter" data-val="${key}">${esc(label)} <span class="mono" style="font-size:11px;opacity:0.75">${noteParts(topic.id, key ? [key] : []).length}</span></button>`;
+  return `<div class="walk-tabs" role="group" aria-label="${L('Lọc phần lý thuyết', 'Filter the theory parts')}">
+    ${chip('', bi('Tất cả', 'All'), !state.noteFilter.length)}
+    ${NOTE_FILTERS.map(([key, label]) => chip(key, label, state.noteFilter.includes(key))).join('')}
+  </div>`;
+}
+
 function renderNotes(topic) {
   const order = topicQuestions(topic.id).map(q => q.id);
-  const blocks = NOTES[topic.id].map((s, i) => `<details class="card note-block" open>
-    <summary><span class="mono">${String(i + 1).padStart(2, '0')}</span> ${esc(s.title)}</summary>
+  const parts = noteParts(topic.id);
+  const total = NOTES[topic.id].length;
+  const chosen = NOTE_FILTERS.filter(([key]) => state.noteFilter.includes(key)).map(([, label]) => translate(label).toLowerCase()).join(', ');
+  const questions = new Set(parts.flatMap(s => s.covers)).size;
+  const blocks = parts.map(s => `<details class="card note-block" open>
+    <summary><span class="mono">${String(s.number).padStart(2, '0')}</span> ${esc(s.title)}</summary>
     ${s.points.length ? `<ul class="guide-list">${s.points.map(p => `<li>${rich(p)}</li>`).join('')}</ul>` : ''}
     ${s.table ? `<div class="table-wrap"><table>
       <thead><tr>${s.table.headers.map(h => `<th>${rich(h)}</th>`).join('')}</tr></thead>
@@ -743,8 +768,13 @@ function renderNotes(topic) {
     </table></div>` : ''}
     ${s.covers.length ? `<div class="note-links"><span>${L('Tự kiểm tra với câu trắc nghiệm', 'Test yourself with question')}</span>${s.covers.map(id => order.indexOf(id)).sort((a, b) => a - b).map(n => `<button type="button" class="dot-btn" data-action="open-q-in-topic" data-topic="${topic.id}" data-qid="${order[n]}">${n + 1}</button>`).join('')}</div>` : ''}
   </details>`).join('');
-  return `<div class="note-head">
-    <span>${L(`${NOTES[topic.id].length} phần, đủ để trả lời mọi câu trắc nghiệm lý thuyết của bài này trên trang. Bấm tiêu đề để ẩn hoặc hiện nội dung.`, `${NOTES[topic.id].length} parts, enough to answer every theory question on this topic here. Press a heading to hide or show its content.`)}</span>
+  if (!parts.length) {
+    return `${renderNoteFilter(topic)}<div class="empty"><h3>${L(`Bài này không có ${chosen} về lý thuyết`, `This topic has no theory for: ${chosen}`)}</h3></div>`;
+  }
+  return `${renderNoteFilter(topic)}<div class="note-head">
+    <span>${chosen
+      ? L(`${parts.length}/${total} phần, đủ để làm ${questions} câu lý thuyết: ${chosen}.`, `${parts.length}/${total} parts, enough for ${questions} theory questions: ${chosen}.`)
+      : L(`${total} phần, đủ để trả lời mọi câu trắc nghiệm lý thuyết của bài này trên trang. Bấm tiêu đề để ẩn hoặc hiện nội dung.`, `${total} parts, enough to answer every theory question on this topic here. Press a heading to hide or show its content.`)}</span>
     <button type="button" class="btn btn-secondary" data-action="toggle-notes">${L('Ẩn / hiện tất cả', 'Hide / show all')}</button>
   </div>
   <div class="note-list">${blocks}</div>`;
@@ -752,9 +782,9 @@ function renderNotes(topic) {
 
 function renderTheory() {
   const topic = TOPIC_MAP[ui.topicId];
-  const next = TOPICS[TOPICS.indexOf(topic) + 1];
+  const next = TOPICS.slice(TOPICS.indexOf(topic) + 1).find(t => noteParts(t.id).length);
   main.innerHTML = `
-    ${renderRail(TOPICS, 'theory')}
+    ${renderRail(TOPICS.filter(t => t === topic || noteParts(t.id).length), 'theory')}
     <div class="page-head" style="margin-bottom:16px">
       <div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
@@ -1762,6 +1792,12 @@ document.addEventListener('click', e => {
   const action = btn.dataset.action;
   if (action === 'set-tab') {
     ui.topicTab = btn.dataset.tab;
+    render();
+  } else if (action === 'note-filter') {
+    const key = btn.dataset.val;
+    const on = state.noteFilter;
+    state.noteFilter = !key ? [] : on.includes(key) ? on.filter(x => x !== key) : [...on, key];
+    save();
     render();
   } else if (action === 'toggle-notes') {
     const blocks = [...document.querySelectorAll('.note-block')];

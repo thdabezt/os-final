@@ -1178,7 +1178,10 @@ tbody tr.row-warn { background: var(--warn-bg); }
   .sidebar nav { flex-direction: row; overflow-x: auto; }
   .sidebar nav a { white-space: nowrap; }
   #side-core-topics, #side-ext-group, .sidebar-foot, .nav-group:nth-of-type(2) { display: none; }
-  .topbar { padding: 0 16px; }
+  .topbar { padding: 0 16px; gap: 12px; }
+  .topbar-left { min-width: 0; }
+  .topbar-right { flex-shrink: 0; }
+  .crumb { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .exam-meta { display: none; }
   main { padding: 20px 16px 48px; }
   .topic-row { grid-template-columns: 24px minmax(0, 1fr) 76px; }
