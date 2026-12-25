@@ -7,7 +7,7 @@ import { NOTES } from '../data/notes.js';
 import { QUESTIONS } from '../data/questions.js';
 import { EXERCISES, newNumbers } from '../data/exercises.js';
 import { newQuestion, questionType } from '../data/question-variants.js';
-import { buildTopicTest, topicPool } from '../data/topic-test.js';
+import { buildCustom, buildTopicTest, splitCustom, topicPool } from '../data/topic-test.js';
 import { CONTENT, LIGHT_TOPICS, MOCK_PRESETS, SCHEDULING, UNVERIFIED_PAPER, buildMock, pickProblems } from '../data/mock.js';
 import { EN } from '../data/en.js';
 import { layoutGantt, numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
@@ -381,6 +381,30 @@ test('Unverified questions: only in tests when asked for, and in their own mock'
     assert.deepEqual([items.length, minutes], [count, undefined]);
     assert.ok(items.every(q => Boolean(questionType(q.id)) === (part === 'calc')), part);
   }
+});
+
+test('Custom exam: size, calculation share, sources and lessons are respected', () => {
+  const core = TOPICS.filter(t => t.core).map(t => t.id);
+  const all = TOPICS.map(t => t.id);
+  const source = x => (x.unverified ? 'unverified' : x.extra ? 'extra' : 'verified');
+  const isCalc = x => Boolean(x.fields || questionType(x.id));
+  for (const topicIds of [core, all]) {
+    for (let mask = 0; mask < 8; mask++) {
+      const pools = { verified: Boolean(mask & 1), extra: Boolean(mask & 2), unverified: Boolean(mask & 4) };
+      for (const [count, calcShare] of [[60, 30], [25, 0], [20, 100], [150, 50], [1, 50]]) {
+        const settings = { count, calcShare, ...pools };
+        const { wanted, got } = splitCustom(topicIds, settings);
+        const items = buildCustom(topicIds, settings, { seed: mask });
+        const name = JSON.stringify({ topics: topicIds.length, ...settings });
+        assert.equal(wanted.calc + wanted.theory, count, name);
+        assert.deepEqual([items.filter(isCalc).length, items.filter(x => !isCalc(x)).length], [got.calc, got.theory], name);
+        assert.ok(items.every(x => pools[source(x)] && topicIds.includes(x.topic)), name);
+        assert.equal(new Set(items.map(x => JSON.stringify([x.id, x.prompt, x.table, x.options?.map(o => JSON.stringify(o)).sort()]))).size, items.length, `${name}: repeated question`);
+        if (pools.verified && count <= 60) assert.deepEqual(got, wanted, name);
+      }
+    }
+  }
+  assert.deepEqual(splitCustom(core, { count: 10, calcShare: 50, verified: false, extra: true, unverified: false }).got, { theory: 5, calc: 0 });
 });
 
 test('Option length does not give the answer away', () => {

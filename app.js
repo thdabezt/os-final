@@ -5,7 +5,7 @@ import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
 import { EXERCISES, newNumbers } from './data/exercises.js';
 import { newQuestion, questionType } from './data/question-variants.js';
 import { buildMock, unverifiedPaper } from './data/mock.js';
-import { buildTopicTest, topicPool } from './data/topic-test.js';
+import { buildCustom, buildTopicTest, splitCustom, topicPool } from './data/topic-test.js';
 import { bi, solveRag, numericCorrect, textCorrect, formatNumber, shuffleOptions, layoutGantt } from './solvers.js';
 
 const QUESTIONS = QUESTION_BANK.map(shuffleOptions);
@@ -83,6 +83,7 @@ function freshState() {
     topicTests: {},
     useExtra: false,
     useUnverified: false,
+    custom: { count: 60, minutes: 75, calcShare: 30, verified: true, extra: false, unverified: false },
     instant: false,
   };
 }
@@ -1177,6 +1178,58 @@ function unverifiedParts() {
   ];
 }
 
+const CUSTOM_LIMITS = { count: [1, 150], minutes: [0, 300], calcShare: [0, 100] };
+const mockTopicIds = () => TOPICS.filter(t => ui.mockScope === 'all' || t.core).map(t => t.id);
+
+function customSplit() {
+  const { minutes, ...settings } = state.custom;
+  const { wanted, got } = splitCustom(mockTopicIds(), settings);
+  return { settings, minutes, wanted, got, total: got.theory + got.calc };
+}
+
+function renderCustomSummary() {
+  const { minutes, wanted, got, total } = customSplit();
+  const short = [
+    got.calc < wanted.calc && L(`cần ${wanted.calc} câu bài tập, chỉ có ${got.calc}`, `needs ${wanted.calc} calculation, only ${got.calc} available`),
+    got.theory < wanted.theory && L(`cần ${wanted.theory} câu lý thuyết, chỉ có ${got.theory}`, `needs ${wanted.theory} theory, only ${got.theory} available`),
+  ].filter(Boolean);
+  const pace = Math.round((minutes * 60) / total);
+  return `<strong>${L(`Đề có ${total} câu: ${got.calc} bài tập + ${got.theory} lý thuyết`, `${total} questions: ${got.calc} calculation + ${got.theory} theory`)}</strong>
+    <div>${minutes ? L(`${minutes} phút${total ? `, khoảng ${pace} giây mỗi câu` : ''}`, `${minutes} minutes${total ? `, about ${pace} seconds per question` : ''}`) : L('Không tính giờ, không ghi vào lịch sử thi thử', 'No timer, not added to the mock exam history')}</div>
+    ${short.length ? `<div style="color:var(--warn)">${L('Nguồn đã chọn không đủ', 'Not enough questions in the chosen sources')}: ${short.join('; ')}.</div>` : ''}`;
+}
+
+function renderCustomSetup() {
+  const field = (key, label) => `<div class="field-box">
+      <label for="custom-${key}">${label}</label>
+      <input id="custom-${key}" class="field-input" type="number" inputmode="numeric" min="${CUSTOM_LIMITS[key][0]}" max="${CUSTOM_LIMITS[key][1]}" value="${state.custom[key]}" data-custom="${key}">
+    </div>`;
+  const check = (attrs, on, text) => `<label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-2);cursor:pointer">
+      <input type="checkbox" ${attrs} ${on ? 'checked' : ''} style="margin-top:3px"><span>${text}</span>
+    </label>`;
+  const source = (key, vi, en) => {
+    const { types, theory } = topicPool(mockTopicIds(), { verified: false, [key]: true });
+    const size = types.length ? L(`${theory.length} lý thuyết, ${types.length} dạng bài tập`, `${theory.length} theory, ${types.length} calculation types`) : L(`${theory.length} lý thuyết`, `${theory.length} theory`);
+    return check(`data-custom="${key}"`, state.custom[key], `${L(vi, en)} <span style="color:var(--muted)">(${size})</span>`);
+  };
+  return `<h2 style="font-size:17px;font-weight:600">${L('Tùy chỉnh đề', 'Custom exam')}</h2>
+    <div class="field-grid" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+      ${field('count', L('Số câu (1–150)', 'Questions (1–150)'))}
+      ${field('minutes', L('Phút (0 = không tính giờ)', 'Minutes (0 = no timer)'))}
+      ${field('calcShare', L('% bài tập (0–100)', '% calculation (0–100)'))}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;font-weight:500">${L('Nguồn câu hỏi', 'Question sources')}</strong>
+      ${source('verified', 'Câu chính, đã kiểm chứng', 'Main questions, verified')}
+      ${source('extra', 'Câu bổ sung', 'Extra questions')}
+      ${source('unverified', 'Câu chưa kiểm chứng', 'Unverified questions')}
+      <strong style="font-size:13px;font-weight:500;margin-top:4px">${L('Phạm vi', 'Lessons')}</strong>
+      ${check('data-custom-scope', ui.mockScope === 'all', L('Thêm 5 bài mở rộng (chỉ lý thuyết)', 'Add the 5 extended topics (theory only)'))}
+    </div>
+    <div id="custom-summary" style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px">${renderCustomSummary()}</div>
+    <p style="font-size:12px;color:var(--muted)">${L('Bài tập luôn đổi số mới. Mỗi bài tính là 1 câu; bài có nhiều ô thì chia đều điểm cho các ô.', 'Problems always get new numbers. Each problem counts as 1 question; its mark is shared equally by its boxes.')}</p>`;
+}
+
 function practicePool() {
   const part = PRACTICE_PARTS[ui.mockPreset];
   const topicIds = TOPICS.filter(t => ui.mockScope === 'all' || t.core).map(t => t.id);
@@ -1257,6 +1310,10 @@ function renderMock() {
               <strong>${L('Đề nhanh · 20 câu · 30 phút', 'Quick · 20 questions · 30 minutes')}</strong>
               <span>${L('14 câu bài tập + 6 câu lý thuyết. Đủ các bài, mỗi bài chọn ngẫu nhiên 1–2 dạng', '14 calculation + 6 theory questions. Every topic, with a random 1–2 of its problem types')}</span>
             </button>
+            <button type="button" class="radio-card ${ui.mockPreset === 'custom' ? 'active' : ''}" data-action="mock-preset" data-val="custom">
+              <strong>${L('Đề tùy chỉnh', 'Custom exam')}</strong>
+              <span>${L('Tự chọn số câu, thời gian, tỉ lệ bài tập, nguồn câu hỏi và phạm vi', 'You choose the number of questions, time, calculation share, sources and lessons')}</span>
+            </button>
             <button type="button" class="radio-card ${ui.mockPreset === 'calc-only' ? 'active' : ''}" data-action="mock-preset" data-val="calc-only">
               <strong>${L('Chuyên đề 7 bài tập tính toán · 45 phút', '7 calculation problems · 45 minutes')}</strong>
               <span>${L('7 bài tập điền đáp án — mỗi bài trọng tâm 1 dạng', '7 fill-in problems, one per core topic')}</span>
@@ -1277,7 +1334,7 @@ function renderMock() {
         </section>
 
         <aside class="card card-lg" style="display:flex;flex-direction:column;gap:16px">
-          ${practice ? renderPracticeSetup() : `<h2 style="font-size:17px;font-weight:600">${L('Cách ra đề và chấm', 'How the exam is made and marked')}</h2>
+          ${ui.mockPreset === 'custom' ? renderCustomSetup() : practice ? renderPracticeSetup() : `<h2 style="font-size:17px;font-weight:600">${L('Cách ra đề và chấm', 'How the exam is made and marked')}</h2>
           <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)">
             ${ui.mockPreset === 'unverified' ? `<li>${L(`Số câu mỗi bài và thứ tự bài giữ đúng như đề cũ. Phạm vi cố định: ${unverifiedTopics().join(', ')}.`, `The number of questions per topic and the topic order match past papers. The scope is fixed: ${unverifiedTopics().join(', ')}.`)}</li>
             ${ui.unverifiedPart === 'theory' ? '' : `<li>${L('Câu tính toán đổi số mỗi lần, đáp án do trang này tự tính.', 'Calculation questions get new numbers each time and this site works out the answers.')}</li>`}
@@ -1292,7 +1349,7 @@ function renderMock() {
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
             ${L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật có thể khác.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. The real number of questions may differ.')}
           </div>`}
-          ${['calc-only', 'unverified'].includes(ui.mockPreset) ? '' : renderPoolOptions(TOPICS.filter(t => ui.mockScope === 'all' || t.core).map(t => t.id), practice ?? 'theory')}
+          ${['calc-only', 'unverified', 'custom'].includes(ui.mockPreset) ? '' : renderPoolOptions(mockTopicIds(), practice ?? 'theory')}
           ${renderInstantOption()}
           <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">${practice ? L('Bắt đầu ôn tập', 'Start the review') : L('Bắt đầu làm đề thi thử', 'Start the mock exam')}</button>
         </aside>
@@ -1754,7 +1811,8 @@ document.addEventListener('click', e => {
     const text = q => q.prompt.vi ?? q.prompt;
     const shown = topicQuestions(ui.topicId).find(x => x.id === qid);
     let seed = Date.now();
-    do ui.qVariants[qid] = shuffleOptions(newQuestion(shown, seed++)); while (text(ui.qVariants[qid]) === text(shown));
+    let tries = 20;
+    do ui.qVariants[qid] = shuffleOptions(newQuestion(shown, seed++)); while (text(ui.qVariants[qid]) === text(shown) && --tries);
     delete ui.qChecked[qid];
     delete ui.qSelection[qid];
     delete ui.gantt[qid];
@@ -1849,6 +1907,23 @@ document.addEventListener('click', e => {
       items: items.map(data => examItem(data, { size: 1 })),
       index: 0,
       finished: false,
+    };
+    save();
+    render();
+  } else if (action === 'start-mock' && ui.mockPreset === 'custom') {
+    const { settings, minutes, total } = customSplit();
+    if (!total) {
+      showToast(L('Chưa có câu nào. Hãy chọn thêm nguồn câu hỏi.', 'No questions yet. Choose more question sources.'));
+      return;
+    }
+    const startedAt = Date.now();
+    state.mock = {
+      scopeLabel: mockScopeLabel(),
+      presetLabel: bi(`Đề tùy chỉnh ${total} câu`, `Custom exam, ${total} questions`),
+      items: buildCustom(mockTopicIds(), settings, { answered: { ...state.qAnswers, ...state.exDone } }).map(data => examItem(data, { size: 1 })),
+      index: 0,
+      finished: false,
+      ...(minutes && { minutes, startedAt, expiresAt: startedAt + minutes * 60000 }),
     };
     save();
     render();
@@ -1990,7 +2065,21 @@ document.addEventListener('input', e => {
   }
 });
 
+document.addEventListener('input', e => {
+  const key = e.target.dataset.custom;
+  if (!key) return;
+  const [min, max] = CUSTOM_LIMITS[key] ?? [];
+  state.custom[key] = CUSTOM_LIMITS[key] ? Math.min(max, Math.max(min, Math.round(Number(e.target.value)) || 0)) : e.target.checked;
+  save();
+  document.querySelector('#custom-summary').innerHTML = renderCustomSummary();
+});
+
 document.addEventListener('change', e => {
+  if (CUSTOM_LIMITS[e.target.dataset.custom]) e.target.value = state.custom[e.target.dataset.custom];
+  if (e.target.dataset.customScope !== undefined) {
+    ui.mockScope = e.target.checked ? 'all' : 'core';
+    render();
+  }
   const { option, ganttTime } = e.target.dataset;
   if (ganttTime) e.target.value = e.target.defaultValue;
   if (!option) return;
