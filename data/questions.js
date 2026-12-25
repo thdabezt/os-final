@@ -73,7 +73,7 @@ const perm751 = solveUnixPerm('751');
 const scan50 = solveDiskScheduling({ requests: [90, 10, 70, 130, 35, 160], head: 50, algorithm: 'scan', direction: 'down' });
 
 export const QUESTIONS = [
-  // ================= 01. CPU SCHEDULING (CORE) =================
+  // ================= CPU SCHEDULING (CORE) =================
   multi('sched-q7-1', 'scheduling',
     'Chọn TẤT CẢ các thuật toán lập lịch CPU có thể hoạt động theo chế độ không ngắt (Non-preemptive — NP).',
     SCHED_ALGOS, [0, 1, 3, 5],
@@ -171,7 +171,7 @@ export const QUESTIONS = [
       ],
     }),
 
-  // ================= 02. MULTI-THREADING (CORE) =================
+  // ================= MULTI-THREADING (CORE) =================
   single('th-q6-1', 'threads',
     'So với việc tạo một tiến trình mới, phát biểu nào đúng về ưu điểm của việc tạo một luồng mới?',
     ['Không gây ra xung đột do các luồng thuộc cùng một tiến trình', 'Chi phí tạo luồng thấp hơn', 'Có thể triển khai trên hệ thống đa lõi', 'Chi phí tạo không đổi nhưng giảm thiểu chi phí phụ (overhead)'], 1,
@@ -216,7 +216,7 @@ export const QUESTIONS = [
     ['Tăng tính đáp ứng (Responsiveness)', 'Chia sẻ tài nguyên dễ dàng trong cùng không gian địa chỉ', 'Tiết kiệm chi phí tạo và chuyển ngữ cảnh (Economy)', 'Tận dụng tốt kiến trúc đa lõi (Scalability)'], [0, 1, 2, 3],
     'Bốn lợi ích cốt lõi của đa luồng: Responsiveness, Resource Sharing, Economy và Scalability.'),
 
-  // ================= 03. DEADLOCKS (CORE) =================
+  // ================= DEADLOCKS (CORE) =================
   single('dl-q12-1', 'deadlocks',
     'Chỉ áp dụng quy tắc chu trình trong đồ thị cấp phát tài nguyên (RAG), tài nguyên không bị trưng dụng. R1 có 1 thể hiện, R2 có 2 thể hiện. P1 giữ R1, yêu cầu 1 R2; P2 giữ 1 R2, yêu cầu R1; P3 giữ 1 R2, không yêu cầu thêm gì. Có thể xảy ra deadlock không?',
     ['Có thể', 'Chắc chắn có deadlock', 'Không thể xảy ra deadlock'], 0,
@@ -306,7 +306,7 @@ export const QUESTIONS = [
       ],
     }),
 
-  // ================= 04. MAIN MEMORY (CORE) =================
+  // ================= MAIN MEMORY (CORE) =================
   single('mem-q13-1', 'main-memory',
     'Một tiến trình cần 4 trang bộ nhớ. Hệ thống còn đúng 4 frame trống nhưng các frame này không nằm liên tiếp nhau. Điều gì xảy ra?',
     ['Không thể nạp tiến trình vì không có 4 frame liên tiếp', 'Có thể nạp tiến trình vào 4 frame trống đó', 'Phải thực hiện compaction trước khi nạp tiến trình', 'Phải sử dụng swapping để nạp tiến trình'], 1,
@@ -383,7 +383,7 @@ export const QUESTIONS = [
       ],
     }),
 
-  // ================= 05. VIRTUAL MEMORY (CORE) =================
+  // ================= VIRTUAL MEMORY (CORE) =================
   single('vm-01', 'virtual-memory',
     'Trong bộ nhớ ảo với demand paging, bit Modify (dirty bit) trong mục bảng trang được dùng để làm gì?',
     [
@@ -459,7 +459,7 @@ export const QUESTIONS = [
       steps: explainPages(beladyRefs, 'fifo', fifo3),
     }),
 
-  // ================= 06. FILE SYSTEM (CORE) =================
+  // ================= FILE SYSTEM (CORE) =================
   single('fs-01', 'file-system',
     'Quyền truy cập tệp Unix/Linux chia theo 3 lớp người dùng: owner, group, public. Một tệp có owner = 7, group = 6, public = 1. Biểu diễn nhị phân (RWX) và ký tự tương ứng là gì?',
     [
@@ -543,7 +543,7 @@ export const QUESTIONS = [
       ],
     }),
 
-  // ================= 07. STORAGE SYSTEM (CORE) =================
+  // ================= STORAGE SYSTEM (CORE) =================
   single('st-q18-1', 'storage-system',
     'Thuật toán lập lịch đĩa nào có thể gây ra hiện tượng bỏ đói (starvation) khi liên tục xuất hiện các yêu cầu truy cập gần vị trí hiện tại của đầu đọc?',
     ['FCFS', 'SSTF', 'SCAN', 'C-SCAN'], 1,

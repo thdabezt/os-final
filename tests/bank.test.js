@@ -21,6 +21,8 @@ const variants = count => Array.from({ length: count }, (_, seed) => [
 test('Topics split cleanly into 7 core (with calc) and 5 extended (theory only)', () => {
   const core = TOPICS.filter(t => t.core);
   const ext = TOPICS.filter(t => !t.core);
+  assert.deepEqual(TOPICS.map(t => t.id), ['intro', 'process', 'ipc', 'threads', 'scheduling', 'sync', 'deadlocks', 'main-memory', 'virtual-memory', 'file-system', 'storage-system', 'io-systems']);
+  assert.deepEqual(TOPICS.map(t => Number(t.code)), TOPICS.map((_, i) => i + 1));
   assert.equal(core.length, 7);
   assert.equal(ext.length, 5);
   assert.ok(core.every(t => t.hasCalc === true));

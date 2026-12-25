@@ -1,4 +1,4 @@
-import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS } from './data/topics.js';
+import { TOPICS, TOPIC_MAP, CORE_TOPIC_IDS, FIRST_TOPIC } from './data/topics.js';
 import { GUIDES } from './data/guides.js';
 import { NOTES } from './data/notes.js';
 import { FIGURES } from './data/figures.js';
@@ -99,7 +99,7 @@ try {
 }
 
 const ui = {
-  topicId: 'scheduling',
+  topicId: FIRST_TOPIC.id,
   topicTab: 'guide',
   walkIndexByTopic: {},
   qIndexByTopic: {},
@@ -171,12 +171,14 @@ function isFieldCorrect(field, rawValue) {
   return numericCorrect(rawValue, field.answer, field.tol ?? 0.01);
 }
 
+const inTopicOrder = list => TOPICS.flatMap(t => list.filter(x => x.topic === t.id));
+
 function wrongQuestions() {
-  return QUESTIONS.filter(q => state.qAnswers[q.id]?.correct === false);
+  return inTopicOrder(QUESTIONS.filter(q => state.qAnswers[q.id]?.correct === false));
 }
 
 function wrongExercises() {
-  return EXERCISES.filter(e => state.exDone[e.id]?.correct === false);
+  return inTopicOrder(EXERCISES.filter(e => state.exDone[e.id]?.correct === false));
 }
 
 function topicProgress(topicId) {
@@ -231,7 +233,7 @@ function updateChrome() {
   if (crumb) {
     if (route.view === 'home') crumb.textContent = L('Nguyên lý hệ điều hành / Tổng quan cuối kỳ', 'Operating Systems / Final overview');
     else if (route.view === 'topic') {
-      const t = TOPIC_MAP[ui.topicId] || TOPICS[0];
+      const t = TOPIC_MAP[ui.topicId] || FIRST_TOPIC;
       crumb.textContent = `${L('Ôn từng bài', 'Topics')} / ${t.code} · ${t.name}`;
     } else if (route.view === 'theory') crumb.textContent = `${L('Học lý thuyết', 'Theory')} / ${TOPIC_MAP[ui.topicId].code} · ${TOPIC_MAP[ui.topicId].name}`;
     else if (route.view === 'mock') crumb.textContent = L('Nguyên lý hệ điều hành / Đề thi thử', 'Operating Systems / Mock exam');
@@ -698,7 +700,7 @@ function renderHome() {
         <p>${L('7 chủ đề có bài tính toán và 5 chủ đề lý thuyết, kèm hướng dẫn giải từng bước, trắc nghiệm và đề thi thử. Mỗi đề đều ghi đủ số liệu và quy ước, không cần tài liệu nào khác.', '7 topics with calculation problems and 5 theory topics, with step-by-step guides, multiple-choice questions and mock exams. Every problem states all its data and rules, so nothing else is needed.')}</p>
       </div>
       <div class="head-actions">
-        <a class="btn btn-primary btn-lg" href="#topic/scheduling">${L('Ôn 7 bài trọng tâm', 'Study the 7 core topics')}</a>
+        <a class="btn btn-primary btn-lg" href="#topic/${FIRST_TOPIC.id}">${L('Ôn 7 bài trọng tâm', 'Study the 7 core topics')}</a>
         <a class="btn btn-secondary btn-lg" href="#mock">${L('Làm đề thi thử', 'Take a mock exam')}</a>
       </div>
     </div>
@@ -767,7 +769,7 @@ function renderHome() {
             <h2>${L('Cách ôn hiệu quả', 'How to study')}</h2>
           </div>
           <ul class="exam-list">
-            <li>${L('Đi lần lượt từng bài từ <strong>01 → 07</strong>: đọc Hướng dẫn & công thức, làm Trắc nghiệm rồi tự bấm máy Bài tập điền đáp án', 'Go through topics <strong>01 → 07</strong> in order: read the guide and formulas, do the multiple choice, then work the fill-in problems with a calculator')}</li>
+            <li>${L('Đi lần lượt <strong>7 bài trọng tâm</strong> từ trên xuống: đọc Hướng dẫn & công thức, làm Trắc nghiệm rồi tự bấm máy Bài tập điền đáp án', 'Go through the <strong>7 core topics</strong> from top to bottom: read the guide and formulas, do the multiple choice, then work the fill-in problems with a calculator')}</li>
             <li>${L('Bấm <strong>Sinh bài mới</strong> ở từng chương trọng tâm để luyện thuần thục thao tác tính tay', 'Press <strong>New problem</strong> in each core topic until the hand calculation feels routine')}</li>
             <li>${L('Sau khi vững 7 trọng tâm, bật <strong>5 bài mở rộng</strong> (đặc biệt Đồng bộ hóa & Hệ I/O) rồi làm 2–3 đề thi thử bấm giờ', 'Once the 7 core topics are solid, turn on the <strong>5 extended topics</strong> (Synchronization and I/O Systems first), then take 2–3 timed mock exams')}</li>
           </ul>
@@ -854,7 +856,7 @@ function renderTheory() {
 }
 
 function renderTopic() {
-  const topic = TOPIC_MAP[ui.topicId] || TOPICS[0];
+  const topic = TOPIC_MAP[ui.topicId] || FIRST_TOPIC;
   if (!topic.hasCalc && ui.topicTab === 'exercises') ui.topicTab = 'guide';
   const guide = GUIDES[topic.id];
   const qs = topicQuestions(topic.id);
@@ -1610,7 +1612,7 @@ function renderExam(m) {
 function renderReview() {
   const wrongQs = wrongQuestions();
   const wrongExs = wrongExercises();
-  const savedQs = QUESTIONS.filter(q => state.bookmarks.includes(q.id));
+  const savedQs = inTopicOrder(QUESTIONS.filter(q => state.bookmarks.includes(q.id)));
   const list = ui.reviewTab === 'wrong' ? wrongQs : savedQs;
   const exCards = ui.reviewTab === 'wrong' ? wrongExs.map(e => {
     const t = TOPIC_MAP[e.topic];
@@ -1834,8 +1836,8 @@ document.addEventListener('click', e => {
   if (btn.id === 'global-scope-toggle' || btn.dataset.action === 'toggle-extended') {
     state.showExtended = !state.showExtended;
     if (!state.showExtended && !TOPIC_MAP[ui.topicId]?.core) {
-      ui.topicId = 'scheduling';
-      if (location.hash.startsWith('#topic/')) history.replaceState(null, '', '#topic/scheduling');
+      ui.topicId = FIRST_TOPIC.id;
+      if (location.hash.startsWith('#topic/')) history.replaceState(null, '', `#topic/${FIRST_TOPIC.id}`);
     }
     save();
     render();
