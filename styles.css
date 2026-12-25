@@ -644,11 +644,6 @@ main {
 .note-demo p { flex: 1 0 100%; color: var(--muted); }
 .note-demo a { color: var(--muted); text-decoration: underline; }
 .note-demo iframe { flex: 1 0 100%; width: 100%; height: min(640px, 85vh); border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); }
-.deck-lock { display: flex; flex-direction: column; gap: 12px; max-width: 400px; }
-.deck-lock h2 { font-size: 16px; font-weight: 600; }
-.deck-lock p { font-size: 13px; color: var(--ink-2); }
-.deck-lock .deck-error { color: var(--err); }
-.deck-lock .deck-error:empty { display: none; }
 .deck-bar { display: flex; align-items: center; gap: 8px; position: sticky; top: 56px; z-index: 5; max-width: 960px; padding: 8px 0; background: var(--bg); font-size: 13px; color: var(--ink-2); }
 .deck-bar .field-input { width: 64px; height: 36px; padding: 0 8px; }
 .deck-bar .mono { margin-right: auto; }

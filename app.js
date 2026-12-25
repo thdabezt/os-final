@@ -2246,7 +2246,10 @@ document.addEventListener('keydown', e => {
   }
 });
 
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => {
+  render();
+  if (document.querySelector('.deck')) window.scrollTo({ top: 0, behavior: 'instant' });
+});
 let savedLang = 'vi';
 try { savedLang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'vi'; } catch {}
 await setLang(savedLang);

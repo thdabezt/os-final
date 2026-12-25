@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { TOPICS, TOPIC_MAP } from '../data/topics.js';
 import { GUIDES } from '../data/guides.js';
 import { NOTES } from '../data/notes.js';
@@ -11,7 +11,7 @@ import { newQuestion, questionType } from '../data/question-variants.js';
 import { buildCustom, buildTopicTest, splitCustom, topicPool } from '../data/topic-test.js';
 import { CONTENT, LIGHT_TOPICS, MOCK_PRESETS, SCHEDULING, UNVERIFIED_PAPER, buildMock, pickProblems } from '../data/mock.js';
 import { EN } from '../data/en.js';
-import { DECKS, unpackDeck } from '../deck.js';
+import { DECKS, slidePath } from '../deck.js';
 import { layoutGantt, numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
 
 const variants = count => Array.from({ length: count }, (_, seed) => [
@@ -498,14 +498,15 @@ test('Every text has an English version with the same numbers', () => {
   for (const v of variants(40)) check(v, `generated ${v.id}`);
 });
 
-test('Every topic has its slides, and the published files are locked', async () => {
+test('Every topic has its slides, with the size the page reserves', async () => {
   assert.deepEqual(Object.keys(DECKS), TOPICS.map(t => t.id));
-  const wrongKey = await crypto.subtle.importKey('raw', new Uint8Array(32), 'AES-GCM', false, ['decrypt']);
-  for (const [file, pages] of Object.values(DECKS).flat()) {
-    const sealed = await readFile(new URL(`../decks/${file}.bin`, import.meta.url));
-    assert.ok(pages > 0 && sealed.length > pages * 1000, `deck ${file} is too small`);
-    assert.equal(sealed.includes('WEBPVP8'), false, `deck ${file} is readable without the password`);
-    await assert.rejects(unpackDeck(sealed, wrongKey), { name: 'OperationError' });
+  for (const [deck, count, height] of Object.values(DECKS).flat()) {
+    assert.equal((await readdir(new URL(`../decks/${deck}/`, import.meta.url))).length, count, `deck ${deck}`);
+    for (let i = 1; i <= count; i++) {
+      const data = await readFile(new URL(`../${slidePath(deck, i)}`, import.meta.url));
+      assert.equal(data.toString('latin1', 8, 16), 'WEBPVP8 ', slidePath(deck, i));
+      assert.deepEqual([data.readUInt16LE(26), data.readUInt16LE(28)], [1280, height], slidePath(deck, i));
+    }
   }
 });
 
