@@ -6,6 +6,7 @@ import { QUESTIONS as QUESTION_BANK } from './data/questions.js';
 import { EXERCISES, newNumbers } from './data/exercises.js';
 import { newQuestion, questionType } from './data/question-variants.js';
 import { buildMock, unverifiedPaper } from './data/mock.js';
+import { PREDICTED, predictedGroups } from './data/predicted.js';
 import { buildCustom, buildTopicTest, splitCustom, topicPool } from './data/topic-test.js';
 import { deckTab, mountDeck, renderDeck } from './deck.js';
 import { bi, solveRag, numericCorrect, textCorrect, formatNumber, shuffleOptions, layoutGantt } from './solvers.js';
@@ -116,7 +117,7 @@ const ui = {
   gantt: {},
   mockScope: 'core',
   mockPreset: 'full',
-  unverifiedPart: '',
+  examPart: '',
   reviewTab: 'wrong',
   testCount: {},
   practiceCount: null,
@@ -1257,26 +1258,40 @@ function workTime(seconds) {
 const PRACTICE_PARTS = { 'practice-theory': 'theory', 'practice-calc': 'calc' };
 const PRACTICE_LIMITS = { theory: 50, calc: 30 };
 
-const unverifiedTopics = () => [...new Set(unverifiedPaper(ui.unverifiedPart).map(x => TOPIC_MAP[x.topic].name))];
+const unverifiedTopics = () => [...new Set(unverifiedPaper(ui.examPart).map(x => TOPIC_MAP[x.topic].name))];
 
 function mockScopeLabel() {
   if (ui.mockPreset === 'unverified') {
     const topics = unverifiedTopics().length;
     return bi(`${topics} bài theo đề cũ`, `${topics} topics, as in past papers`);
   }
+  if (ui.mockPreset === 'predicted') return bi(`${PREDICTED.length} bài được dự đoán`, `${PREDICTED.length} predicted topics`);
   const scope = shownScope();
   if (!scope) return bi(`${customTopicIds().length} bài tự chọn`, `${customTopicIds().length} chosen topics`);
   return scope === 'core' || ['calc-only', 'practice-calc'].includes(ui.mockPreset) ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)');
 }
 
-function unverifiedParts() {
-  const count = part => unverifiedPaper(part).reduce((n, x) => n + x.count, 0);
+function examParts() {
+  const predicted = ui.mockPreset === 'predicted';
+  const count = part => (predicted
+    ? (part ? predictedGroups(part) : [...predictedGroups('theory'), ...predictedGroups('calc')]).length
+    : unverifiedPaper(part).reduce((n, x) => n + x.count, 0));
   return [
-    ['', bi(`Cả đề · ${count('')} câu · 75 phút`, `Whole exam · ${count('')} questions · 75 minutes`)],
+    ['', predicted
+      ? bi(`Cả đề · ${count('')} câu · không tính giờ`, `Whole exam · ${count('')} questions · no timer`)
+      : bi(`Cả đề · ${count('')} câu · 75 phút`, `Whole exam · ${count('')} questions · 75 minutes`)],
     ['theory', bi(`Chỉ lý thuyết · ${count('theory')} câu · không tính giờ`, `Theory only · ${count('theory')} questions · no timer`)],
     ['calc', bi(`Chỉ bài tập · ${count('calc')} câu · không tính giờ`, `Calculation only · ${count('calc')} questions · no timer`)],
   ];
 }
+
+const renderPartOptions = () => `<div class="part-options" role="group" aria-label="${L('Phần muốn làm', 'Part to take')}">${examParts().map(([part, label]) => `<button type="button" class="radio-card ${ui.examPart === part ? 'active' : ''}" aria-pressed="${ui.examPart === part}" data-action="exam-part" data-val="${part}">${esc(label)}</button>`).join('')}</div>`;
+
+const renderPredictedRules = () => `<li>${L('Mỗi ý trong danh sách dự đoán có ít nhất 1 câu:', 'Every point on the predicted list gets at least 1 question:')}
+              <ul style="margin:4px 0 0;padding-left:16px">${PREDICTED.map(x => `<li><strong>${esc(TOPIC_MAP[x.topic].name)}</strong>: ${esc(x.points)}</li>`).join('')}</ul></li>
+            <li>${L('Bài tập đổi số mới mỗi lần, đáp án trắc nghiệm đảo thứ tự.', 'Problems get new numbers each time and options are reordered.')}</li>
+            <li>${L('Không tính giờ và không ghi vào lịch sử thi thử.', 'No timer, and it is not added to the mock exam history.')}</li>
+            <li>${L('Đây chỉ là dự đoán. Danh sách này không có Lập lịch CPU, Đa luồng, Tổng quan, Tiến trình và IPC, nên vẫn cần ôn riêng các bài đó.', 'This is only a prediction. The list leaves out CPU Scheduling, Multi-Threading, Introduction, Processes and IPC, so review those separately.')}</li>`;
 
 const CUSTOM_LIMITS = { count: [1, 150], minutes: [0, 300], calcShare: [0, 100] };
 const mockTopicIds = () => TOPICS.filter(t => ui.mockScope === 'all' || t.core).map(t => t.id);
@@ -1418,6 +1433,11 @@ function renderMock() {
               <strong>${L('Đề đầy đủ · 60 câu · 75 phút', 'Full exam · 60 questions · 75 minutes')}</strong>
               <span>${L('42 câu bài tập + 18 câu lý thuyết. Mọi dạng bài có ít nhất 1 câu, riêng Lập lịch CPU chọn ngẫu nhiên', '42 calculation + 18 theory questions. Every problem type at least once, except CPU Scheduling, which is random')}</span>
             </button>
+            <button type="button" class="radio-card ${ui.mockPreset === 'predicted' ? 'active' : ''}" data-action="mock-preset" data-val="predicted">
+              <strong>${L('Đề dự đoán · không tính giờ', 'Predicted exam · no timer')}</strong>
+              <span>${L(`${predictedGroups('theory').length} câu lý thuyết + ${predictedGroups('calc').length} bài tập, đủ mọi ý được dự đoán. Chọn được chỉ lý thuyết hoặc chỉ bài tập`, `${predictedGroups('theory').length} theory questions + ${predictedGroups('calc').length} problems, covering every predicted point. Can be theory only or problems only`)}</span>
+            </button>
+            ${ui.mockPreset === 'predicted' ? renderPartOptions() : ''}
             <button type="button" class="radio-card ${ui.mockPreset === 'medium' ? 'active' : ''}" data-action="mock-preset" data-val="medium">
               <strong>${L('Đề vừa · 30 câu · 45 phút', 'Medium · 30 questions · 45 minutes')}</strong>
               <span>${L('21 câu bài tập + 9 câu lý thuyết. Đủ các bài, mỗi bài chọn ngẫu nhiên vài dạng', '21 calculation + 9 theory questions. Every topic, with a random few of its problem types')}</span>
@@ -1445,17 +1465,17 @@ function renderMock() {
             <button type="button" class="radio-card ${ui.mockPreset === 'unverified' ? 'active' : ''}" data-action="mock-preset" data-val="unverified">
               <strong>${L('Đề chưa kiểm chứng', 'Unverified exam')}</strong>
             </button>
-            ${ui.mockPreset === 'unverified' ? `<div class="part-options" role="group" aria-label="${L('Phần muốn làm', 'Part to take')}">${unverifiedParts().map(([part, label]) => `<button type="button" class="radio-card ${ui.unverifiedPart === part ? 'active' : ''}" aria-pressed="${ui.unverifiedPart === part}" data-action="unverified-part" data-val="${part}">${esc(label)}</button>`).join('')}</div>` : ''}
+            ${ui.mockPreset === 'unverified' ? renderPartOptions() : ''}
           </div>
         </section>
 
         <aside class="card card-lg" style="display:flex;flex-direction:column;gap:16px">
           ${ui.mockPreset === 'custom' ? renderCustomSetup() : practice ? renderPracticeSetup() : `<h2 style="font-size:17px;font-weight:600">${L('Cách ra đề và chấm', 'How the exam is made and marked')}</h2>
           <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)">
-            ${ui.mockPreset === 'unverified' ? `<li>${L(`Số câu mỗi bài và thứ tự bài giữ đúng như đề cũ. Phạm vi cố định: ${unverifiedTopics().join(', ')}.`, `The number of questions per topic and the topic order match past papers. The scope is fixed: ${unverifiedTopics().join(', ')}.`)}</li>
-            ${ui.unverifiedPart === 'theory' ? '' : `<li>${L('Câu tính toán đổi số mỗi lần, đáp án do trang này tự tính.', 'Calculation questions get new numbers each time and this site works out the answers.')}</li>`}
-            ${ui.unverifiedPart === 'calc' ? '' : `<li>${L('Câu lý thuyết lấy từ 67 câu chép lại, câu chưa làm ra trước.', 'Theory comes from 67 copied questions, ones you have not done first.')}</li>`}
-            ${ui.unverifiedPart ? `<li>${L('Không tính giờ và không ghi vào lịch sử thi thử.', 'No timer, and it is not added to the mock exam history.')}</li>` : ''}
+            ${ui.mockPreset === 'predicted' ? renderPredictedRules() : ui.mockPreset === 'unverified' ? `<li>${L(`Số câu mỗi bài và thứ tự bài giữ đúng như đề cũ. Phạm vi cố định: ${unverifiedTopics().join(', ')}.`, `The number of questions per topic and the topic order match past papers. The scope is fixed: ${unverifiedTopics().join(', ')}.`)}</li>
+            ${ui.examPart === 'theory' ? '' : `<li>${L('Câu tính toán đổi số mỗi lần, đáp án do trang này tự tính.', 'Calculation questions get new numbers each time and this site works out the answers.')}</li>`}
+            ${ui.examPart === 'calc' ? '' : `<li>${L('Câu lý thuyết lấy từ 67 câu chép lại, câu chưa làm ra trước.', 'Theory comes from 67 copied questions, ones you have not done first.')}</li>`}
+            ${ui.examPart ? `<li>${L('Không tính giờ và không ghi vào lịch sử thi thử.', 'No timer, and it is not added to the mock exam history.')}</li>` : ''}
             <li>${L('Đáp án gốc do người chép đánh dấu, không phải bản chính thức. Có thể sai.', 'The original answers were marked by whoever copied them, not taken from an official key. They may be wrong.')}</li>
             <li>${L('Câu "Chọn các phát biểu..." có thể có 1 hoặc nhiều đáp án, phải chọn đủ mới được điểm.', 'Questions that say "Choose the statements..." can have 1 or more right answers; you need all of them for the mark.')}</li>` : `<li>${L('Mỗi lần bắt đầu là một đề mới: bài tập đổi số, đáp án trắc nghiệm đảo thứ tự.', 'Every start gives a new exam: problems get new numbers and options are reordered.')}</li>
             <li>${L('70% bài tập, 30% lý thuyết.', '70% calculation, 30% theory.')}</li>
@@ -1463,9 +1483,9 @@ function renderMock() {
             <li>${L('Câu lý thuyết chưa làm hoặc làm lâu nhất rồi được ra trước.', 'Theory questions you have not answered, or answered longest ago, come first.')}</li>`}
           </ul>
           <div style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2)">
-            ${L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật có thể khác.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. The real number of questions may differ.')}
+            ${ui.mockPreset === 'predicted' ? L('Mỗi bài tập tính là 1 câu; bài có nhiều ô thì chia đều điểm cho các ô.', 'Each problem counts as 1 question; its mark is shared equally by its boxes.') : L('Mỗi câu trắc nghiệm và mỗi ô đáp án tính là 1 câu, 1 điểm, rồi quy đổi về thang 10. Thi thật làm trong 75 phút, bằng Đề đầy đủ. Số câu của đề thật có thể khác.', 'Every multiple-choice question and every answer box counts as 1 question worth 1 point, then the total is scaled to 10. The real exam lasts 75 minutes, the same as the full exam here. The real number of questions may differ.')}
           </div>`}
-          ${['calc-only', 'unverified', 'custom'].includes(ui.mockPreset) ? '' : renderPoolOptions(mockTopicIds(), practice ?? 'theory')}
+          ${['calc-only', 'unverified', 'predicted', 'custom'].includes(ui.mockPreset) ? '' : renderPoolOptions(mockTopicIds(), practice ?? 'theory')}
           ${renderInstantOption()}
           <button type="button" class="btn btn-primary btn-lg" data-action="start-mock">${practice ? L('Bắt đầu ôn tập', 'Start the review') : L('Bắt đầu làm đề thi thử', 'Start the mock exam')}</button>
         </aside>
@@ -2044,8 +2064,8 @@ document.addEventListener('click', e => {
     state.custom.topics = TOPICS.map(t => t.id).filter(id => val === 'all' || (val !== 'none' && on.includes(id) !== (id === val)));
     save();
     render();
-  } else if (action === 'unverified-part') {
-    ui.unverifiedPart = btn.dataset.val;
+  } else if (action === 'exam-part') {
+    ui.examPart = btn.dataset.val;
     render();
   } else if (action === 'mock-preset') {
     ui.mockPreset = btn.dataset.val;
@@ -2083,13 +2103,13 @@ document.addEventListener('click', e => {
     save();
     render();
   } else if (action === 'start-mock') {
-    const { items, minutes } = buildMock({ scope: ui.mockScope, preset: ui.mockPreset, answered: state.qAnswers, extra: state.useExtra, unverified: state.useUnverified, part: ui.unverifiedPart });
+    const { items, minutes } = buildMock({ scope: ui.mockScope, preset: ui.mockPreset, answered: state.qAnswers, extra: state.useExtra, unverified: state.useUnverified, part: ui.examPart });
     const startedAt = Date.now();
-    const presetLabels = { full: bi('Đề đầy đủ 60 câu', 'Full exam, 60 questions'), medium: bi('Đề vừa 30 câu', 'Medium, 30 questions'), quick: bi('Đề nhanh 20 câu', 'Quick, 20 questions'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems'), unverified: { '': bi('Đề chưa kiểm chứng 55 câu', 'Unverified exam, 55 questions'), theory: bi(`Đề chưa kiểm chứng, chỉ lý thuyết ${items.length} câu`, `Unverified exam, theory only, ${items.length} questions`), calc: bi(`Đề chưa kiểm chứng, chỉ bài tập ${items.length} câu`, `Unverified exam, calculation only, ${items.length} questions`) }[ui.unverifiedPart] };
+    const presetLabels = { full: bi('Đề đầy đủ 60 câu', 'Full exam, 60 questions'), medium: bi('Đề vừa 30 câu', 'Medium, 30 questions'), quick: bi('Đề nhanh 20 câu', 'Quick, 20 questions'), 'calc-only': bi('7 bài tập trọng tâm', '7 core problems'), unverified: { '': bi('Đề chưa kiểm chứng 55 câu', 'Unverified exam, 55 questions'), theory: bi(`Đề chưa kiểm chứng, chỉ lý thuyết ${items.length} câu`, `Unverified exam, theory only, ${items.length} questions`), calc: bi(`Đề chưa kiểm chứng, chỉ bài tập ${items.length} câu`, `Unverified exam, calculation only, ${items.length} questions`) }[ui.examPart], predicted: { '': bi(`Đề dự đoán ${items.length} câu`, `Predicted exam, ${items.length} questions`), theory: bi(`Đề dự đoán, chỉ lý thuyết ${items.length} câu`, `Predicted exam, theory only, ${items.length} questions`), calc: bi(`Đề dự đoán, chỉ bài tập ${items.length} câu`, `Predicted exam, problems only, ${items.length} questions`) }[ui.examPart] };
     state.mock = {
       scopeLabel: mockScopeLabel(),
       presetLabel: presetLabels[ui.mockPreset],
-      items: items.map(data => examItem(data)),
+      items: items.map(data => examItem(data, ui.mockPreset === 'predicted' ? { size: 1 } : {})),
       index: 0,
       finished: false,
       ...(minutes && { minutes, startedAt, expiresAt: startedAt + minutes * 60000 }),

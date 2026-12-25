@@ -125,7 +125,7 @@ export default [
       ],
     },
     demo: ['contiguous-allocation', 3, 'First, best, worst fit'],
-    covers: [],
+    covers: ['mem-x15', 'mem-x16'],
   },
   {
     title: bi('Phân mảnh và dồn bộ nhớ', 'Fragmentation and compaction'),
@@ -137,7 +137,7 @@ export default [
       bi('Tiện ích Defragmentation của Windows dùng cùng ý tưởng dồn khối, áp dụng cho các khối trên đĩa.', 'The Defragmentation tool of Windows uses the same idea of gathering blocks, applied to blocks on disk.'),
     ],
     demo: ['contiguous-allocation', 5, bi('Dồn bộ nhớ (compaction)', 'Compaction')],
-    covers: ['mem-x6', 'mem-07', 'unv-78'],
+    covers: ['mem-x6', 'mem-07', 'unv-78', 'mem-x17'],
   },
   {
     title: bi('Phân trang (Paging)', 'Paging'),
@@ -212,7 +212,7 @@ export default [
       ],
     },
     demo: ['page-table-structures', 3, bi('Duyệt bảng trang hai mức', 'Walking a two-level table')],
-    covers: ['mem-x11', 'mem-x12', 'mem-x13', 'mem-07'],
+    covers: ['mem-x11', 'mem-x12', 'mem-x13', 'mem-07', 'mem-x20'],
   },
   {
     title: bi('Phân đoạn (Segmentation)', 'Segmentation'),
@@ -228,7 +228,7 @@ export default [
       bi('**Kết hợp phân đoạn với phân trang** (chia mỗi đoạn thành các trang) giúp dùng bộ nhớ hiệu quả và dễ cấp phát hơn. Ví dụ: MULTICS, Intel 386.', '**Combining segmentation with paging** (each segment is divided into pages) uses memory better and makes allocation easier. Examples: MULTICS, Intel 386.'),
     ],
     figure: 'segmentation',
-    covers: ['mem-x14', 'mem-07'],
+    covers: ['mem-x14', 'mem-07', 'mem-x18', 'mem-x19'],
   },
   {
     title: bi('So sánh phân trang và phân đoạn', 'Paging compared with segmentation'),

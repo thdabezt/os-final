@@ -42,7 +42,7 @@ export default [
       bi('**Tiến triển khác chờ có giới hạn**: tiến triển nói rằng khi trống thì phải có **ai đó** vào được; chờ có giới hạn nói rằng **từng** tiến trình đang chờ rồi sẽ tới lượt.', '**Progress versus bounded waiting**: progress says that when it is empty **someone** must be able to enter; bounded waiting says that **each** waiting process eventually gets its turn.'),
     ],
     demo: ['race-conditions', 6, bi('Ba điều kiện', 'The three rules')],
-    covers: ['sync-q11-2', 'sync-q10-1', 'unv-84', 'unv-85'],
+    covers: ['sync-q11-2', 'sync-q10-1', 'unv-84', 'unv-85', 'sync-x8'],
   },
   {
     title: bi('Giải pháp chỉ dùng biến turn (luân phiên chặt)', 'Using only the turn variable (strict alternation)'),
@@ -63,6 +63,7 @@ export default [
       bi('**Tiến triển**: nếu Pj không muốn vào thì `flag[j]` là FALSE, điều kiện chờ sai ngay và Pi vào được.', '**Progress**: if Pj does not want to enter, `flag[j]` is FALSE, the waiting condition is false at once and Pi enters.'),
       bi('**Chờ có giới hạn**: Pj ra rồi muốn vào lại thì nó phải gán `turn = i`, tức nhường Pi. Vì vậy Pi chờ tối đa một lần vào của Pj.', '**Bounded waiting**: if Pj leaves and wants to enter again, it must set `turn = i`, which yields to Pi. So Pi waits for at most one entry of Pj.'),
       bi('**Thứ tự hai lệnh đầu là quan trọng**: phải đặt `flag[i]` trước rồi mới gán `turn = j`. Đảo lại thì cả hai có thể cùng vào miền găng.', '**The order of the first two lines matters**: set `flag[i]` first, then `turn = j`. If they are swapped, both processes can end up in the critical section.'),
+      bi('**Trên máy tính hiện đại có thể chạy sai**: bộ xử lý hoặc trình biên dịch được phép **đổi thứ tự lệnh** (instruction reordering) khi thấy hai lệnh không phụ thuộc nhau, nên `turn = j` có thể chạy trước `flag[i] = TRUE`. Cách tránh: rào bộ nhớ (memory barrier) hoặc lệnh nguyên tố của phần cứng.', '**It can fail on modern computers**: the processor or the compiler may **reorder instructions** that do not depend on each other, so `turn = j` can run before `flag[i] = TRUE`. Memory barriers or atomic hardware instructions prevent this.'),
       bi('**Hạn chế của kiểu giải pháp này**: phức tạp khi số tiến trình tăng, khó kiểm soát, và là chờ bận (busy waiting) nên tốn CPU.', '**Limits of this kind of solution**: it gets complicated as the number of processes grows, is hard to control, and uses busy waiting, which wastes CPU time.'),
     ],
     table: {
@@ -75,7 +76,7 @@ export default [
         ['`flag[i] = FALSE;`', bi('Báo là Pi đã xong, Pj đang chờ sẽ vào được', 'Announces that Pi is done, so a waiting Pj can enter')],
       ],
     },
-    covers: ['sync-q11-3', 'sync-q10-1'],
+    covers: ['sync-q11-3', 'sync-q10-1', 'sync-x9', 'sync-x10'],
   },
   {
     title: bi('Hỗ trợ của phần cứng: test_and_set', 'Hardware support: test_and_set'),
@@ -161,7 +162,7 @@ export default [
       ],
     },
     demo: ['classic-problems', 3, bi('Buffer đầy và buffer rỗng', 'Full buffer, empty buffer')],
-    covers: ['sync-q11-5'],
+    covers: ['sync-q11-5', 'sync-x11'],
   },
   {
     title: bi('Bài toán đọc và ghi (readers-writers)', 'Readers-writers problem'),
@@ -187,7 +188,7 @@ export default [
       ],
     },
     demo: ['classic-problems', 4, bi('Người đọc và người ghi', 'Readers and writers')],
-    covers: ['sync-x6'],
+    covers: ['sync-x6', 'sync-x12'],
   },
   {
     title: bi('Bữa ăn tối của các triết gia (dining philosophers)', 'Dining-philosophers problem'),

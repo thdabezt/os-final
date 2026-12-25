@@ -45,7 +45,7 @@ export default [
       bi('SSTF giảm quãng đường rất nhiều so với FCFS nhưng **không bảo đảm tối ưu**, vì nó chỉ chọn bước gần nhất trước mắt.', 'SSTF cuts the distance greatly compared with FCFS but is **not guaranteed to be optimal**, because it only looks at the nearest next step.'),
     ],
     demo: ['disk-scheduling', 3, 'SSTF'],
-    covers: ['st-q18-1', 'st-x3', 'st-06'],
+    covers: ['st-q18-1', 'st-x3', 'st-06', 'st-x11'],
   },
   {
     title: bi('SCAN và C-SCAN', 'SCAN and C-SCAN'),
@@ -58,7 +58,7 @@ export default [
       bi('**Phải biết chiều di chuyển** của đầu đọc mới áp dụng được SCAN, C-SCAN và các biến thể; FCFS và SSTF thì không cần.', '**The direction of head movement must be known** to apply SCAN, C-SCAN and their variants; FCFS and SSTF do not need it.'),
     ],
     demo: ['disk-scheduling', 4, bi('SCAN như thang máy', 'SCAN, the elevator')],
-    covers: ['st-q18-4', 'st-05', 'st-x4', 'st-q18-1'],
+    covers: ['st-q18-4', 'st-05', 'st-x4', 'st-q18-1', 'st-x10'],
   },
   {
     title: bi('LOOK và C-LOOK', 'LOOK and C-LOOK'),

@@ -197,7 +197,7 @@ export default [
       ],
     },
     demo: ['io-subsystem', 5, 'Caching'],
-    covers: ['io-04'],
+    covers: ['io-04', 'io-x7'],
   },
   {
     title: bi('Xử lý lỗi và cấu trúc dữ liệu của nhân', 'Error handling and kernel data structures'),

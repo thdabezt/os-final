@@ -11,6 +11,7 @@ import { newQuestion, questionType } from '../data/question-variants.js';
 import { buildCustom, buildTopicTest, splitCustom, topicPool } from '../data/topic-test.js';
 import { CONTENT, LIGHT_TOPICS, MOCK_PRESETS, SCHEDULING, UNVERIFIED_PAPER, buildMock, pickProblems } from '../data/mock.js';
 import { EN } from '../data/en.js';
+import { PREDICTED, predictedGroups } from '../data/predicted.js';
 import { DECKS, slidePath } from '../deck.js';
 import { layoutGantt, numericCorrect, textCorrect, shuffleOptions } from '../solvers.js';
 
@@ -402,6 +403,24 @@ test('Unverified questions: only in tests when asked for, and in their own mock'
   }
 });
 
+test('Predicted exam covers every predicted point once, in both parts', () => {
+  const ids = PREDICTED.flatMap(x => [...x.theory, ...x.calc]).flat();
+  assert.equal(new Set(ids).size, ids.length, 'an id is listed twice');
+  for (const { topic, theory, calc } of PREDICTED) {
+    for (const id of theory.flat()) assert.ok(QUESTIONS.some(q => q.id === id && q.topic === topic && !questionType(id)), id);
+    for (const id of calc.flat()) assert.ok([...QUESTIONS, ...EXERCISES].some(x => x.id === id && x.topic === topic && (x.fields || questionType(id))), id);
+  }
+  const groups = { theory: predictedGroups('theory'), calc: predictedGroups('calc') };
+  for (let seed = 0; seed < 20; seed++) {
+    for (const [part, wanted] of [['', [...groups.theory, ...groups.calc]], ['theory', groups.theory], ['calc', groups.calc]]) {
+      const { items, minutes } = buildMock({ preset: 'predicted', part, seed });
+      assert.equal(minutes, undefined);
+      assert.equal(items.length, wanted.length);
+      assert.ok(wanted.every((group, i) => group.includes(items[i].id)), part);
+    }
+  }
+});
+
 test('Custom exam: size, calculation share, sources and lessons are respected', () => {
   const core = TOPICS.filter(t => t.core).map(t => t.id);
   const all = TOPICS.map(t => t.id);
@@ -499,6 +518,7 @@ test('Every text has an English version with the same numbers', () => {
   check(GUIDES, 'guides');
   check(NOTES, 'notes');
   check(FIGURES, 'figures');
+  check(PREDICTED.map(x => x.points), 'predicted');
   check(QUESTIONS, 'questions');
   check(EXERCISES, 'exercises');
   for (const v of variants(40)) check(v, `generated ${v.id}`);

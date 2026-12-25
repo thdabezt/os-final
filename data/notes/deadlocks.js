@@ -30,7 +30,7 @@ export default [
       ],
     },
     demo: ['deadlock-conditions', 6, bi('Chờ vòng, đủ cả bốn điều kiện', 'Circular wait, all four conditions')],
-    covers: ['dl-05', 'unv-18'],
+    covers: ['dl-05', 'unv-18', 'dl-x13'],
   },
   {
     title: bi('Đồ thị cấp phát tài nguyên (RAG)', 'Resource allocation graph (RAG)'),
@@ -68,7 +68,7 @@ export default [
       ],
     },
     visual: { kind: 'rag', data: Object.entries(RAG_GRAPHS).map(([id, graph]) => ({ label: `(${id})`, ...graph })) },
-    covers: ['dl-x6', 'dl-x12', 'unv-63'],
+    covers: ['dl-x6', 'dl-x12', 'unv-63', 'dl-x14', 'dl-x15'],
   },
   {
     title: bi('Các phương pháp xử lý bế tắc', 'Methods for handling deadlocks'),

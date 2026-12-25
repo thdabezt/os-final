@@ -103,20 +103,20 @@ export default [
     points: [
       bi('**Thư mục một mức (Single-level)**: một thư mục cho tất cả người dùng. Dễ bị **trùng tên** và không nhóm được tệp.', '**Single-level directory**: one directory for all users. **Name conflicts** are likely and files cannot be grouped.'),
       bi('**Thư mục hai mức (Two-level)**: mỗi người dùng có thư mục riêng, nên **hai người dùng đặt trùng tên tệp được** và tìm kiếm hiệu quả. Tệp được chỉ ra bằng đường dẫn. Nhưng một người dùng vẫn **không nhóm được** các tệp của mình.', '**Two-level directory**: each user has a private directory, so **two users can use the same file name** and searching is efficient. A file is given by a path name. But a user still **cannot group** his or her own files.'),
-      bi('**Thư mục cấu trúc cây (Tree-structured)**: mỗi người dùng tạo được thư mục con, nên vừa tìm kiếm hiệu quả vừa **nhóm được tệp**.', '**Tree-structured directory**: users can create subdirectories, so searching is efficient and files **can be grouped**.'),
+      bi('**Thư mục cấu trúc cây (Tree-structured)**: mỗi người dùng tạo được thư mục con, nên vừa tìm kiếm hiệu quả vừa **nhóm được tệp**. Hạn chế: mỗi tệp chỉ có một thư mục cha nên **không dùng chung tệp** giữa các thư mục được.', '**Tree-structured directory**: users can create subdirectories, so searching is efficient and files **can be grouped**. Limit: each file has a single parent directory, so directories **cannot share a file**.'),
       bi('**Thư mục hiện hành (Current/working directory)**: thư mục đang làm việc. Tệp và thư mục con mới được tạo ở đây; người dùng đổi được thư mục hiện hành.', '**Current (working) directory**: the directory being worked in. New files and subdirectories are created here; the user can change it.'),
       bi('**Đường dẫn tuyệt đối (absolute path)** bắt đầu từ thư mục gốc; **đường dẫn tương đối (relative path)** bắt đầu từ thư mục hiện hành.', 'An **absolute path** starts from the root directory; a **relative path** starts from the current directory.'),
       bi('Lệnh `rm` kèm tên tệp để xóa tệp; `mkdir` kèm tên thư mục để tạo thư mục con trong thư mục hiện hành. Ví dụ đang ở `/mail`, lệnh `mkdir count` tạo ra `/mail/count`.', 'The command `rm` with a file name deletes that file; `mkdir` with a directory name creates a subdirectory in the current directory. For example, in `/mail`, `mkdir count` creates `/mail/count`.'),
     ],
     figure: 'directoryKinds',
     demo: ['files-directories', 5, bi('Cây thư mục', 'The directory tree')],
-    covers: ['fs-x4'],
+    covers: ['fs-x4', 'fs-x14'],
   },
   {
     title: bi('Thư mục đồ thị phi chu trình và đồ thị tổng quát', 'Acyclic-graph and general-graph directories'),
     points: [
       bi('**Đồ thị phi chu trình (Acyclic graph)**: các thư mục có thể **chung thư mục con và tệp**, nên một tệp có nhiều tên và nhiều đường dẫn. Thực hiện bằng link trong Unix/Linux, shortcut trong Windows.', '**Acyclic graph**: directories can **share subdirectories and files**, so one file has several names and paths. Done with links in Unix/Linux and shortcuts in Windows.'),
-      bi('Cấu trúc này mềm dẻo hơn cây nhưng phức tạp hơn, nhất là **khi xóa** một tệp hoặc thư mục có nhiều tên: xóa dữ liệu quá sớm thì các tên còn lại trỏ vào chỗ không còn tệp.', 'It is more flexible than a tree but more complex, especially **when deleting** a file or directory with several names: if the data is erased too early, the remaining names point to nothing.'),
+      bi('Cấu trúc này mềm dẻo hơn cây nhưng phức tạp hơn, nhất là **khi xóa** một tệp hoặc thư mục có nhiều tên: xóa dữ liệu quá sớm thì các tên còn lại thành **con trỏ treo (dangling pointer)**, trỏ vào chỗ không còn tệp.', 'It is more flexible than a tree but more complex, especially **when deleting** a file or directory with several names: if the data is erased too early, the remaining names become **dangling pointers** that point to nothing.'),
       bi('**Hai cách xử lý khi xóa**: dùng con trỏ ngược (backpointer) để biết mọi tên đang trỏ tới tệp, hoặc dùng **biến đếm số tên**: xóa một tên thì giảm 1, về 0 mới xóa thật dữ liệu.', '**Two ways to handle deletion**: use backpointers to know every name pointing to the file, or keep a **count of names**: deleting one name lowers it by 1, and the data is really erased only when it reaches 0.'),
       bi('**Đồ thị tổng quát (General graph)** cho phép **có chu trình**: thư mục con trỏ ngược lên thư mục cha. Khi đó duyệt thư mục có thể lặp vô hạn, và biến đếm có thể không về 0 dù không ai còn dùng.', 'A **general graph** may **contain cycles**: a subdirectory points back to an ancestor. Traversal may then loop forever, and the count may never reach 0 even when nobody uses the file.'),
       bi('**Ba cách xử lý chu trình**: chỉ cho link tới **tệp**, không cho link tới thư mục; chạy **thuật toán phát hiện chu trình** mỗi khi tạo link mới; **thu gom rác (garbage collection)** để dọn dẹp hệ thống tệp.', '**Three ways to deal with cycles**: allow links only to **files**, not to directories; run a **cycle detection algorithm** whenever a link is added; use **garbage collection** to clean up the file system.'),
@@ -134,7 +134,7 @@ export default [
     },
     figure: 'sharedFile',
     demo: ['files-directories', 6, bi('Đường dẫn và liên kết', 'Paths and links')],
-    covers: ['fs-x5', 'fs-x6', 'fs-08', 'unv-73'],
+    covers: ['fs-x5', 'fs-x6', 'fs-08', 'unv-73', 'fs-x15', 'fs-x16'],
   },
   {
     title: bi('Kết nối (mount) hệ thống tệp', 'Mounting a file system'),
@@ -239,7 +239,7 @@ export default [
       bi('Hệ thống tệp dựa trên extent là cấp phát liên tục có sửa đổi. Ví dụ **Veritas**: hệ thống tệp thương mại đầu tiên có nhật ký (journaling, ghi thay đổi vào nhật ký để khôi phục sau sự cố), dùng trên HP-UX với tên JFS.', 'Extent-based file systems use a modified form of contiguous allocation. Example **Veritas**: the first commercial file system with journaling (changes are written to a log so that they can be recovered after a crash), used on HP-UX under the name JFS.'),
     ],
     demo: ['block-allocation', 2, bi('Cấp phát liên tục', 'Contiguous allocation')],
-    covers: ['fs-05', 'fs-x13', 'unv-67', 'unv-69'],
+    covers: ['fs-05', 'fs-x13', 'unv-67', 'unv-69', 'fs-x17'],
   },
   {
     title: bi('Cấp phát liên kết và bảng FAT', 'Linked allocation and the FAT'),

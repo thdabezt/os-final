@@ -1,5 +1,6 @@
 import { shuffle, shuffleOptions } from '../solvers.js';
 import { EXERCISES, newNumbers } from './exercises.js';
+import { predictedGroups } from './predicted.js';
 import { QUESTIONS } from './questions.js';
 import { newQuestion, questionType } from './question-variants.js';
 import { TOPICS } from './topics.js';
@@ -134,6 +135,13 @@ export function buildMock({ scope, preset, answered = {}, extra = false, unverif
   if (preset === 'unverified') {
     const items = unverifiedPaper(part).flatMap(({ topic, calc, count }) => longestAgo(QUESTIONS.filter(q => q.unverified && q.topic === topic && Boolean(questionType(q.id)) === calc), answered).slice(0, count));
     return { items: items.map((q, i) => shuffleOptions(questionType(q.id) ? newQuestion(q, `${seed}-${i}`) : q)), minutes: part ? undefined : 75 };
+  }
+  if (preset === 'predicted') {
+    const ids = predicted => (part && part !== predicted ? [] : predictedGroups(predicted).map(group => shuffle(group)[0]));
+    const question = id => QUESTIONS.find(q => q.id === id);
+    const theory = ids('theory').map(id => shuffleOptions(question(id)));
+    const problems = ids('calc').map((id, i) => (question(id) ? shuffleOptions(newQuestion(question(id), `${seed}-${i}`)) : newNumbers(id, `${seed}-${i}`)));
+    return { items: [...theory, ...problems] };
   }
   if (preset === 'calc-only') {
     const items = shuffle(TOPICS.filter(t => t.core)).map(({ id: topic }, i) => newNumbers(shuffle(EXERCISES.filter(e => e.topic === topic))[0].id, `${seed}-${i}`));

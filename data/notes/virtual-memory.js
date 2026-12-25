@@ -99,7 +99,7 @@ export default [
       bi('**Optimal và LRU không bị nghịch lý Belady**, vì chúng là thuật toán ngăn xếp (stack algorithms): các trang có mặt với n frame luôn cũng có mặt khi có n + 1 frame.', '**Optimal and LRU never show the Belady anomaly**, because they are stack algorithms: the pages in memory with n frames are always also in memory with n + 1 frames.'),
     ],
     demo: ['page-replacement', 3, bi('Nghịch lý Belady', 'Belady\'s anomaly')],
-    covers: ['vm-02'],
+    covers: ['vm-02', 'vm-x14'],
   },
   {
     title: bi('Thuật toán tối ưu (Optimal)', 'The Optimal algorithm'),
@@ -203,7 +203,7 @@ export default [
     ],
     figure: 'thrashingCurve',
     demo: ['thrashing', 2, 'Thrashing'],
-    covers: ['vm-05', 'vm-x10', 'unv-89'],
+    covers: ['vm-05', 'vm-x10', 'unv-89', 'vm-x15'],
   },
   {
     title: bi('Tính cục bộ và mô hình working-set', 'Locality and the working-set model'),
@@ -223,6 +223,6 @@ export default [
       ],
     },
     demo: ['thrashing', 4, bi('Working set', 'The working set')],
-    covers: ['vm-05', 'vm-x11'],
+    covers: ['vm-05', 'vm-x11', 'vm-x16'],
   },
 ];
