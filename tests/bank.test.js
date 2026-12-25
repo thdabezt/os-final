@@ -424,6 +424,12 @@ test('Custom exam: size, calculation share, sources and lessons are respected', 
     }
   }
   assert.deepEqual(splitCustom(core, { count: 10, calcShare: 50, verified: false, extra: true, unverified: false }).got, { theory: 5, calc: 0 });
+  const settings = { count: 10, calcShare: 50, verified: true, extra: true, unverified: true };
+  for (const topicIds of [...TOPICS.map(t => [t.id]), ['intro', 'scheduling'], TOPICS.slice(2).map(t => t.id)]) {
+    const items = buildCustom(topicIds, settings, { seed: 1 });
+    assert.ok(items.length >= 5 && items.every(x => topicIds.includes(x.topic)), topicIds.join());
+  }
+  assert.equal(buildCustom([], settings, { seed: 1 }).length, 0);
 });
 
 test('Option length does not give the answer away', () => {

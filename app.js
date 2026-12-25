@@ -1264,7 +1264,9 @@ function mockScopeLabel() {
     const topics = unverifiedTopics().length;
     return bi(`${topics} bài theo đề cũ`, `${topics} topics, as in past papers`);
   }
-  return ui.mockScope === 'core' || ['calc-only', 'practice-calc'].includes(ui.mockPreset) ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)');
+  const scope = shownScope();
+  if (!scope) return bi(`${customTopicIds().length} bài tự chọn`, `${customTopicIds().length} chosen topics`);
+  return scope === 'core' || ['calc-only', 'practice-calc'].includes(ui.mockPreset) ? bi('Chỉ 7 bài trọng tâm', '7 core topics only') : bi('Toàn khóa (12 bài)', 'Full course (12 topics)');
 }
 
 function unverifiedParts() {
@@ -1278,10 +1280,18 @@ function unverifiedParts() {
 
 const CUSTOM_LIMITS = { count: [1, 150], minutes: [0, 300], calcShare: [0, 100] };
 const mockTopicIds = () => TOPICS.filter(t => ui.mockScope === 'all' || t.core).map(t => t.id);
+const customTopicIds = () => state.custom.topics ?? mockTopicIds();
+
+function shownScope() {
+  if (ui.mockPreset !== 'custom') return ui.mockScope;
+  const ids = customTopicIds();
+  if (ids.length === TOPICS.length) return 'all';
+  return ids.length === CORE_TOPIC_IDS.size && ids.every(id => CORE_TOPIC_IDS.has(id)) ? 'core' : '';
+}
 
 function customSplit() {
-  const { minutes, ...settings } = state.custom;
-  const { wanted, got } = splitCustom(mockTopicIds(), settings);
+  const { minutes, topics, ...settings } = state.custom;
+  const { wanted, got } = splitCustom(customTopicIds(), settings);
   return { settings, minutes, wanted, got, total: got.theory + got.calc };
 }
 
@@ -1294,7 +1304,7 @@ function renderCustomSummary() {
   const pace = Math.round((minutes * 60) / total);
   return `<strong>${L(`Đề có ${total} câu: ${got.calc} bài tập + ${got.theory} lý thuyết`, `${total} questions: ${got.calc} calculation + ${got.theory} theory`)}</strong>
     <div>${minutes ? L(`${minutes} phút${total ? `, khoảng ${pace} giây mỗi câu` : ''}`, `${minutes} minutes${total ? `, about ${pace} seconds per question` : ''}`) : L('Không tính giờ, không ghi vào lịch sử thi thử', 'No timer, not added to the mock exam history')}</div>
-    ${short.length ? `<div style="color:var(--warn)">${L('Nguồn đã chọn không đủ', 'Not enough questions in the chosen sources')}: ${short.join('; ')}.</div>` : ''}`;
+    ${short.length ? `<div style="color:var(--warn)">${L('Bài và nguồn đã chọn không đủ câu', 'Not enough questions in the chosen topics and sources')}: ${short.join('; ')}.</div>` : ''}`;
 }
 
 function renderCustomSetup() {
@@ -1306,10 +1316,12 @@ function renderCustomSetup() {
       <input type="checkbox" ${attrs} ${on ? 'checked' : ''} style="margin-top:3px"><span>${text}</span>
     </label>`;
   const source = (key, vi, en) => {
-    const { types, theory } = topicPool(mockTopicIds(), { verified: false, [key]: true });
+    const { types, theory } = topicPool(customTopicIds(), { verified: false, [key]: true });
     const size = types.length ? L(`${theory.length} lý thuyết, ${types.length} dạng bài tập`, `${theory.length} theory, ${types.length} calculation types`) : L(`${theory.length} lý thuyết`, `${theory.length} theory`);
     return check(`data-custom="${key}"`, state.custom[key], `${L(vi, en)} <span style="color:var(--muted)">(${size})</span>`);
   };
+  const topics = customTopicIds();
+  const theoryOnly = TOPICS.filter(t => !t.hasCalc).map(t => t.code).join(', ');
   return `<h2 style="font-size:17px;font-weight:600">${L('Tùy chỉnh đề', 'Custom exam')}</h2>
     <div class="field-grid" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
       ${field('count', L('Số câu (1–150)', 'Questions (1–150)'))}
@@ -1321,8 +1333,14 @@ function renderCustomSetup() {
       ${source('verified', 'Câu chính, đã kiểm chứng', 'Main questions, verified')}
       ${source('extra', 'Câu bổ sung', 'Extra questions')}
       ${source('unverified', 'Câu chưa kiểm chứng', 'Unverified questions')}
-      <strong style="font-size:13px;font-weight:500;margin-top:4px">${L('Phạm vi', 'Lessons')}</strong>
-      ${check('data-custom-scope', ui.mockScope === 'all', L('Thêm 5 bài mở rộng (chỉ lý thuyết)', 'Add the 5 extended topics (theory only)'))}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px">
+        <strong style="font-size:13px;font-weight:500">${L('Bài có trong đề', 'Topics in the exam')} <span class="mono" style="color:var(--muted)">${topics.length}/${TOPICS.length}</span></strong>
+        <button type="button" class="walk-tab" data-action="custom-topic" data-val="${topics.length ? 'none' : 'all'}">${topics.length ? L('Bỏ hết', 'Clear all') : L('Chọn hết', 'Select all')}</button>
+      </div>
+      <div class="walk-tabs" role="group" aria-label="${L('Bài có trong đề', 'Topics in the exam')}" style="margin:0">
+        ${TOPICS.map(t => `<button type="button" class="walk-tab ${topics.includes(t.id) ? 'active' : ''}" aria-pressed="${topics.includes(t.id)}" data-action="custom-topic" data-val="${t.id}"><span class="mono">${t.code}</span> ${esc(t.name)}</button>`).join('')}
+      </div>
+      <p style="font-size:12px;color:var(--muted)">${L('Bấm một bài để bỏ ra hoặc thêm vào.', 'Press a topic to leave it out or add it.')} ${L(`Bài ${theoryOnly} chỉ có lý thuyết.`, `Topics ${theoryOnly} are theory only.`)}</p>
     </div>
     <div id="custom-summary" style="padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px">${renderCustomSummary()}</div>
     <p style="font-size:12px;color:var(--muted)">${L('Bài tập luôn đổi số mới. Mỗi bài tính là 1 câu; bài có nhiều ô thì chia đều điểm cho các ô.', 'Problems always get new numbers. Each problem counts as 1 question; its mark is shared equally by its boxes.')}</p>`;
@@ -1384,11 +1402,11 @@ function renderMock() {
         <section class="card card-lg">
           <h2 style="font-size:17px;font-weight:600">${L('1. Chọn phạm vi câu hỏi', '1. Choose the scope')}</h2>
           <div class="radio-cards">
-            <button type="button" class="radio-card ${ui.mockScope === 'core' ? 'active' : ''}" data-action="mock-scope" data-val="core">
+            <button type="button" class="radio-card ${shownScope() === 'core' ? 'active' : ''}" data-action="mock-scope" data-val="core">
               <strong>${L('Chỉ 7 bài trọng tâm (mặc định)', '7 core topics only (default)')}</strong>
               <span>CPU Scheduling, Multi-Threading, Deadlocks, Main Memory, Virtual Memory, File System, Storage System</span>
             </button>
-            <button type="button" class="radio-card ${ui.mockScope === 'all' ? 'active' : ''}" data-action="mock-scope" data-val="all">
+            <button type="button" class="radio-card ${shownScope() === 'all' ? 'active' : ''}" data-action="mock-scope" data-val="all">
               <strong>${L('Toàn bộ 12 bài (gồm 5 bài mở rộng chỉ lý thuyết)', 'All 12 topics (adds the 5 theory-only topics)')}</strong>
               <span>${L('Bổ sung câu trắc nghiệm lý thuyết từ Đồng bộ hóa, Hệ I/O, Tổng quan, Tiến trình, IPC', 'Adds theory questions from Synchronization, I/O Systems, Introduction, Processes and IPC')}</span>
             </button>
@@ -2015,6 +2033,16 @@ document.addEventListener('click', e => {
   } else if (action === 'mock-scope') {
     ui.mockScope = btn.dataset.val;
     ui.practiceCount = null;
+    if (ui.mockPreset === 'custom') {
+      state.custom.topics = null;
+      save();
+    }
+    render();
+  } else if (action === 'custom-topic') {
+    const { val } = btn.dataset;
+    const on = customTopicIds();
+    state.custom.topics = TOPICS.map(t => t.id).filter(id => val === 'all' || (val !== 'none' && on.includes(id) !== (id === val)));
+    save();
     render();
   } else if (action === 'unverified-part') {
     ui.unverifiedPart = btn.dataset.val;
@@ -2040,14 +2068,14 @@ document.addEventListener('click', e => {
   } else if (action === 'start-mock' && ui.mockPreset === 'custom') {
     const { settings, minutes, total } = customSplit();
     if (!total) {
-      showToast(L('Chưa có câu nào. Hãy chọn thêm nguồn câu hỏi.', 'No questions yet. Choose more question sources.'));
+      showToast(L('Chưa có câu nào. Hãy chọn thêm bài hoặc nguồn câu hỏi.', 'No questions yet. Choose more topics or question sources.'));
       return;
     }
     const startedAt = Date.now();
     state.mock = {
       scopeLabel: mockScopeLabel(),
       presetLabel: bi(`Đề tùy chỉnh ${total} câu`, `Custom exam, ${total} questions`),
-      items: buildCustom(mockTopicIds(), settings, { answered: { ...state.qAnswers, ...state.exDone } }).map(data => examItem(data, { size: 1 })),
+      items: buildCustom(customTopicIds(), settings, { answered: { ...state.qAnswers, ...state.exDone } }).map(data => examItem(data, { size: 1 })),
       index: 0,
       finished: false,
       ...(minutes && { minutes, startedAt, expiresAt: startedAt + minutes * 60000 }),
@@ -2203,10 +2231,6 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', e => {
   if (CUSTOM_LIMITS[e.target.dataset.custom]) e.target.value = state.custom[e.target.dataset.custom];
-  if (e.target.dataset.customScope !== undefined) {
-    ui.mockScope = e.target.checked ? 'all' : 'core';
-    render();
-  }
   const { option, ganttTime } = e.target.dataset;
   if (ganttTime) e.target.value = e.target.defaultValue;
   if (!option) return;
